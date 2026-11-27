@@ -1,5 +1,9 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
+import {
+  closeAccessibilitySettings,
+  enableAccessibilitySwitch,
+} from './helpers/accessibility-settings';
 
 test.describe('Week 3: Accessible Dual-View Map Explorer & High-Contrast Mode', () => {
   test('passes WCAG 2.2 AA/AAA in both standard and high_contrast modes', async ({
@@ -17,15 +21,13 @@ test.describe('Week 3: Accessible Dual-View Map Explorer & High-Contrast Mode', 
       )
     ).toEqual([]);
 
-    // Toggle High-Contrast mode
-    const highContrastBtn = page.getByRole('button', {
-      name: /التباين العالي/,
-    });
-    await highContrastBtn.click();
+    // Toggle High-Contrast mode from the compact settings popover
+    await enableAccessibilitySwitch(page, 'switch-high-contrast');
     await expect(page.locator('html')).toHaveAttribute(
       'data-theme',
       'high_contrast'
     );
+    await closeAccessibilitySettings(page);
 
     // High-contrast mode scan
     const hcScan = await new AxeBuilder({ page })

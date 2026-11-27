@@ -26,7 +26,12 @@ export function getMongoClientPromise(): Promise<MongoClient> {
       maxPoolSize: 10,
       serverSelectionTimeoutMS: 5000,
     });
-    globalThis._tareeqMongoClientPromise = client.connect();
+    // Cache the promise for warm lambdas, but drop it on failure so a later
+    // invocation can reconnect (e.g. Atlas cluster was paused/restarted).
+    globalThis._tareeqMongoClientPromise = client.connect().catch((error) => {
+      globalThis._tareeqMongoClientPromise = undefined;
+      throw error;
+    });
   }
 
   return globalThis._tareeqMongoClientPromise;

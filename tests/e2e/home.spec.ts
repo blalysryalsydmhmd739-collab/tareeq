@@ -1,5 +1,9 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
+import {
+  closeAccessibilitySettings,
+  enableAccessibilitySwitch,
+} from '../helpers/accessibility-settings';
 
 test.describe('طريق (Tareeq) Accessible RTL Root Shell', () => {
   test('renders Arabic RTL shell with landmarks, skip link, toolbar, and zero critical WCAG violations', async ({
@@ -21,11 +25,8 @@ test.describe('طريق (Tareeq) Accessible RTL Root Shell', () => {
     });
     await expect(skipLink).toHaveAttribute('href', '#main-content');
 
-    const kidsModeButton = page.getByRole('button', {
-      name: /وضع الأطفال/,
-    });
-    await kidsModeButton.click();
-    await expect(kidsModeButton).toHaveAttribute('aria-pressed', 'true');
+    await enableAccessibilitySwitch(page, 'switch-kids-mode');
+    await closeAccessibilitySettings(page);
 
     const accessibilityScanResults = await new AxeBuilder({ page })
       .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])

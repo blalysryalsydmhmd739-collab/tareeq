@@ -175,7 +175,8 @@ export function MapExplorer() {
   });
   const [activeFilter, setActiveFilter] = useState<ExplorerFilter>('all');
   const [searchQuery, setSearchQuery] = useState('');
-  const [vehicleHeightCm, setVehicleHeightCm] = useState('');
+  // Vehicle-height UI filter was removed; keep the query param supported for API compatibility.
+  const vehicleHeightCm = '';
   const [places, setPlaces] = useState<ExplorerPlace[]>([]);
   const [parkingLots, setParkingLots] = useState<ExplorerParking[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -374,7 +375,9 @@ export function MapExplorer() {
                   type="button"
                   onClick={() => handleSelectPlace(place)}
                   aria-label={`التفاصيل والتقييم لمكان ${place.name_ar}`}
-                  className="mt-3 inline-flex min-h-[44px] items-center text-xs font-extrabold text-emerald-800 hover:underline"
+                  className={`mt-3 inline-flex min-h-[44px] items-center text-xs font-extrabold hover:underline ${
+                    isHighContrast ? 'text-yellow-300' : 'text-emerald-800'
+                  }`}
                 >
                   التفاصيل والتقييم ←
                 </button>
@@ -407,7 +410,9 @@ export function MapExplorer() {
                     className="flex min-h-[44px] items-center gap-1.5 text-start text-base font-extrabold hover:underline"
                   >
                     <ParkingSquare
-                      className="h-4 w-4 shrink-0 text-blue-700"
+                      className={`h-4 w-4 shrink-0 ${
+                        isHighContrast ? 'text-yellow-300' : 'text-blue-700'
+                      }`}
                       aria-hidden="true"
                     />
                     <span>{lot.name_ar}</span>

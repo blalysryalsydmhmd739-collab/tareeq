@@ -1,0 +1,36 @@
+{
+  "generatedAt": "2026-11-27T14:52:10.680Z",
+  "dir": "C:\\Users\\lenovo\\Desktop\\Tareeq",
+  "languages": [
+    "TypeScript",
+    "SQL",
+    "Markdown"
+  ],
+  "frameworks": [
+    "Next.js",
+    "React",
+    "Tailwind",
+    "Vitest"
+  ],
+  "packageManager": "npm",
+  "monorepo": null,
+  "commands": {
+    "install": "npm ci",
+    "dev": "npm run dev",
+    "test": "npm run test",
+    "lint": "npm run lint",
+    "typecheck": null,
+    "build": "npm run build"
+  },
+  "style": {
+    "formatter": "eslint",
+    "indent": "2-spaces",
+    "quotes": "single"
+  },
+  "git": {
+    "branch": null,
+    "dirtyFiles": null,
+    "lastCommit": null
+  },
+  "entryPoints": []
+}

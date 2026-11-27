@@ -1,5 +1,9 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
+import {
+  closeAccessibilitySettings,
+  enableAccessibilitySwitch,
+} from './helpers/accessibility-settings';
 
 test.describe('Week 4: Kids Mode (وضع الأطفال) & Vestibular-Safe Animations', () => {
   test('renders >= 64x64px touch targets and passes WCAG 2.2 AA/AAA in Kids Mode', async ({
@@ -7,8 +11,8 @@ test.describe('Week 4: Kids Mode (وضع الأطفال) & Vestibular-Safe Anima
   }) => {
     await page.goto('/');
 
-    const kidsBtn = page.getByRole('button', { name: /وضع الأطفال/ });
-    await kidsBtn.click();
+    await enableAccessibilitySwitch(page, 'switch-kids-mode');
+    await closeAccessibilitySettings(page);
 
     await expect(page.getByTestId('kids-explorer')).toBeVisible();
 
@@ -38,9 +42,10 @@ test.describe('Week 4: Kids Mode (وضع الأطفال) & Vestibular-Safe Anima
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.goto('/');
 
-    // Toggle تقليل الحركة and وضع الأطفال
-    await page.getByRole('button', { name: /تقليل الحركة/ }).click();
-    await page.getByRole('button', { name: /وضع الأطفال/ }).click();
+    // Toggle تقليل الحركة and وضع الأطفال from the settings popover
+    await enableAccessibilitySwitch(page, 'switch-reduced-motion');
+    await enableAccessibilitySwitch(page, 'switch-kids-mode');
+    await closeAccessibilitySettings(page);
 
     await expect(page.getByTestId('kids-explorer')).toBeVisible();
 

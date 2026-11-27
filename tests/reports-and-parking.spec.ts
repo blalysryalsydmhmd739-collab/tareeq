@@ -7,7 +7,16 @@ test.describe('Week 5: Field Report Modal & Live Parking Occupancy', () => {
   }) => {
     await page.goto('/');
 
-    const reportBtn = page
+    // Open the place detail slide-over from the list card
+    const detailBtn = page
+      .getByRole('button', { name: /التفاصيل والتقييم لمكان/ })
+      .first();
+    await detailBtn.click();
+
+    const drawer = page.getByRole('complementary', { name: /تفاصيل/ });
+    await expect(drawer).toBeVisible();
+
+    const reportBtn = drawer
       .getByRole('button', { name: /تقييم ميداني أو إبلاغ عن حالة المكان/ })
       .first();
     await reportBtn.click();

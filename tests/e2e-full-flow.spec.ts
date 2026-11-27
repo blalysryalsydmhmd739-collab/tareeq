@@ -1,5 +1,9 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
+import {
+  closeAccessibilitySettings,
+  enableAccessibilitySwitch,
+} from './helpers/accessibility-settings';
 
 const VIEWPORTS = [
   { name: 'Desktop', width: 1280, height: 800 },
@@ -51,14 +55,15 @@ test.describe('Week 6: Full E2E QA & WCAG 2.2 AA/AAA Audit', () => {
     await expect(liveRegion).toContainText('تم العثور على');
 
     // High-contrast mode
-    await page.getByRole('button', { name: /التباين العالي/ }).click();
+    await enableAccessibilitySwitch(page, 'switch-high-contrast');
     await expect(page.locator('html')).toHaveAttribute(
       'data-theme',
       'high_contrast'
     );
 
     // Kids mode
-    await page.getByRole('button', { name: /وضع الأطفال/ }).click();
+    await enableAccessibilitySwitch(page, 'switch-kids-mode');
     await expect(page.getByTestId('kids-explorer')).toBeVisible();
+    await closeAccessibilitySettings(page);
   });
 });
