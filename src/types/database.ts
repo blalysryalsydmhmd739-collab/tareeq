@@ -1,0 +1,182 @@
+export type AccessibilityTier = 'accessible' | 'partial' | 'not_accessible';
+
+export type PreferredMode = 'standard' | 'kids' | 'high_contrast';
+
+export type PlaceRow = {
+  id: string;
+  google_place_id: string;
+  name_ar: string;
+  /** GeoJSON Point or WKT string returned by PostGIS */
+  location: unknown;
+  accessibility_tier: AccessibilityTier;
+  has_ramp: boolean;
+  has_restroom: boolean;
+  kids_friendly: boolean;
+  last_synced_at: string;
+  created_at: string;
+};
+
+export type ParkingLotRow = {
+  id: string;
+  name_ar: string;
+  location: unknown;
+  total_accessible_spots: number;
+  available_spots_est: number;
+  max_height_cm: number | null;
+  is_covered: boolean;
+  distance_to_main_hub_m: number | null;
+  created_at: string;
+  updated_at: string;
+};
+
+export type UserRole = 'user' | 'moderator' | 'admin';
+
+export type ModerationStatus = 'pending' | 'approved' | 'rejected';
+
+export type AccessibilityReportRow = {
+  id: string;
+  place_id: string;
+  user_id: string;
+  reported_tier: AccessibilityTier;
+  ramp_slope_ok: boolean | null;
+  door_width_ok: boolean | null;
+  notes: string | null;
+  photo_url: string | null;
+  moderation_status: ModerationStatus;
+  reviewed_by: string | null;
+  created_at: string;
+};
+
+export type UserGender = 'male' | 'female' | 'prefer_not_to_say';
+
+export type UserRow = {
+  id: string;
+  email: string;
+  role: UserRole;
+  preferred_mode: PreferredMode;
+  reduced_motion_pref: boolean;
+  full_name: string | null;
+  avatar_url: string | null;
+  age: number | null;
+  gender: UserGender | null;
+  city: string | null;
+  default_location: unknown | null;
+  onboarding_completed: boolean;
+  created_at: string;
+  updated_at: string;
+};
+
+export type KidsBadgeRow = {
+  id: string;
+  user_id: string;
+  badge_code: string;
+  unlocked_at: string;
+};
+
+export type Database = {
+  public: {
+    Tables: {
+      places: {
+        Row: PlaceRow;
+        Insert: Omit<PlaceRow, 'id' | 'created_at' | 'last_synced_at'> & {
+          id?: string;
+          created_at?: string;
+          last_synced_at?: string;
+        };
+        Update: Partial<Omit<PlaceRow, 'id'>>;
+        Relationships: [];
+      };
+      parking_lots: {
+        Row: ParkingLotRow;
+        Insert: Omit<ParkingLotRow, 'id' | 'created_at' | 'updated_at'> & {
+          id?: string;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: Partial<Omit<ParkingLotRow, 'id'>>;
+        Relationships: [];
+      };
+      accessibility_reports: {
+        Row: AccessibilityReportRow;
+        Insert: Omit<
+          AccessibilityReportRow,
+          'id' | 'created_at' | 'moderation_status' | 'reviewed_by'
+        > & {
+          id?: string;
+          created_at?: string;
+          moderation_status?: ModerationStatus;
+          reviewed_by?: string | null;
+        };
+        Update: Partial<Omit<AccessibilityReportRow, 'id'>>;
+        Relationships: [];
+      };
+      users: {
+        Row: UserRow;
+        Insert: Omit<UserRow, 'created_at' | 'updated_at'> & {
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: Partial<Omit<UserRow, 'id'>>;
+        Relationships: [];
+      };
+      kids_badges: {
+        Row: KidsBadgeRow;
+        Insert: Omit<KidsBadgeRow, 'id' | 'unlocked_at'> & {
+          id?: string;
+          unlocked_at?: string;
+        };
+        Update: Partial<Omit<KidsBadgeRow, 'id'>>;
+        Relationships: [];
+      };
+    };
+    Views: Record<string, never>;
+    Functions: {
+      find_nearby_places: {
+        Args: {
+          p_lat: number;
+          p_lng: number;
+          p_radius_m: number;
+          p_tier?: string | null;
+        };
+        Returns: {
+          id: string;
+          google_place_id: string;
+          name_ar: string;
+          lat: number;
+          lng: number;
+          accessibility_tier: AccessibilityTier;
+          has_ramp: boolean;
+          has_restroom: boolean;
+          kids_friendly: boolean;
+          last_synced_at: string;
+          distance_m: number;
+        }[];
+      };
+      find_nearby_parking: {
+        Args: {
+          p_lat: number;
+          p_lng: number;
+          p_radius_m: number;
+          p_min_height_cm?: number;
+        };
+        Returns: {
+          id: string;
+          name_ar: string;
+          lat: number;
+          lng: number;
+          total_accessible_spots: number;
+          available_spots_est: number;
+          max_height_cm: number | null;
+          is_covered: boolean;
+          distance_to_main_hub_m: number | null;
+          distance_m: number;
+        }[];
+      };
+    };
+    Enums: {
+      accessibility_tier: AccessibilityTier;
+      preferred_mode: PreferredMode;
+    };
+    CompositeTypes: Record<string, never>;
+  };
+}

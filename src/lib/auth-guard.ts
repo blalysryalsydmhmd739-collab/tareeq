@@ -1,0 +1,102 @@
+import { getSupabaseServerClient } from '@/lib/supabase';
+import type { UserRole, UserRow } from '@/types/database';
+
+export interface AuthenticatedUserWithRole {
+  id: string;
+  email: string;
+  role: UserRole;
+  profile: UserRow | null;
+}
+
+export type RoleGuardResult =
+  | { ok: true; user: AuthenticatedUserWithRole }
+  | { ok: false; status: 401 | 403; error: string };
+
+/**
+ * Extracts a Bearer token from an Authorization header value.
+ */
+export function extractBearerToken(authHeader?: string | null): string | null {
+  if (!authHeader || !authHeader.startsWith('Bearer ')) {
+    return null;
+  }
+  const token = authHeader.slice(7).trim();
+  return token.length > 0 ? token : null;
+}
+
+/**
+ * Verifies the Supabase session and fetches the authoritative `role`
+ * from `public.users` on the server (never trusts client-sent role claims).
+ */
+export async function getCurrentUserWithRole(
+  bearerToken?: string | null
+): Promise<AuthenticatedUserWithRole | null> {
+  if (
+    !bearerToken ||
+    !process.env.NEXT_PUBLIC_SUPABASE_URL ||
+    !process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
+  ) {
+    return null;
+  }
+
+  try {
+    const supabaseAuth = getSupabaseServerClient();
+    const { data: authData, error: authError } =
+      await supabaseAuth.auth.getUser(bearerToken);
+
+    if (authError || !authData.user) {
+      return null;
+    }
+
+    const supabaseDb = getSupabaseServerClient({
+      useServiceRole: Boolean(process.env.SUPABASE_SERVICE_ROLE_KEY),
+    });
+
+    const { data: profile } = await supabaseDb
+      .from('users')
+      .select('*')
+      .eq('id', authData.user.id)
+      .maybeSingle();
+
+    const rawRole = profile?.role;
+    const role: UserRole =
+      rawRole === 'admin' || rawRole === 'moderator' ? rawRole : 'user';
+
+    return {
+      id: authData.user.id,
+      email: authData.user.email ?? '',
+      role,
+      profile: profile ?? null,
+    };
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Enforces RBAC for Next.js API Route Handlers and Server Components.
+ * Returns 401 if unauthenticated, 403 if role is not permitted, or 200-ready user.
+ */
+export async function requireRole(
+  allowedRoles: UserRole[],
+  bearerToken?: string | null
+): Promise<RoleGuardResult> {
+  const user = await getCurrentUserWithRole(bearerToken);
+
+  if (!user) {
+    return {
+      ok: false,
+      status: 401,
+      error: 'يجب تسجيل الدخول للوصول إلى هذه الصفحة أو الخدمة',
+    };
+  }
+
+  if (!allowedRoles.includes(user.role)) {
+    return {
+      ok: false,
+      status: 403,
+      error: 'ليس لديك صلاحية كافية لتنفيذ هذا الإجراء',
+    };
+  }
+
+  return { ok: true, user };
+}

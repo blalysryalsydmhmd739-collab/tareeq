@@ -1,0 +1,25 @@
+# طريق (Tareeq) — Project Architecture & Accessibility Rules
+
+## 0. Session Workflow (Mandatory)
+- **Read `PROGRESS.md` first** at the start of any coding session to understand the current phase, completed work, pending tasks, and known issues.
+- **Update `PROGRESS.md` before finishing** every coding session with completed tasks, next immediate steps, manual actions required, and the latest verified build/test status.
+
+## 1. Brand & Localization
+- **UI Brand Name**: **طريق**
+- **Package / Slug Name**: `tareeq`
+- **RTL & Language**: Enforce `lang="ar"` and `dir="rtl"` across all layouts, pages, and components. All user-facing copy, labels, and `aria-label` attributes must be in Arabic.
+
+## 2. Accessibility (WCAG 2.2 AA/AAA)
+- **Touch Targets**: Minimum `48×48px` (`min-h-12 min-w-12`) for all interactive elements in Standard and High-Contrast modes; minimum `64×64px` (`min-h-16 min-w-16`) in Kids Mode (`وضع الأطفال`).
+- **Contrast**: Minimum `7:1` contrast ratio in High-Contrast Mode (`تباين عالٍ`), and at least `4.5:1` (`3:1` large text) in Standard/Kids modes.
+- **ARIA & Semantics**: Every interactive element (buttons, links, inputs, toggles, custom controls) must have a descriptive Arabic `aria-label` (or visible Arabic label). Use semantic landmarks (`<header>`, `<nav>`, `<main>`, `<footer>`) and a "Skip to main content" link (`تخطي إلى المحتوى الرئيسي`).
+- **Keyboard Navigability**: 100% keyboard-only navigable with clear, high-contrast `:focus-visible` outlines. Never trap focus outside modal dialogs.
+
+## 3. Motion & Animation
+- **Reduced Motion**: Wrap the entire application in Framer Motion's `<MotionConfig reducedMotion="user">`.
+- **Map Markers**: Never use continuous looping animations (e.g., infinite pulse, bounce, or spin) on map markers or spatial UI elements.
+
+## 4. Security & Secrets
+- **Server-Only Secrets**: Never expose `GOOGLE_PLACES_SERVER_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, or `MONGODB_URI` to client bundles, `NEXT_PUBLIC_*` variables, or browser-executed code.
+- **Client-Safe Keys Only**: Only `NEXT_PUBLIC_GOOGLE_MAPS_KEY`, `NEXT_PUBLIC_SUPABASE_URL`, and `NEXT_PUBLIC_SUPABASE_ANON_KEY` may be exposed to the browser.
+- **Database Access**: Always enforce Row Level Security (RLS) in Supabase; use `SUPABASE_SERVICE_ROLE_KEY` strictly in server-side routes/actions when elevated privileges are explicitly required.

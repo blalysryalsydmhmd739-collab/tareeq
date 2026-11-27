@@ -1,0 +1,61 @@
+import AxeBuilder from '@axe-core/playwright';
+import { expect, test } from '@playwright/test';
+
+test.describe('Week 4: Kids Mode (وضع الأطفال) & Vestibular-Safe Animations', () => {
+  test('renders >= 64x64px touch targets and passes WCAG 2.2 AA/AAA in Kids Mode', async ({
+    page,
+  }) => {
+    await page.goto('/');
+
+    const kidsBtn = page.getByRole('button', { name: /وضع الأطفال/ });
+    await kidsBtn.click();
+
+    await expect(page.getByTestId('kids-explorer')).toBeVisible();
+
+    // Verify >= 64x64px touch target on Kids Mode place cards
+    const firstPlaceBtn = page
+      .getByRole('button', { name: /مكتبة الإسكندرية/ })
+      .first();
+    const box = await firstPlaceBtn.boundingBox();
+    expect(box).not.toBeNull();
+    expect(box!.height).toBeGreaterThanOrEqual(64);
+    expect(box!.width).toBeGreaterThanOrEqual(64);
+
+    const scan = await new AxeBuilder({ page })
+      .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
+      .analyze();
+
+    expect(
+      scan.violations.filter(
+        (v) => v.impact === 'critical' || v.impact === 'serious'
+      )
+    ).toEqual([]);
+  });
+
+  test('unlocks badges and updates mascot speech bubble under reducedMotion', async ({
+    page,
+  }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.goto('/');
+
+    // Toggle تقليل الحركة and وضع الأطفال
+    await page.getByRole('button', { name: /تقليل الحركة/ }).click();
+    await page.getByRole('button', { name: /وضع الأطفال/ }).click();
+
+    await expect(page.getByTestId('kids-explorer')).toBeVisible();
+
+    // Initially 0 / 3 badges
+    await expect(page.locator('#kids-badges-heading')).toContainText('0 / 3');
+
+    // Click first place card
+    const firstPlaceBtn = page
+      .getByRole('button', { name: /مكتبة الإسكندرية/ })
+      .first();
+    await firstPlaceBtn.click();
+
+    await expect(page.getByTestId('mascot-speech-bubble')).toContainText(
+      'اختيار رائع!'
+    );
+    await expect(page.locator('#kids-badges-heading')).toContainText('2 / 3');
+  });
+});

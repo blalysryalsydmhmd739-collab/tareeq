@@ -1,0 +1,267 @@
+'use client';
+
+import React, { useEffect, useState } from 'react';
+import Link from 'next/link';
+import { Check, ShieldAlert, ShieldCheck, X } from 'lucide-react';
+import { getSupabaseBrowserClient } from '@/lib/supabase';
+import type {
+  AccessibilityReportRow,
+  UserRole,
+  UserRow,
+} from '@/types/database';
+
+export default function AdminDashboardPage() {
+  const [role, setRole] = useState<UserRole | null>(null);
+  const [accessToken, setAccessToken] = useState<string | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
+  const [pendingReports, setPendingReports] = useState<
+    AccessibilityReportRow[]
+  >([]);
+  const [usersList, setUsersList] = useState<UserRow[]>([]);
+  const [feedback, setFeedback] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (
+      !process.env.NEXT_PUBLIC_SUPABASE_URL ||
+      !process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
+    ) {
+      setRole(null);
+      setIsLoading(false);
+      return;
+    }
+
+    const supabase = getSupabaseBrowserClient();
+    void supabase.auth.getSession().then(async ({ data: { session } }) => {
+      if (!session?.user) {
+        setRole(null);
+        setIsLoading(false);
+        return;
+      }
+
+      setAccessToken(session.access_token);
+
+      const { data: profile } = await supabase
+        .from('users')
+        .select('role')
+        .eq('id', session.user.id)
+        .maybeSingle();
+
+      const resolvedRole: UserRole =
+        profile?.role === 'admin' || profile?.role === 'moderator'
+          ? profile.role
+          : 'user';
+      setRole(resolvedRole);
+
+      if (resolvedRole === 'moderator' || resolvedRole === 'admin') {
+        const { data: reports } = await supabase
+          .from('accessibility_reports')
+          .select('*')
+          .eq('moderation_status', 'pending')
+          .order('created_at', { ascending: false });
+        if (reports) setPendingReports(reports);
+      }
+
+      if (resolvedRole === 'admin') {
+        const { data: users } = await supabase
+          .from('users')
+          .select('*')
+          .order('created_at', { ascending: false });
+        if (users) setUsersList(users);
+      }
+
+      setIsLoading(false);
+    });
+  }, []);
+
+  const handleModerate = async (
+    reportId: string,
+    status: 'approved' | 'rejected'
+  ) => {
+    if (!accessToken) return;
+    setFeedback(null);
+    const res = await fetch(`/api/v1/admin/reports/${reportId}`, {
+      method: 'PATCH',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${accessToken}`,
+      },
+      body: JSON.stringify({ moderation_status: status }),
+    });
+
+    if (res.ok) {
+      setPendingReports((prev) => prev.filter((r) => r.id !== reportId));
+      setFeedback(
+        status === 'approved'
+          ? 'تم اعتماد التقرير وتحديث حالة المكان.'
+          : 'تم رفض التقرير.'
+      );
+    }
+  };
+
+  const handleRoleChange = async (
+    userId: string,
+    nextRole: 'user' | 'moderator'
+  ) => {
+    if (!accessToken) return;
+    setFeedback(null);
+    const res = await fetch(`/api/v1/admin/users/${userId}/role`, {
+      method: 'PATCH',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${accessToken}`,
+      },
+      body: JSON.stringify({ role: nextRole }),
+    });
+
+    if (res.ok) {
+      setUsersList((prev) =>
+        prev.map((u) => (u.id === userId ? { ...u, role: nextRole } : u))
+      );
+      setFeedback('تم تحديث صلاحية المستخدم بنجاح.');
+    }
+  };
+
+  if (isLoading) {
+    return (
+      <main id="main-content" className="mx-auto max-w-4xl px-4 py-12">
+        <p role="status" className="text-lg font-bold">
+          جاري التحقق من الصلاحيات...
+        </p>
+      </main>
+    );
+  }
+
+  if (role !== 'moderator' && role !== 'admin') {
+    return (
+      <main
+        id="main-content"
+        className="mx-auto flex min-h-screen max-w-2xl flex-col items-center justify-center gap-4 px-4 text-center"
+      >
+        <ShieldAlert className="h-12 w-12 text-red-700" aria-hidden="true" />
+        <h1 className="text-2xl font-extrabold">
+          غير مصرح بالوصول إلى لوحة المراجعة
+        </h1>
+        <p className="text-base opacity-85">
+          هذه الصفحة مخصصة للمراجعين الموثوقين ومديري النظام فقط.
+        </p>
+        <Link
+          href="/"
+          aria-label="العودة إلى الصفحة الرئيسية"
+          className="inline-flex min-h-[48px] min-w-[48px] items-center justify-center rounded-xl bg-emerald-800 px-6 font-bold text-white hover:bg-emerald-900"
+        >
+          العودة إلى الرئيسية
+        </Link>
+      </main>
+    );
+  }
+
+  return (
+    <div className="mx-auto flex min-h-screen max-w-5xl flex-col px-4 py-8 sm:px-6">
+      <header className="mb-6 flex items-center justify-between border-b border-slate-300 pb-4">
+        <div className="flex items-center gap-3">
+          <ShieldCheck className="h-8 w-8 text-emerald-800" aria-hidden="true" />
+          <h1 className="text-2xl font-extrabold">لوحة المراجعة والإدارة — طريق</h1>
+        </div>
+        <Link
+          href="/"
+          className="inline-flex min-h-[48px] min-w-[48px] items-center justify-center rounded-xl border-2 border-emerald-800 px-4 font-bold"
+        >
+          العودة للخريطة
+        </Link>
+      </header>
+
+      <main id="main-content" className="flex flex-1 flex-col gap-8">
+        {feedback && (
+          <p
+            role="status"
+            className="rounded-xl border-2 border-emerald-800 bg-emerald-50 p-3 font-bold text-emerald-950"
+          >
+            {feedback}
+          </p>
+        )}
+
+        <section aria-labelledby="moderation-queue-heading">
+          <h2 id="moderation-queue-heading" className="mb-4 text-xl font-extrabold">
+            تقارير بانتظار المراجعة ({pendingReports.length})
+          </h2>
+          {pendingReports.length === 0 ? (
+            <p className="rounded-2xl border-2 border-dashed border-slate-400 p-6 text-center font-bold">
+              لا توجد تقارير معلقة حالياً.
+            </p>
+          ) : (
+            <div className="flex flex-col gap-3">
+              {pendingReports.map((report) => (
+                <div
+                  key={report.id}
+                  className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border-2 border-slate-300 p-4"
+                >
+                  <div>
+                    <p className="font-bold">التصنيف المقترح: {report.reported_tier}</p>
+                    {report.notes && <p className="text-sm">{report.notes}</p>}
+                  </div>
+                  <div className="flex gap-2">
+                    <button
+                      type="button"
+                      onClick={() => void handleModerate(report.id, 'approved')}
+                      aria-label={`اعتماد التقرير ${report.id}`}
+                      className="inline-flex min-h-[48px] min-w-[48px] items-center gap-1 rounded-xl bg-emerald-800 px-4 font-bold text-white"
+                    >
+                      <Check className="h-4 w-4" aria-hidden="true" />
+                      <span>اعتماد</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => void handleModerate(report.id, 'rejected')}
+                      aria-label={`رفض التقرير ${report.id}`}
+                      className="inline-flex min-h-[48px] min-w-[48px] items-center gap-1 rounded-xl border-2 border-red-700 px-4 font-bold text-red-800"
+                    >
+                      <X className="h-4 w-4" aria-hidden="true" />
+                      <span>رفض</span>
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </section>
+
+        {role === 'admin' && (
+          <section aria-labelledby="users-role-heading">
+            <h2 id="users-role-heading" className="mb-4 text-xl font-extrabold">
+              إدارة صلاحيات المستخدمين
+            </h2>
+            <div className="flex flex-col gap-3">
+              {usersList.map((u) => (
+                <div
+                  key={u.id}
+                  className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border-2 border-slate-300 p-4"
+                >
+                  <div>
+                    <p className="font-bold">{u.full_name ?? u.email}</p>
+                    <p className="text-sm opacity-80">{u.email}</p>
+                  </div>
+                  {u.role !== 'admin' && (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        void handleRoleChange(
+                          u.id,
+                          u.role === 'moderator' ? 'user' : 'moderator'
+                        )
+                      }
+                      className="inline-flex min-h-[48px] min-w-[48px] items-center justify-center rounded-xl border-2 border-emerald-800 px-4 font-bold"
+                    >
+                      {u.role === 'moderator'
+                        ? 'إعادة إلى مستخدم'
+                        : 'ترقية إلى مراجع موثوق'}
+                    </button>
+                  )}
+                </div>
+              ))}
+            </div>
+          </section>
+        )}
+      </main>
+    </div>
+  );
+}

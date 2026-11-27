@@ -1,0 +1,251 @@
+'use client';
+
+import React, { useState } from 'react';
+import { ChevronDown, LocateFixed, Mic, Search } from 'lucide-react';
+import { useAccessibility } from '@/context/AccessibilityContext';
+
+export type ExplorerFilter = 'all' | 'accessible' | 'partial' | 'parking';
+export type CityKey = 'alexandria' | 'cairo';
+
+interface SearchFilterBarProps {
+  activeFilter: ExplorerFilter;
+  onFilterChange: (filter: ExplorerFilter) => void;
+  searchQuery: string;
+  onSearchQueryChange: (query: string) => void;
+  city: CityKey;
+  onCityChange: (city: CityKey) => void;
+  onLocateMe: () => void;
+  placesCount: number;
+  parkingCount: number;
+  isLoading: boolean;
+}
+
+const FILTER_CHIPS: Array<{
+  id: ExplorerFilter;
+  label: string;
+  ariaLabel: string;
+}> = [
+  { id: 'all', label: 'الكل', ariaLabel: 'عرض جميع الأماكن والجراجات' },
+  {
+    id: 'accessible',
+    label: 'مجهز بالكامل',
+    ariaLabel: 'تصفية الأماكن المجهزة بالكامل فقط',
+  },
+  {
+    id: 'partial',
+    label: 'شبه مجهز',
+    ariaLabel: 'تصفية الأماكن شبه المجهزة فقط',
+  },
+  {
+    id: 'parking',
+    label: 'الجراجات المتاحة',
+    ariaLabel: 'عرض الجراجات ومواقف السيارات المخصصة فقط',
+  },
+];
+
+interface BrowserSpeechRecognition {
+  lang: string;
+  interimResults: boolean;
+  maxAlternatives: number;
+  onresult: ((event: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void) | null;
+  onerror: (() => void) | null;
+  onend: (() => void) | null;
+  start: () => void;
+}
+
+export function SearchFilterBar({
+  activeFilter,
+  onFilterChange,
+  searchQuery,
+  onSearchQueryChange,
+  city,
+  onCityChange,
+  onLocateMe,
+  placesCount,
+  parkingCount,
+  isLoading,
+}: SearchFilterBarProps) {
+  const { themeMode } = useAccessibility();
+  const isHighContrast = themeMode === 'high_contrast';
+
+  const [isListening, setIsListening] = useState(false);
+  const [voiceMessage, setVoiceMessage] = useState<string | null>(null);
+
+  const handleVoiceSearch = () => {
+    const win = window as unknown as {
+      SpeechRecognition?: new () => BrowserSpeechRecognition;
+      webkitSpeechRecognition?: new () => BrowserSpeechRecognition;
+    };
+    const SpeechRec = win.SpeechRecognition || win.webkitSpeechRecognition;
+
+    if (!SpeechRec) {
+      setVoiceMessage('متصفحك لا يدعم البحث الصوتي.');
+      return;
+    }
+
+    try {
+      const recognition = new SpeechRec();
+      recognition.lang = 'ar-EG';
+      recognition.interimResults = false;
+      recognition.maxAlternatives = 1;
+
+      setIsListening(true);
+      setVoiceMessage('جاري الاستماع...');
+
+      recognition.onresult = (event) => {
+        const transcript = event.results[0]?.[0]?.transcript ?? '';
+        if (transcript) {
+          onSearchQueryChange(transcript);
+          setVoiceMessage(null);
+        }
+      };
+
+      recognition.onerror = () => {
+        setVoiceMessage('تعذر التقاط الصوت.');
+        setIsListening(false);
+      };
+
+      recognition.onend = () => {
+        setIsListening(false);
+      };
+
+      recognition.start();
+    } catch {
+      setIsListening(false);
+    }
+  };
+
+  const liveAnnouncement = isLoading
+    ? 'جاري التحميل...'
+    : `تم العثور على ${placesCount} أماكن و${parkingCount} جراجات قريبة`;
+
+  return (
+    <section
+      aria-label="البحث والتصفية"
+      className={`border-b px-4 py-2.5 lg:px-6 ${
+        isHighContrast
+          ? 'border-yellow-300 bg-black text-white'
+          : 'border-slate-200 bg-slate-50/70 text-slate-900'
+      }`}
+    >
+      <div className="flex flex-wrap items-center gap-2.5">
+        {/* Pill search input with embedded Voice Search */}
+        <div className="relative min-w-[220px] flex-1 sm:max-w-xs">
+          <label htmlFor="tareeq-search-input" className="sr-only">
+            ابحث عن مكان أو جراج
+          </label>
+          <Search
+            className="pointer-events-none absolute top-1/2 right-3 h-4 w-4 -translate-y-1/2 opacity-60"
+            aria-hidden="true"
+          />
+          <input
+            id="tareeq-search-input"
+            type="search"
+            value={searchQuery}
+            onChange={(e) => onSearchQueryChange(e.target.value)}
+            placeholder="ابحث عن مكان أو جراج..."
+            aria-label="ابحث عن مكان أو جراج بالاسم"
+            className={`min-h-[44px] w-full rounded-full border pr-9 pl-11 text-sm ${
+              isHighContrast
+                ? 'border-white bg-black text-white placeholder:text-slate-300'
+                : 'border-slate-300 bg-white text-slate-900 placeholder:text-slate-500'
+            }`}
+          />
+          <button
+            type="button"
+            onClick={handleVoiceSearch}
+            aria-pressed={isListening}
+            aria-label="بحث صوتي باللغة العربية"
+            className={`absolute top-1/2 left-1.5 inline-flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full transition-colors ${
+              isListening
+                ? 'bg-emerald-800 text-white'
+                : isHighContrast
+                  ? 'text-yellow-300 hover:bg-yellow-300 hover:text-black'
+                  : 'text-slate-600 hover:bg-slate-200'
+            }`}
+          >
+            <Mic className="h-4 w-4" aria-hidden="true" />
+          </button>
+        </div>
+
+        {/* Scrollable Filter Pills */}
+        <div
+          role="group"
+          aria-label="تصنيف النتائج"
+          className="flex items-center gap-1.5 overflow-x-auto"
+        >
+          {FILTER_CHIPS.map((chip) => {
+            const isActive = activeFilter === chip.id;
+            return (
+              <button
+                key={chip.id}
+                type="button"
+                aria-pressed={isActive}
+                aria-label={chip.ariaLabel}
+                onClick={() => onFilterChange(chip.id)}
+                className={`inline-flex h-11 min-h-[44px] shrink-0 items-center justify-center gap-2 rounded-full border px-4 text-xs font-bold leading-none transition-colors sm:text-sm ${
+                  isHighContrast
+                    ? isActive
+                      ? 'border-yellow-300 bg-yellow-300 text-black'
+                      : 'border-white bg-black text-white hover:border-yellow-300'
+                    : isActive
+                      ? 'border-emerald-800 bg-emerald-800 text-white'
+                      : 'border-slate-300 bg-white text-slate-800 hover:border-emerald-800 hover:bg-emerald-50'
+                }`}
+              >
+                {chip.label}
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Compact City & Locate */}
+        <div className="flex items-center gap-2">
+          <div className="relative inline-flex items-center">
+            <select
+              aria-label="اختيار المدينة"
+              value={city}
+              onChange={(e) => onCityChange(e.target.value as CityKey)}
+              className={`h-11 min-h-[44px] appearance-none rounded-full border py-0 pr-4 pl-9 text-center text-xs font-bold leading-none sm:text-sm ${
+                isHighContrast
+                  ? 'border-white bg-black text-white'
+                  : 'border-slate-300 bg-white text-slate-900'
+              }`}
+            >
+              <option value="alexandria">الإسكندرية</option>
+              <option value="cairo">القاهرة</option>
+            </select>
+            <ChevronDown
+              className="pointer-events-none absolute left-3 h-4 w-4 opacity-70"
+              aria-hidden="true"
+            />
+          </div>
+
+          <button
+            type="button"
+            onClick={onLocateMe}
+            aria-label="تحديد موقعي الحالي"
+            className={`inline-flex h-11 min-h-[44px] min-w-[44px] items-center justify-center gap-2 rounded-full border px-4 text-xs font-bold leading-none sm:text-sm ${
+              isHighContrast
+                ? 'border-yellow-300 bg-black text-yellow-300 hover:bg-yellow-300 hover:text-black'
+                : 'border-slate-300 bg-white text-slate-900 hover:border-emerald-800 hover:bg-emerald-50'
+            }`}
+          >
+            <LocateFixed className="h-4 w-4 shrink-0" aria-hidden="true" />
+            <span className="hidden md:inline">موقعي</span>
+          </button>
+        </div>
+
+        {/* Subtle live region */}
+        <div
+          aria-live="polite"
+          aria-atomic="true"
+          data-testid="results-live-region"
+          className="mr-auto text-xs font-semibold opacity-80"
+        >
+          {voiceMessage ?? liveAnnouncement}
+        </div>
+      </div>
+    </section>
+  );
+}
