@@ -192,10 +192,10 @@ export function MapExplorer() {
       const heightNum = Number.parseInt(vehicleHeightCm || '0', 10) || 0;
       const [placesRes, parkingRes] = await Promise.all([
         fetch(
-          `/api/v1/places/nearby?lat=${center.lat}&lng=${center.lng}&radius=5000`
+          `/api/v1/places/nearby?lat=${center.lat}&lng=${center.lng}&radius=15000`
         ),
         fetch(
-          `/api/v1/parking/available?lat=${center.lat}&lng=${center.lng}&radius=5000&vehicleHeight=${heightNum}`
+          `/api/v1/parking/available?lat=${center.lat}&lng=${center.lng}&radius=15000&vehicleHeight=${heightNum}`
         ),
       ]);
 
