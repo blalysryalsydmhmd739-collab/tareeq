@@ -156,3 +156,13 @@
 - **TypeScript Types (`src/types/database.ts`)**: Added `find_nearby_transit_stops` RPC definition to `Database.Functions` to satisfy the typed Supabase client.
 - **Adaptive Drawer UI (`src/components/places/PlaceDetailDrawer.tsx`, `src/hooks/usePlaceSpeech.ts`)**: Added **"الوصول بالمواصلات العامة (أتوبيس / ترام)"** with `visual` narration button, `hearing` visual step cards, `wheelchair` ramp badges/warnings, and `sensory` quiet-stop flags.
 - **Verification**: Vitest 16 files / 50 tests ✅, `npm run build` ✅ (17 routes, 0 type errors), Playwright 8/8 ✅ (`transit-drawer.spec.ts` 3/3, `adaptive-experience.spec.ts` 2/2, `responsive-click-audit.spec.ts` 3/3 across `360×800`, `375×812`, `1280×800`). Committed and pushed to `origin/main`.
+
+### 24. Leaflet Map z-index Stacking & Overlay Protection
+- **Map Stacking Context Isolation (`src/components/MapExplorer.tsx`, `src/components/map/LeafletFallbackMap.tsx`)**: Trapped Leaflet's internal panes (`z-400..1000`) inside a strictly isolated stacking context (`isolate z-0 relative`) so they can never paint over modals, drawers, or floating popovers.
+- **Overlay z-index Elevation (`src/components/places/PlaceDetailDrawer.tsx`, `src/components/reports/ReportPlaceForm.tsx`, `src/components/Navbar.tsx`, `src/components/SearchFilterBar.tsx`)**:
+  - Elevated `PlaceDetailDrawer` to `z-[2000]` with `fixed inset-0 sm:inset-auto sm:inset-y-16 sm:right-0 sm:w-full sm:max-w-md h-full overflow-y-auto` and a backdrop at `z-[1990]`.
+  - Elevated `ReportPlaceForm` `<dialog>` to `z-[2000]` with backdrop.
+  - Elevated mobile `Navbar` accessibility settings popover and `SearchFilterBar` advanced filters popover to `z-[2000]`.
+- **Verification (`tests/map-zindex.spec.ts`)**:
+  - Verified on mobile (`375×812`) and desktop (`1280×800`) via `elementFromPoint` assertions that `PlaceDetailDrawer` is strictly on top of the Leaflet map canvas at center and bottom coordinates.
+  - Vitest: 16 files / 50 tests passed; `npm run build`: 17 routes, 0 errors; Playwright: all test suites passed cleanly.

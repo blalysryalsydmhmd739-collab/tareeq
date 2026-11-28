@@ -108,10 +108,20 @@ export function LeafletFallbackMap({
   }, [places, parkingLots, onSelectPlace, onSelectParking]);
 
   return (
+    /*
+     * isolation: isolate + z-index: 0 creates a new stacking context so
+     * Leaflet's internal panes (z-200..1000) are strictly TRAPPED inside
+     * this container and can never paint over drawers, popovers, or modals.
+     */
     <div
-      ref={containerRef}
+      style={{ isolation: 'isolate', zIndex: 0, position: 'relative' }}
       className="h-full w-full"
-      aria-label="خريطة تفاعلية للأماكن والمواقف"
-    />
+    >
+      <div
+        ref={containerRef}
+        className="h-full w-full"
+        aria-label="خريطة تفاعلية للأماكن والمواقف"
+      />
+    </div>
   );
 }

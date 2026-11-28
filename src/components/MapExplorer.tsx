@@ -571,7 +571,7 @@ export function MapExplorer() {
             mobileView === 'map'
               ? 'block h-[calc(100dvh-230px)] min-h-[420px]'
               : 'hidden'
-          } relative w-full lg:block lg:h-full lg:min-h-0`}
+          } relative isolate z-0 w-full lg:block lg:h-full lg:min-h-0`}
         >
           {mapsApiKey && !mapAuthFailed ? (
             <APIProvider apiKey={mapsApiKey} language="ar" region="EG">

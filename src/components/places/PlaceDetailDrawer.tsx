@@ -184,23 +184,39 @@ export function PlaceDetailDrawer({
   const embedMapUrl = `https://maps.google.com/maps?q=${place.lat},${place.lng}&z=16&output=embed`;
 
   return (
-    <motion.aside
-      key={place.id}
-      initial={shouldReduce ? { opacity: 0 } : { opacity: 0, x: 40 }}
-      animate={shouldReduce ? { opacity: 1 } : { opacity: 1, x: 0 }}
-      exit={shouldReduce ? { opacity: 0 } : { opacity: 0, x: 40 }}
-      transition={
-        shouldReduce
-          ? { duration: 0.08 }
-          : { type: 'spring', stiffness: 260, damping: 26 }
-      }
-      aria-label={`تفاصيل ${place.name_ar}`}
-      className={`fixed inset-y-16 right-0 z-40 flex w-full max-w-md flex-col overflow-y-auto border-l shadow-2xl ${
-        isHighContrast
-          ? 'border-yellow-300 bg-black text-white'
-          : 'border-slate-200 bg-white text-slate-900'
-      }`}
-    >
+    <>
+      {/* Backdrop — sits just below the drawer, above the map (z-[1990]) */}
+      <motion.div
+        key={`backdrop-${place.id}`}
+        data-testid="place-detail-backdrop"
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1 }}
+        exit={{ opacity: 0 }}
+        transition={{ duration: shouldReduce ? 0.08 : 0.2 }}
+        onClick={onClose}
+        className="fixed inset-0 z-[1990] bg-black/30 lg:hidden"
+        aria-hidden="true"
+      />
+
+      {/* Drawer panel — z-[2000] always wins over Leaflet (z-0 isolated) & navbar (z-50) */}
+      <motion.aside
+        key={place.id}
+        data-testid="place-detail-drawer"
+        initial={shouldReduce ? { opacity: 0 } : { opacity: 0, x: 40 }}
+        animate={shouldReduce ? { opacity: 1 } : { opacity: 1, x: 0 }}
+        exit={shouldReduce ? { opacity: 0 } : { opacity: 0, x: 40 }}
+        transition={
+          shouldReduce
+            ? { duration: 0.08 }
+            : { type: 'spring', stiffness: 260, damping: 26 }
+        }
+        aria-label={`تفاصيل ${place.name_ar}`}
+        className={`fixed inset-0 sm:inset-auto sm:inset-y-16 sm:right-0 sm:w-full sm:max-w-md h-full z-[2000] flex flex-col overflow-y-auto sm:border-l sm:shadow-2xl ${
+          isHighContrast
+            ? 'border-yellow-300 bg-black text-white'
+            : 'border-slate-200 bg-white text-slate-900'
+        }`}
+      >
       {/* Header */}
       <div className="sticky top-0 z-10 flex items-start justify-between gap-3 border-b border-slate-200 bg-inherit p-5">
         <div>
@@ -672,5 +688,6 @@ export function PlaceDetailDrawer({
         </div>
       </div>
     </motion.aside>
+    </>
   );
 }

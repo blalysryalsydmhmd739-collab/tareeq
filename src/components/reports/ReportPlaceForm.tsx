@@ -153,7 +153,7 @@ export function ReportPlaceForm({ placeId, placeName }: ReportPlaceFormProps) {
         ref={dialogRef}
         onClose={() => setIsOpen(false)}
         aria-labelledby={`report-title-${placeId}`}
-        className={`m-auto w-full max-w-lg rounded-2xl border-2 p-6 backdrop:bg-black/60 ${
+        className={`m-auto w-full max-w-lg rounded-2xl border-2 p-6 backdrop:bg-black/60 z-[2000] ${
           isHighContrast
             ? 'border-yellow-300 bg-black text-white'
             : 'border-slate-300 bg-white text-slate-900'
