@@ -55,7 +55,6 @@ export interface ExplorerParking {
 
 const CITIES = {
   alexandria: { label: 'الإسكندرية', lat: 31.2089, lng: 29.9092 },
-  cairo: { label: 'القاهرة', lat: 30.0444, lng: 31.2357 },
 } as const;
 
 const DEMO_PARKING_FALLBACK: ExplorerParking[] = [

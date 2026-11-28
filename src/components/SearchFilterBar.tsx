@@ -7,7 +7,7 @@ import { useAccessibility } from '@/context/AccessibilityContext';
 import type { AccessibilityFeature, PlaceCategory } from '@/lib/places-service';
 
 export type ExplorerFilter = 'all' | 'accessible' | 'partial' | 'parking';
-export type CityKey = 'alexandria' | 'cairo';
+export type CityKey = 'alexandria';
 
 interface SearchFilterBarProps {
   activeFilter: ExplorerFilter;
@@ -319,7 +319,6 @@ export function SearchFilterBar({
                         className="min-h-[44px] w-full appearance-none rounded-lg border border-slate-300 bg-white pr-3 pl-9 text-sm font-semibold text-slate-900"
                       >
                         <option value="alexandria">الإسكندرية</option>
-                        <option value="cairo">القاهرة</option>
                       </select>
                       <ChevronDown
                         className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500"
