@@ -84,7 +84,7 @@ export function PlaceDetailDrawer({
     setNewReview('');
   };
 
-  const directionsUrl = `https://www.google.com/maps/dir/?api=1&origin=${userCenter.lat},${userCenter.lng}&destination=${place.lat},${place.lng}&travelmode=walking`;
+  const directionsUrl = `https://www.google.com/maps/dir/?api=1&destination=${place.lat},${place.lng}`;
   const embedMapUrl = `https://maps.google.com/maps?q=${place.lat},${place.lng}&z=16&output=embed`;
 
   return (
