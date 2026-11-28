@@ -45,7 +45,7 @@ export function PlaceDetailDrawer({
   const shouldReduce = reducedMotion === 'always' || osReducedMotion === true;
   const isHighContrast = themeMode === 'high_contrast';
 
-  const [reviews, setReviews] = useState<LocalReview[]>([
+  const DEFAULT_REVIEWS: LocalReview[] = [
     {
       id: 'rev-1',
       author: 'أحمد محمود',
@@ -53,13 +53,29 @@ export function PlaceDetailDrawer({
       text: 'المدخل واضح والمنحدر مريح، والتعامل من الموظفين ممتاز.',
       date: 'منذ يومين',
     },
-  ]);
+  ];
+
+  const [reviews, setReviews] = useState<LocalReview[]>(DEFAULT_REVIEWS);
   const [newReview, setNewReview] = useState('');
   const [rating, setRating] = useState<number>(5);
   const [favorited, setFavorited] = useState(false);
 
   useEffect(() => {
     setFavorited(isFavoritePlace(place.id));
+    try {
+      const raw = window.localStorage.getItem(`tareeq_place_reviews_${place.id}`);
+      if (raw) {
+        const parsed = JSON.parse(raw) as LocalReview[];
+        if (Array.isArray(parsed) && parsed.length > 0) {
+          setReviews(parsed);
+          return;
+        }
+      }
+    } catch {
+      // Ignore storage errors
+    }
+    setReviews(DEFAULT_REVIEWS);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [place.id]);
 
   const handleToggleFavorite = () => {
@@ -76,7 +92,7 @@ export function PlaceDetailDrawer({
   const handleAddReview = (e: React.FormEvent) => {
     e.preventDefault();
     if (!newReview.trim()) return;
-    setReviews((prev) => [
+    const nextReviews: LocalReview[] = [
       {
         id: `rev-${Date.now()}`,
         author: 'زائر طريق',
@@ -84,8 +100,17 @@ export function PlaceDetailDrawer({
         text: newReview.trim(),
         date: 'الآن',
       },
-      ...prev,
-    ]);
+      ...reviews,
+    ];
+    setReviews(nextReviews);
+    try {
+      window.localStorage.setItem(
+        `tareeq_place_reviews_${place.id}`,
+        JSON.stringify(nextReviews)
+      );
+    } catch {
+      // Ignore storage errors
+    }
     setNewReview('');
     setRating(5);
   };
