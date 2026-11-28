@@ -27,6 +27,52 @@ export interface AccessibilityClassification {
   source: 'google' | 'community' | 'hybrid' | 'unverified';
 }
 
+export type PlaceCategory =
+  | 'health'
+  | 'dining'
+  | 'services'
+  | 'shopping'
+  | 'parks'
+  | 'education'
+  | 'general';
+
+export type AccessibilityFeature = 'ramp' | 'restroom' | 'parking' | 'kids';
+
+const GOOGLE_INCLUDED_TYPES_MAP: Record<PlaceCategory, string[]> = {
+  health: ['hospital', 'pharmacy', 'doctor'],
+  dining: ['restaurant', 'cafe'],
+  services: ['bank', 'post_office', 'local_government_office'],
+  shopping: ['shopping_mall', 'supermarket'],
+  parks: ['park', 'playground', 'tourist_attraction'],
+  education: ['school', 'university', 'library'],
+  general: [],
+};
+
+export function mapCategoryToGoogleIncludedTypes(
+  category?: PlaceCategory | null
+): string[] {
+  if (!category) return [];
+  return GOOGLE_INCLUDED_TYPES_MAP[category] ?? [];
+}
+
+export function filterPlacesByFeatures<
+  T extends {
+    has_ramp: boolean;
+    has_restroom: boolean;
+    has_parking: boolean;
+    kids_friendly: boolean;
+  },
+>(places: T[], features: AccessibilityFeature[]): T[] {
+  if (features.length === 0) return places;
+  return places.filter((p) => {
+    if (features.includes('ramp') && !p.has_ramp) return false;
+    if (features.includes('restroom') && !p.has_restroom) return false;
+    if (features.includes('parking') && !p.has_parking) return false;
+    if (features.includes('kids') && !p.kids_friendly) return false;
+    return true;
+  });
+}
+
 export interface UnifiedNearbyPlace {
   id: string;
   google_place_id: string;

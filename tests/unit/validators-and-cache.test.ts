@@ -84,10 +84,10 @@ describe('MongoDB Spatial Cache & Nearby Route Cache Hit/Miss', () => {
 
   it('builds deterministic spatial cell keys', () => {
     expect(buildSpatialCellKey(31.20891, 29.90924, 2000, 'accessible')).toBe(
-      'places:31.209:29.909:2000:accessible'
+      'places:31.209:29.909:2000:accessible:all:none'
     );
     expect(buildSpatialCellKey(31.20891, 29.90924, 2000, null)).toBe(
-      'places:31.209:29.909:2000:all'
+      'places:31.209:29.909:2000:all:all:none'
     );
   });
 

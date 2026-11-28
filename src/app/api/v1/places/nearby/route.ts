@@ -5,8 +5,10 @@ import {
   setCachedNearbyPlaces,
 } from '@/lib/places-cache';
 import {
+  filterPlacesByFeatures,
   getAccessibilityTierLabelAr,
   searchNearbyPlacesWithAccessibility,
+  type AccessibilityFeature,
   type UnifiedNearbyPlace,
 } from '@/lib/places-service';
 import { nearbyPlacesQuerySchema } from '@/lib/validators';
@@ -24,6 +26,9 @@ export async function GET(request: NextRequest) {
     lng: searchParams.get('lng'),
     radius: searchParams.get('radius') ?? undefined,
     status: searchParams.get('status') ?? undefined,
+    category: searchParams.get('category') ?? undefined,
+    features: searchParams.get('features') ?? undefined,
+    need: searchParams.get('need') ?? undefined,
   });
 
   if (!parsed.success) {
@@ -36,8 +41,14 @@ export async function GET(request: NextRequest) {
     );
   }
 
-  const { lat, lng, radius, status } = parsed.data;
-  const cellKey = buildSpatialCellKey(lat, lng, radius, status);
+  const { lat, lng, radius, status, category, features } = parsed.data;
+  const featureList = (features ?? '')
+    .split(',')
+    .map((f) => f.trim())
+    .filter((f): f is AccessibilityFeature =>
+      ['ramp', 'restroom', 'parking', 'kids'].includes(f)
+    );
+  const cellKey = buildSpatialCellKey(lat, lng, radius, status, category, features);
 
   const cachedPayload = await getCachedNearbyPlaces<NearbyPlacesResponsePayload>(cellKey);
   if (cachedPayload) {
@@ -55,7 +66,8 @@ export async function GET(request: NextRequest) {
       status,
     });
 
-    const enrichedPlaces = places.map((place) => ({
+    const filtered = filterPlacesByFeatures(places, featureList);
+    const enrichedPlaces = filtered.map((place) => ({
       ...place,
       tier_label_ar: getAccessibilityTierLabelAr(place.accessibility_tier),
     }));

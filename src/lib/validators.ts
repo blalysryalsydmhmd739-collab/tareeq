@@ -5,6 +5,21 @@ export const nearbyPlacesQuerySchema = z.object({
   lng: z.coerce.number().finite().min(-180).max(180),
   radius: z.coerce.number().int().min(50).max(50000).default(2000),
   status: z.enum(['accessible', 'partial', 'not_accessible']).optional(),
+  category: z
+    .enum([
+      'health',
+      'dining',
+      'services',
+      'shopping',
+      'parks',
+      'education',
+      'general',
+    ])
+    .optional(),
+  features: z.string().optional(),
+  need: z
+    .enum(['all', 'wheelchair', 'visual', 'hearing', 'sensory'])
+    .optional(),
 });
 
 export type NearbyPlacesQuery = z.infer<typeof nearbyPlacesQuerySchema>;

@@ -23,6 +23,7 @@ import {
 import { TareeqWheelchairLoader } from '@/components/ui/TareeqWheelchairLoader';
 import { useAccessibility } from '@/context/AccessibilityContext';
 import { speakPlaceReadout } from '@/lib/i18n';
+import type { AccessibilityFeature, PlaceCategory } from '@/lib/places-service';
 import type { AccessibilityTier } from '@/types/database';
 
 export interface ExplorerPlace {
@@ -139,6 +140,12 @@ export function MapExplorer() {
     lng: CITIES.alexandria.lng,
   });
   const [activeFilter, setActiveFilter] = useState<ExplorerFilter>('all');
+  const [selectedCategory, setSelectedCategory] = useState<
+    PlaceCategory | 'all'
+  >('all');
+  const [selectedFeatures, setSelectedFeatures] = useState<
+    AccessibilityFeature[]
+  >([]);
   const [searchQuery, setSearchQuery] = useState('');
   const [radiusMeters, setRadiusMeters] = useState<number>(defaultRadiusM);
 
@@ -210,9 +217,14 @@ export function MapExplorer() {
         !searchQuery.trim() ||
         place.name_ar.includes(searchQuery.trim()) ||
         (place.formatted_address?.includes(searchQuery.trim()) ?? false);
-      return matchesTier && matchesQuery;
+      const matchesFeatures =
+        selectedFeatures.length === 0 ||
+        ((!selectedFeatures.includes('ramp') || place.has_ramp) &&
+          (!selectedFeatures.includes('restroom') || place.has_restroom) &&
+          (!selectedFeatures.includes('parking') || place.has_parking));
+      return matchesTier && matchesQuery && matchesFeatures;
     });
-  }, [places, activeFilter, searchQuery]);
+  }, [places, activeFilter, searchQuery, selectedFeatures]);
 
   const filteredParking = useMemo(() => {
     if (activeFilter === 'accessible' || activeFilter === 'partial') return [];
@@ -272,6 +284,10 @@ export function MapExplorer() {
       <SearchFilterBar
         activeFilter={activeFilter}
         onFilterChange={setActiveFilter}
+        selectedCategory={selectedCategory}
+        onCategoryChange={setSelectedCategory}
+        selectedFeatures={selectedFeatures}
+        onFeaturesChange={setSelectedFeatures}
         searchQuery={searchQuery}
         onSearchQueryChange={setSearchQuery}
         city={city}

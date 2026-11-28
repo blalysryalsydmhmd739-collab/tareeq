@@ -1,9 +1,10 @@
 'use client';
 
 import React, { useState } from 'react';
-import { ChevronDown, LocateFixed, Mic, Search } from 'lucide-react';
+import { ChevronDown, LocateFixed, Mic, Search, SlidersHorizontal } from 'lucide-react';
 import { SuggestPlaceModal } from '@/components/places/SuggestPlaceModal';
 import { useAccessibility } from '@/context/AccessibilityContext';
+import type { AccessibilityFeature, PlaceCategory } from '@/lib/places-service';
 
 export type ExplorerFilter = 'all' | 'accessible' | 'partial' | 'parking';
 export type CityKey = 'alexandria' | 'cairo';
@@ -11,6 +12,10 @@ export type CityKey = 'alexandria' | 'cairo';
 interface SearchFilterBarProps {
   activeFilter: ExplorerFilter;
   onFilterChange: (filter: ExplorerFilter) => void;
+  selectedCategory: PlaceCategory | 'all';
+  onCategoryChange: (category: PlaceCategory | 'all') => void;
+  selectedFeatures: AccessibilityFeature[];
+  onFeaturesChange: (features: AccessibilityFeature[]) => void;
   searchQuery: string;
   onSearchQueryChange: (query: string) => void;
   city: CityKey;
@@ -59,6 +64,10 @@ interface BrowserSpeechRecognition {
 export function SearchFilterBar({
   activeFilter,
   onFilterChange,
+  selectedCategory,
+  onCategoryChange,
+  selectedFeatures,
+  onFeaturesChange,
   searchQuery,
   onSearchQueryChange,
   city,
@@ -75,6 +84,15 @@ export function SearchFilterBar({
 
   const [isListening, setIsListening] = useState(false);
   const [voiceMessage, setVoiceMessage] = useState<string | null>(null);
+  const [isFiltersOpen, setIsFiltersOpen] = useState(false);
+
+  const toggleFeature = (feat: AccessibilityFeature) => {
+    if (selectedFeatures.includes(feat)) {
+      onFeaturesChange(selectedFeatures.filter((f) => f !== feat));
+    } else {
+      onFeaturesChange([...selectedFeatures, feat]);
+    }
+  };
 
   const handleVoiceSearch = () => {
     const win = window as unknown as {
@@ -263,6 +281,103 @@ export function SearchFilterBar({
           </button>
 
           <SuggestPlaceModal />
+
+          {/* Category Selector */}
+          <div className="relative inline-flex items-center">
+            <select
+              aria-label="تصنيف المكان"
+              value={selectedCategory}
+              onChange={(e) =>
+                onCategoryChange(e.target.value as PlaceCategory | 'all')
+              }
+              className={`h-11 min-h-[44px] appearance-none rounded-full border py-0 pr-4 pl-9 text-center text-xs font-bold leading-none sm:text-sm ${
+                isHighContrast
+                  ? 'border-white bg-black text-white'
+                  : 'border-slate-300 bg-white text-slate-900'
+              }`}
+            >
+              <option value="all">كل الفئات</option>
+              <option value="health">صحة ومستشفيات</option>
+              <option value="dining">مطاعم وكافيهات</option>
+              <option value="services">بنوك وخدمات</option>
+              <option value="shopping">تسوق</option>
+              <option value="parks">حدائق وترفيه</option>
+              <option value="education">تعليم</option>
+            </select>
+            <ChevronDown
+              className="pointer-events-none absolute left-3 h-4 w-4 opacity-70"
+              aria-hidden="true"
+            />
+          </div>
+
+          {/* Collapsible Advanced Features Popover */}
+          <div className="relative">
+            <button
+              type="button"
+              aria-expanded={isFiltersOpen}
+              aria-haspopup="dialog"
+              onClick={() => setIsFiltersOpen((prev) => !prev)}
+              className={`inline-flex h-11 min-h-[44px] items-center justify-center gap-1.5 rounded-full border px-4 text-xs font-bold leading-none sm:text-sm ${
+                selectedFeatures.length > 0
+                  ? 'border-emerald-800 bg-emerald-800 text-white'
+                  : isHighContrast
+                    ? 'border-yellow-300 bg-black text-yellow-300'
+                    : 'border-slate-300 bg-white text-slate-900 hover:border-emerald-800'
+              }`}
+            >
+              <SlidersHorizontal className="h-4 w-4 shrink-0" aria-hidden="true" />
+              <span>
+                {selectedFeatures.length > 0
+                  ? `فلاتر (${selectedFeatures.length})`
+                  : 'فلاتر متقدمة'}
+              </span>
+            </button>
+
+            {isFiltersOpen && (
+              <div
+                role="dialog"
+                aria-label="فلاتر إمكانية الوصول المتقدمة"
+                className={`absolute left-0 z-30 mt-2 w-64 rounded-2xl border p-3 shadow-lg ${
+                  isHighContrast
+                    ? 'border-yellow-300 bg-black text-white'
+                    : 'border-slate-200 bg-white text-slate-900'
+                }`}
+              >
+                <div className="flex flex-col gap-1">
+                  {(
+                    [
+                      { id: 'ramp', label: 'منحدر آمن' },
+                      { id: 'restroom', label: 'حمام مجهز' },
+                      { id: 'parking', label: 'موقف قريب' },
+                      { id: 'kids', label: 'صديق للأطفال' },
+                    ] as const
+                  ).map((feat) => (
+                    <label
+                      key={feat.id}
+                      className="flex min-h-[44px] cursor-pointer items-center gap-2 rounded-xl px-2 text-sm font-bold"
+                    >
+                      <input
+                        type="checkbox"
+                        checked={selectedFeatures.includes(feat.id)}
+                        onChange={() => toggleFeature(feat.id)}
+                        className="h-5 w-5"
+                      />
+                      <span>{feat.label}</span>
+                    </label>
+                  ))}
+                </div>
+                {selectedFeatures.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => onFeaturesChange([])}
+                    className="mt-2 min-h-[40px] w-full rounded-xl border border-slate-300 text-xs font-bold hover:bg-slate-100"
+                  >
+                    مسح الفلاتر
+                  </button>
+                )}
+              </div>
+            )}
+          </div>
         </div>
 
         {/* Subtle live region */}

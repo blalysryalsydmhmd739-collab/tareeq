@@ -5,12 +5,16 @@ export function buildSpatialCellKey(
   lat: number,
   lng: number,
   radius: number,
-  status?: string | null
+  status?: string | null,
+  category?: string | null,
+  features?: string | null
 ): string {
   const qLat = lat.toFixed(3);
   const qLng = lng.toFixed(3);
   const tierKey = status ?? 'all';
-  return `places:${qLat}:${qLng}:${radius}:${tierKey}`;
+  const catKey = category ?? 'all';
+  const featKey = features ?? 'none';
+  return `places:${qLat}:${qLng}:${radius}:${tierKey}:${catKey}:${featKey}`;
 }
 
 export async function getCachedNearbyPlaces<T = unknown>(

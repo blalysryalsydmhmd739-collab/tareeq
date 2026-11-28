@@ -2,6 +2,12 @@
 
 > **Mandatory:** read this file first at the start of every session, and update it before finishing.
 
+### Category & Accessibility Feature Filtering
+- [x] Created `supabase/migrations/007_category_feature_filters.sql` (`category`, `has_parking`, updated `find_nearby_places` RPC).
+- [x] Updated `src/lib/places-service.ts` (`mapCategoryToGoogleIncludedTypes`, `filterPlacesByFeatures`), `src/lib/places-cache.ts` (`buildSpatialCellKey` with `category` & `features`), `src/lib/validators.ts`, and `GET /api/v1/places/nearby`.
+- [x] Updated `src/components/SearchFilterBar.tsx` & `src/components/MapExplorer.tsx` with Category selector (`كل الفئات`, `صحة ومستشفيات`, `مطاعم وكافيهات`, `بنوك وخدمات`, `تسوق`, `حدائق وترفيه`, `تعليم`) and collapsible **فلاتر متقدمة** popover (`منحدر آمن`, `حمام مجهز`, `موقف قريب`, `صديق للأطفال` + active count badge + **مسح الفلاتر**).
+- [x] Added Vitest unit tests (`tests/unit/category-and-features.test.ts`); all 10 Vitest suites (39/39 tests), `npm run build`, and Playwright `@axe-core/playwright` passed.
+
 ### Extended User Accessibility Preferences (5 Settings)
 - [x] Created `supabase/migrations/006_extended_preferences.sql` (`preferred_language`, `font_scale`, `accessibility_need`, `auto_voice_readout`, `default_radius_m`) and updated `src/types/database.ts` + `src/lib/validators.ts`.
 - [x] Created `src/lib/i18n.ts` (`I18N_DICTIONARY`, `getDirectionForLanguage`, `speakPlaceReadout`) and wired all 5 preferences globally in `src/context/AccessibilityContext.tsx`, `src/app/globals.css`, `src/components/MapExplorer.tsx`, and `src/app/profile/page.tsx`.
