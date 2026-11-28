@@ -175,3 +175,23 @@
   - `visual` mode: Spoken narration via `formatTransitNarration` includes route number, stops count, and frequency.
   - `hearing` mode: High-contrast tracking pills (`transit-hearing-pill`) highlighting line number and exact alighting stop.
 - **Verification**: Vitest (16 files / 51 tests passed); `npm run build` (17 routes, 0 errors); Playwright (`transit-drawer.spec.ts`, `map-zindex.spec.ts`, `map-markers.spec.ts` all passed). Committed and pushed to `origin/main`.
+
+### 26. 4 Public Transit Experience Upgrades (Fares, Low-Floor, Show-to-Driver, Route Options, Stop Reports)
+- **Database & Migration (`supabase/migrations/012_transit_enhancements.sql`)**:
+  - Extended `public.transit_lines` with `estimated_fare_egp numeric(5,2)` and `is_low_floor boolean`.
+  - Created `public.transit_stop_reports` (`stop_id`, `user_id`, `platform_ramp_ok`, `vehicle_low_floor_ok`, `created_at`) with public read and authenticated insert RLS policies.
+  - Seeded realistic fares and low-floor status across Alexandria tram & bus lines.
+  - Applied migration to live Supabase project `kmnbdcdkbxmtveugajbz` via SQL Editor.
+- **Route API Upgrades (`src/app/api/v1/transit/route/route.ts` & `src/app/api/v1/transit/reports/route.ts`)**:
+  - Return up to 2 ranked options: **الأسهل وصولاً (Most Accessible)** (`recommendedForNeed: true`) and **الأسرع (Fastest)** with `estimatedFareEgp`, `isLowFloor`, `isNearLastDeparture`, and `lastDepartureAlert`.
+  - Added deterministic Arabic time parsing (`parseArabicTimeToMinutes`) and Cairo time departure alerts (`computeLastDepartureAlert`).
+  - Created `POST /api/v1/transit/reports` endpoint for crowdsourced accessibility reports.
+- **Show-to-Driver Card, Route Picker & Community Check (`PlaceDetailDrawer.tsx`, `usePlaceSpeech.ts`)**:
+  - **"أرِها للسائق / المرافق" (`show-to-driver-modal`)**: High-contrast full-screen card at `z-[2100]` with large typography for alighting stop, route number, and stops count, supporting `Escape` dismiss and touch targets.
+  - **Route Picker Tabs (`route-tab-easiest`, `route-tab-fastest`)**: Quick switching between accessible and fastest transit alternatives with fare badges.
+  - **Schedule Alert Banner (`last-departure-alert`)**: High-visibility amber banner when trips are ending or past last departure.
+  - **Community Stop Verification (`report-ramp-btn`, `report-low-floor-btn`)**: Lightweight 1-click verification of ramp condition and vehicle boarding height with accessible feedback.
+- **Verification**:
+  - Vitest: 16 test files / 58 tests passed (`tests/unit/transit-route.test.ts` with 10 transit unit tests).
+  - Production build: `npm run build` passed (18 routes, 0 errors).
+  - Playwright: `tests/transit-drawer.spec.ts` (3/3 passed across `wheelchair`, `hearing`, `visual` with zero axe violations) and `tests/map-zindex.spec.ts` (2/2 passed).

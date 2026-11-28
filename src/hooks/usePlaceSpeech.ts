@@ -54,11 +54,18 @@ export function formatTransitNarration(transit: {
   frequencyMinutes?: number;
   alightingStopName: string;
   walkFromStopM: number;
+  estimatedFareEgp?: number;
+  lastDepartureAlert?: string | null;
+  routeTitle?: string;
 }): string {
   const lineDetails = transit.routeNumber ? `خط ${transit.routeNumber}` : transit.lineName;
+  const routePrefix = transit.routeTitle ? `المسار الموصى به: ${transit.routeTitle}. ` : '';
   const stopsPart = transit.stopsCount ? `لمسافة ${transit.stopsCount} محطات` : '';
   const freqPart = transit.frequencyMinutes ? `بمعدل كل ${transit.frequencyMinutes} دقائق` : '';
-  return `امشِ ${transit.walkToStopM} متر إلى محطة ${transit.boardingStopName}، ثم اركب ${lineDetails} (${transit.lineName}) ${stopsPart} ${freqPart}، وانزل في محطة ${transit.alightingStopName}، ثم امشِ ${transit.walkFromStopM} متر إلى وجهتك.`;
+  const farePart = transit.estimatedFareEgp ? ` الأجرة التقديرية: ${transit.estimatedFareEgp} جنيه.` : '';
+  const alertPart = transit.lastDepartureAlert ? ` ${transit.lastDepartureAlert}` : '';
+
+  return `${routePrefix}امشِ ${transit.walkToStopM} متر إلى محطة ${transit.boardingStopName}، ثم اركب ${lineDetails} (${transit.lineName}) ${stopsPart} ${freqPart}، وانزل في محطة ${transit.alightingStopName}، ثم امشِ ${transit.walkFromStopM} متر إلى وجهتك.${farePart}${alertPart}`;
 }
 
 export function usePlaceSpeech(preferredLanguage: PreferredLanguage = 'ar') {

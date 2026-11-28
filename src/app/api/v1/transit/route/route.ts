@@ -33,9 +33,35 @@ export interface TransitLineSchedule {
   lastDeparture: string;
   frequencyMinutes: number;
   isWheelchairAccessible: boolean;
+  estimatedFareEgp: number;
+  isLowFloor: boolean;
 }
 
-const FALLBACK_LINES: TransitLineSchedule[] = [
+export interface TransitRouteOption {
+  id: 'easiest' | 'fastest';
+  title: string;
+  recommendedForNeed: boolean;
+  boardingStop: TransitStopItem;
+  alightingStop: TransitStopItem;
+  transitMode: 'bus' | 'tram' | 'metro' | 'train';
+  routeNumber: string;
+  lineName: string;
+  waypoints: string[];
+  stopsCount: number;
+  operatingHours: { firstDeparture: string; lastDeparture: string };
+  frequencyMinutes: number;
+  scheduleSource: 'live' | 'estimated';
+  estimatedFareEgp: number;
+  isLowFloor: boolean;
+  isNearLastDeparture: boolean;
+  lastDepartureAlert: string | null;
+  walkToStopM: number;
+  walkFromStopM: number;
+  totalDurationMin: number;
+  accessibilityWarnings: string[];
+}
+
+export const FALLBACK_LINES: TransitLineSchedule[] = [
   {
     routeNumber: 'ترام 1',
     mode: 'tram',
@@ -67,6 +93,8 @@ const FALLBACK_LINES: TransitLineSchedule[] = [
     lastDeparture: '11:45 م',
     frequencyMinutes: 8,
     isWheelchairAccessible: true,
+    estimatedFareEgp: 5.0,
+    isLowFloor: true,
   },
   {
     routeNumber: 'ترام 2',
@@ -90,6 +118,8 @@ const FALLBACK_LINES: TransitLineSchedule[] = [
     lastDeparture: '11:00 م',
     frequencyMinutes: 12,
     isWheelchairAccessible: false,
+    estimatedFareEgp: 5.0,
+    isLowFloor: false,
   },
   {
     routeNumber: 'أتوبيس 15',
@@ -108,6 +138,8 @@ const FALLBACK_LINES: TransitLineSchedule[] = [
     lastDeparture: '11:30 م',
     frequencyMinutes: 10,
     isWheelchairAccessible: true,
+    estimatedFareEgp: 7.0,
+    isLowFloor: false,
   },
   {
     routeNumber: 'أتوبيس 215',
@@ -132,10 +164,12 @@ const FALLBACK_LINES: TransitLineSchedule[] = [
     lastDeparture: '12:00 ص',
     frequencyMinutes: 15,
     isWheelchairAccessible: true,
+    estimatedFareEgp: 10.0,
+    isLowFloor: true,
   },
 ];
 
-const FALLBACK_STOPS: Omit<TransitStopItem, 'distance_m'>[] = [
+export const FALLBACK_STOPS: Omit<TransitStopItem, 'distance_m'>[] = [
   {
     id: 'stop-raml',
     name_ar: 'محطة الرمل',
@@ -222,6 +256,70 @@ const FALLBACK_STOPS: Omit<TransitStopItem, 'distance_m'>[] = [
   },
 ];
 
+export function parseArabicTimeToMinutes(timeStr: string): number {
+  const clean = timeStr.trim();
+  const isPM = clean.includes('م');
+  const isAM = clean.includes('ص');
+  const numbersPart = clean.replace(/[^\d:]/g, '');
+  const [hStr, mStr] = numbersPart.split(':');
+  let h = Number.parseInt(hStr || '0', 10);
+  const m = Number.parseInt(mStr || '0', 10);
+
+  if (isPM && h < 12) {
+    h += 12;
+  } else if (isAM && h === 12) {
+    h = 0;
+  }
+
+  if (isAM && (h === 0 || h === 24) && clean.startsWith('12')) {
+    return 24 * 60 + m;
+  }
+
+  return h * 60 + m;
+}
+
+export function computeLastDepartureAlert(
+  lastDepartureStr: string,
+  nowMinutesCairo?: number
+): {
+  isNearLastDeparture: boolean;
+  alertMessage: string | null;
+} {
+  let currentMinutes = nowMinutesCairo;
+  if (currentMinutes === undefined) {
+    const cairoTimeStr = new Date().toLocaleTimeString('en-US', {
+      timeZone: 'Africa/Cairo',
+      hour12: false,
+      hour: '2-digit',
+      minute: '2-digit',
+    });
+    const [ch, cm] = cairoTimeStr.split(':').map((v) => Number.parseInt(v, 10));
+    currentMinutes = ch * 60 + cm;
+  }
+
+  const lastDepartureMinutes = parseArabicTimeToMinutes(lastDepartureStr);
+  const diffMinutes = lastDepartureMinutes - currentMinutes;
+
+  if (diffMinutes <= 45 && diffMinutes >= 0) {
+    return {
+      isNearLastDeparture: true,
+      alertMessage: `تنبيه: اقترب موعد آخر رحلة (${lastDepartureStr}) — متبقي حوالي ${diffMinutes} دقيقة.`,
+    };
+  }
+
+  if (diffMinutes < 0 && currentMinutes > 18 * 60) {
+    return {
+      isNearLastDeparture: true,
+      alertMessage: `تنبيه: انتهت رحلات هذا الخط لليوم (كانت آخر رحلة في ${lastDepartureStr}).`,
+    };
+  }
+
+  return {
+    isNearLastDeparture: false,
+    alertMessage: null,
+  };
+}
+
 function haversineM(lat1: number, lng1: number, lat2: number, lng2: number): number {
   const R = 6371000;
   const toRad = (d: number) => (d * Math.PI) / 180;
@@ -266,42 +364,16 @@ async function findNearestStop(
   return candidates[0] ?? { ...FALLBACK_STOPS[0], distance_m: haversineM(lat, lng, FALLBACK_STOPS[0].lat, FALLBACK_STOPS[0].lng) };
 }
 
-function computeWaypointsAndLine(
+function buildRouteOption(
+  id: 'easiest' | 'fastest',
+  title: string,
+  recommendedForNeed: boolean,
   boardingStop: TransitStopItem,
   alightingStop: TransitStopItem,
-  wheelchairOnly: boolean
-): {
-  routeNumber: string;
-  lineName: string;
-  waypoints: string[];
-  stopsCount: number;
-  operatingHours: { firstDeparture: string; lastDeparture: string };
-  frequencyMinutes: number;
-  scheduleSource: 'live' | 'estimated';
-} {
-  const isBus = boardingStop.stop_type === 'bus' || alightingStop.stop_type === 'bus';
-
-  // Select matching line
-  let matchedLine: TransitLineSchedule | undefined;
-  if (isBus) {
-    if (
-      boardingStop.name_ar.includes('سموحة') ||
-      alightingStop.name_ar.includes('سموحة')
-    ) {
-      matchedLine = FALLBACK_LINES.find((l) => l.routeNumber === 'أتوبيس 15');
-    } else {
-      matchedLine = FALLBACK_LINES.find((l) => l.routeNumber === 'أتوبيس 215');
-    }
-  } else {
-    matchedLine = wheelchairOnly
-      ? FALLBACK_LINES.find((l) => l.routeNumber === 'ترام 1')
-      : FALLBACK_LINES.find((l) => l.lineName.includes(boardingStop.line_name_ar)) ??
-        FALLBACK_LINES[0];
-  }
-
-  const line = matchedLine ?? FALLBACK_LINES[0];
+  line: TransitLineSchedule,
+  need: string
+): TransitRouteOption {
   const allWaypoints = line.waypoints;
-
   const startIdx = allWaypoints.indexOf(boardingStop.name_ar);
   const endIdx = allWaypoints.indexOf(alightingStop.name_ar);
 
@@ -321,17 +393,50 @@ function computeWaypointsAndLine(
     sequence = [boardingStop.name_ar, 'محطة وسيطة', alightingStop.name_ar];
   }
 
+  const stopsCount = Math.max(1, sequence.length - 1);
+  const totalWalkM = boardingStop.distance_m + alightingStop.distance_m;
+  const transitTimeMin = Math.round(stopsCount * (line.mode === 'bus' ? 2 : 2.5));
+  const walkTimeMin = Math.round(totalWalkM / 75);
+  const totalDurationMin = walkTimeMin + transitTimeMin;
+
+  const departureAlert = computeLastDepartureAlert(line.lastDeparture);
+
+  const accessibilityWarnings: string[] = [];
+  if (!boardingStop.is_wheelchair_accessible || !alightingStop.is_wheelchair_accessible) {
+    accessibilityWarnings.push('إحدى المحطات قد لا تحتوي على منحدر مخصص للكرسي المتحرك.');
+  }
+  if (!line.isLowFloor && need === 'wheelchair') {
+    accessibilityWarnings.push('هذه المركبة ليست منخفضة الأرضية؛ قد تحتاج إلى مساعدة عند الصعود.');
+  }
+  if (need === 'hearing' && (!boardingStop.has_visual_displays || !alightingStop.has_visual_displays)) {
+    accessibilityWarnings.push('بعض المحطات لا تحتوي على شاشات عرض إلكترونية؛ اعتمد على اسم المحطة.');
+  }
+
   return {
+    id,
+    title,
+    recommendedForNeed,
+    boardingStop,
+    alightingStop,
+    transitMode: line.mode,
     routeNumber: line.routeNumber,
     lineName: line.lineName,
     waypoints: sequence,
-    stopsCount: Math.max(1, sequence.length - 1),
+    stopsCount,
     operatingHours: {
       firstDeparture: line.firstDeparture,
       lastDeparture: line.lastDeparture,
     },
     frequencyMinutes: line.frequencyMinutes,
     scheduleSource: 'estimated',
+    estimatedFareEgp: line.estimatedFareEgp,
+    isLowFloor: line.isLowFloor,
+    isNearLastDeparture: departureAlert.isNearLastDeparture,
+    lastDepartureAlert: departureAlert.alertMessage,
+    walkToStopM: boardingStop.distance_m,
+    walkFromStopM: alightingStop.distance_m,
+    totalDurationMin,
+    accessibilityWarnings,
   };
 }
 
@@ -360,32 +465,68 @@ export async function GET(request: NextRequest) {
     findNearestStop(destLat, destLng, wheelchairOnly),
   ]);
 
-  const accessibilityWarnings: string[] = [];
-  if (!boardingStop.is_wheelchair_accessible || !alightingStop.is_wheelchair_accessible) {
-    accessibilityWarnings.push('إحدى المحطات قد لا تحتوي على منحدر مخصص للكرسي المتحرك.');
-  }
-  if (need === 'hearing' && (!boardingStop.has_visual_displays || !alightingStop.has_visual_displays)) {
-    accessibilityWarnings.push('بعض المحطات لا تحتوي على شاشات عرض إلكترونية؛ اعتمد على اسم المحطة.');
-  }
+  // Construct Option 1: Easiest (Most Accessible)
+  // Tram 1 is low-floor, 100% accessible stops, shortest walking
+  const easiestLine =
+    FALLBACK_LINES.find((l) => l.routeNumber === 'ترام 1') ?? FALLBACK_LINES[0];
 
-  const routeDetails = computeWaypointsAndLine(boardingStop, alightingStop, wheelchairOnly);
+  const easiestRoute = buildRouteOption(
+    'easiest',
+    'الأسهل وصولاً',
+    need === 'wheelchair' || need === 'sensory',
+    boardingStop,
+    alightingStop,
+    easiestLine,
+    need
+  );
+
+  // Construct Option 2: Fastest
+  // Bus (like 215 or 15) is faster with fewer stops along Corniche
+  const isBusDestination =
+    destLat > 31.22 || boardingStop.name_ar.includes('سموحة') || alightingStop.name_ar.includes('سموحة');
+  const fastestLine = isBusDestination
+    ? FALLBACK_LINES.find((l) => l.routeNumber === 'أتوبيس 215') ?? FALLBACK_LINES[3]
+    : FALLBACK_LINES.find((l) => l.routeNumber === 'أتوبيس 15') ?? FALLBACK_LINES[2];
+
+  const fastestRoute = buildRouteOption(
+    'fastest',
+    'الأسرع',
+    need !== 'wheelchair' && need !== 'sensory',
+    boardingStop,
+    alightingStop,
+    fastestLine,
+    need
+  );
+
+  const routes: TransitRouteOption[] = [easiestRoute, fastestRoute];
+
+  // Primary selected route based on need
+  const primary = (need === 'wheelchair' || need === 'sensory') ? easiestRoute : fastestRoute;
 
   const googleTransitUrl = `https://www.google.com/maps/dir/?api=1&origin=${originLat},${originLng}&destination=${destLat},${destLng}&travelmode=transit`;
 
   return NextResponse.json({
-    boardingStop,
-    alightingStop,
-    transitMode: boardingStop.stop_type,
-    routeNumber: routeDetails.routeNumber,
-    lineName: routeDetails.lineName,
-    waypoints: routeDetails.waypoints,
-    stopsCount: routeDetails.stopsCount,
-    operatingHours: routeDetails.operatingHours,
-    frequencyMinutes: routeDetails.frequencyMinutes,
-    scheduleSource: routeDetails.scheduleSource,
-    walkToStopM: boardingStop.distance_m,
-    walkFromStopM: alightingStop.distance_m,
-    accessibilityWarnings,
+    // Primary route properties for backwards-compatibility
+    boardingStop: primary.boardingStop,
+    alightingStop: primary.alightingStop,
+    transitMode: primary.transitMode,
+    routeNumber: primary.routeNumber,
+    lineName: primary.lineName,
+    waypoints: primary.waypoints,
+    stopsCount: primary.stopsCount,
+    operatingHours: primary.operatingHours,
+    frequencyMinutes: primary.frequencyMinutes,
+    scheduleSource: primary.scheduleSource,
+    estimatedFareEgp: primary.estimatedFareEgp,
+    isLowFloor: primary.isLowFloor,
+    isNearLastDeparture: primary.isNearLastDeparture,
+    lastDepartureAlert: primary.lastDepartureAlert,
+    walkToStopM: primary.walkToStopM,
+    walkFromStopM: primary.walkFromStopM,
+    totalDurationMin: primary.totalDurationMin,
+    accessibilityWarnings: primary.accessibilityWarnings,
     googleTransitUrl,
+    // Up to 2 ranked routes
+    routes,
   });
 }

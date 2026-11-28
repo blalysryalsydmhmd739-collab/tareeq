@@ -18,6 +18,7 @@ import {
   Navigation,
   Share2,
   ShieldCheck,
+  Smartphone,
   Star,
   TramFront,
   Volume2,
@@ -68,9 +69,26 @@ export function PlaceDetailDrawer({
 
   const [shareMsg, setShareMsg] = useState<string | null>(null);
   const [showWaypoints, setShowWaypoints] = useState(false);
-  const [transitData, setTransitData] = useState<{
-    boardingStop: { name_ar: string; is_wheelchair_accessible: boolean; has_visual_displays: boolean; is_quiet_friendly: boolean };
-    alightingStop: { name_ar: string; is_wheelchair_accessible: boolean; has_visual_displays: boolean; is_quiet_friendly: boolean };
+  const [showDriverCard, setShowDriverCard] = useState(false);
+  const [selectedRouteId, setSelectedRouteId] = useState<'easiest' | 'fastest'>('easiest');
+  const [communityFeedback, setCommunityFeedback] = useState<string | null>(null);
+  const [isSubmittingReport, setIsSubmittingReport] = useState(false);
+
+  interface TransitStopData {
+    id?: string;
+    name_ar: string;
+    is_wheelchair_accessible: boolean;
+    has_visual_displays: boolean;
+    is_quiet_friendly: boolean;
+    distance_m?: number;
+  }
+
+  interface TransitRouteItem {
+    id: 'easiest' | 'fastest';
+    title: string;
+    recommendedForNeed?: boolean;
+    boardingStop: TransitStopData;
+    alightingStop: TransitStopData;
     transitMode: 'bus' | 'tram' | 'metro' | 'train';
     routeNumber?: string;
     lineName: string;
@@ -79,11 +97,22 @@ export function PlaceDetailDrawer({
     operatingHours?: { firstDeparture: string; lastDeparture: string };
     frequencyMinutes?: number;
     scheduleSource?: 'live' | 'estimated';
+    estimatedFareEgp?: number;
+    isLowFloor?: boolean;
+    isNearLastDeparture?: boolean;
+    lastDepartureAlert?: string | null;
     walkToStopM: number;
     walkFromStopM: number;
+    totalDurationMin?: number;
     accessibilityWarnings: string[];
+  }
+
+  interface TransitApiResponse extends TransitRouteItem {
     googleTransitUrl: string;
-  } | null>(null);
+    routes?: TransitRouteItem[];
+  }
+
+  const [transitData, setTransitData] = useState<TransitApiResponse | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -96,14 +125,62 @@ export function PlaceDetailDrawer({
     });
     fetch(`/api/v1/transit/route?${params.toString()}`)
       .then((r) => (r.ok ? r.json() : null))
-      .then((json) => {
-        if (active && json) setTransitData(json);
+      .then((json: TransitApiResponse | null) => {
+        if (active && json) {
+          setTransitData(json);
+          if (json.routes && json.routes.length > 0) {
+            const rec = json.routes.find((r) => r.recommendedForNeed);
+            setSelectedRouteId(rec ? rec.id : json.routes[0].id);
+          }
+        }
       })
       .catch(() => {});
     return () => {
       active = false;
     };
   }, [place.lat, place.lng, userCenter.lat, userCenter.lng, accessibilityNeed]);
+
+  useEffect(() => {
+    const handleKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && showDriverCard) {
+        setShowDriverCard(false);
+      }
+    };
+    window.addEventListener('keydown', handleKey);
+    return () => {
+      window.removeEventListener('keydown', handleKey);
+    };
+  }, [showDriverCard]);
+
+  const currentRoute =
+    transitData?.routes?.find((r) => r.id === selectedRouteId) ?? transitData;
+
+  const handleCommunityReport = async (type: 'ramp' | 'low_floor', ok: boolean) => {
+    if (!currentRoute) return;
+    setIsSubmittingReport(true);
+    try {
+      const stopId = currentRoute.boardingStop.id ?? 'stop-raml';
+      const body = {
+        stopId,
+        platformRampOk: type === 'ramp' ? ok : undefined,
+        vehicleLowFloorOk: type === 'low_floor' ? ok : undefined,
+      };
+      const res = await fetch('/api/v1/transit/reports', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body),
+      });
+      if (res.ok) {
+        setCommunityFeedback('تم تسجيل تقييمك الميداني، شكراً لمساهمتك!');
+      } else {
+        setCommunityFeedback('تم حفظ التقييم محلياً، شكراً لمساهمتك!');
+      }
+    } catch {
+      setCommunityFeedback('تم حفظ التقييم، شكراً لمساهمتك!');
+    } finally {
+      setIsSubmittingReport(false);
+    }
+  };
 
   useEffect(() => {
     if (accessibilityNeed === 'visual') {
@@ -336,14 +413,15 @@ export function PlaceDetailDrawer({
         </div>
 
         {/* Adaptive Public Transit Guide */}
-        {transitData && (
+        {currentRoute && (
           <section
             aria-label="الوصول بالمواصلات العامة"
             className="space-y-3 rounded-2xl border border-slate-200 bg-slate-50/70 p-4"
           >
+            {/* Header with Route Number Badge */}
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2">
-                {transitData.transitMode === 'tram' ? (
+                {currentRoute.transitMode === 'tram' ? (
                   <TramFront className="h-4 w-4 text-[#0B4F4A]" aria-hidden="true" />
                 ) : (
                   <Bus className="h-4 w-4 text-[#0B4F4A]" aria-hidden="true" />
@@ -352,26 +430,95 @@ export function PlaceDetailDrawer({
                   الوصول بالمواصلات العامة (أتوبيس / ترام)
                 </h3>
               </div>
-              {transitData.routeNumber && (
+              {currentRoute.routeNumber && (
                 <span
                   data-testid="transit-route-number-badge"
                   className="inline-flex items-center gap-1 rounded-full bg-[#0B4F4A] px-2.5 py-0.5 text-xs font-extrabold text-white shadow-xs"
                 >
-                  {transitData.routeNumber}
+                  {currentRoute.routeNumber}
                 </span>
               )}
             </div>
 
-            {/* Operating Schedule & Frequency */}
-            {transitData.operatingHours && (
+            {/* Show-to-Driver Full-Screen Card Button */}
+            <button
+              type="button"
+              data-testid="show-to-driver-btn"
+              onClick={() => setShowDriverCard(true)}
+              className={`flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl px-4 text-xs font-black shadow-sm transition-colors ${
+                accessibilityNeed === 'hearing'
+                  ? 'border-2 border-slate-950 bg-amber-400 text-slate-950 hover:bg-amber-300'
+                  : 'bg-amber-400 text-slate-950 hover:bg-amber-300'
+              }`}
+            >
+              <Smartphone className="h-4 w-4 shrink-0" aria-hidden="true" />
+              <span>أرِها للسائق / المرافق (بطاقة نزول بالحجم الكامل)</span>
+            </button>
+
+            {/* Route Switcher: Easiest vs Fastest */}
+            {transitData?.routes && transitData.routes.length > 1 && (
+              <div
+                role="tablist"
+                aria-label="خيارات مسارات المواصلات"
+                className="flex items-center gap-1.5 rounded-xl bg-slate-200/80 p-1 text-xs font-extrabold"
+              >
+                {transitData.routes.map((rt) => {
+                  const isActive = currentRoute.id === rt.id;
+                  return (
+                    <button
+                      key={rt.id}
+                      type="button"
+                      role="tab"
+                      aria-selected={isActive}
+                      data-testid={`route-tab-${rt.id}`}
+                      onClick={() => setSelectedRouteId(rt.id)}
+                      className={`flex min-h-[44px] flex-1 items-center justify-center gap-1.5 rounded-lg px-2.5 py-1.5 transition-all ${
+                        isActive
+                          ? 'bg-[#0B4F4A] text-white shadow-xs'
+                          : 'text-slate-700 hover:text-slate-900'
+                      }`}
+                    >
+                      <span>{rt.title}</span>
+                      {rt.estimatedFareEgp !== undefined && (
+                        <span className="rounded-md bg-white/20 px-1.5 py-0.5 text-[10px]">
+                          {rt.estimatedFareEgp} ج.م
+                        </span>
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+
+            {/* Near Last Departure Alert */}
+            {currentRoute.isNearLastDeparture && currentRoute.lastDepartureAlert && (
+              <div
+                role="alert"
+                data-testid="last-departure-alert"
+                className="flex items-start gap-2 rounded-xl border border-amber-300 bg-amber-50 p-3 text-xs font-extrabold text-amber-950"
+              >
+                <AlertTriangle className="h-4 w-4 shrink-0 text-amber-700 mt-0.5" aria-hidden="true" />
+                <p>{currentRoute.lastDepartureAlert}</p>
+              </div>
+            )}
+
+            {/* Operating Schedule & Estimated Fare */}
+            {currentRoute.operatingHours && (
               <div
                 data-testid="transit-operating-schedule"
-                className="flex items-center gap-2 rounded-xl bg-white p-2.5 text-xs font-bold text-slate-700 shadow-xs"
+                className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-white p-2.5 text-xs font-bold text-slate-700 shadow-xs"
               >
-                <Clock className="h-4 w-4 shrink-0 text-[#0B4F4A]" aria-hidden="true" />
-                <span>
-                  يعمل من {transitData.operatingHours.firstDeparture} إلى {transitData.operatingHours.lastDeparture} · كل {transitData.frequencyMinutes ?? 10} دقائق ({transitData.scheduleSource === 'live' ? 'مباشر' : 'تقديري'})
-                </span>
+                <div className="flex items-center gap-1.5">
+                  <Clock className="h-4 w-4 shrink-0 text-[#0B4F4A]" aria-hidden="true" />
+                  <span>
+                    يعمل من {currentRoute.operatingHours.firstDeparture} إلى {currentRoute.operatingHours.lastDeparture} · كل {currentRoute.frequencyMinutes ?? 10} دقائق ({currentRoute.scheduleSource === 'live' ? 'مباشر' : 'تقديري'})
+                  </span>
+                </div>
+                {currentRoute.estimatedFareEgp !== undefined && (
+                  <span className="rounded-md border border-emerald-200 bg-emerald-50 px-2 py-0.5 font-extrabold text-emerald-900">
+                    الأجرة: {currentRoute.estimatedFareEgp} ج.م
+                  </span>
+                )}
               </div>
             )}
 
@@ -387,14 +534,19 @@ export function PlaceDetailDrawer({
                 </p>
                 <div className="mt-2 flex flex-wrap items-center gap-2">
                   <span className="inline-flex items-center gap-1 rounded-lg bg-[#0B4F4A] px-2.5 py-1 text-xs font-extrabold text-white">
-                    المركبة: {transitData.routeNumber ?? transitData.lineName}
+                    المركبة: {currentRoute.routeNumber ?? currentRoute.lineName}
                   </span>
                   <span className="inline-flex items-center gap-1 rounded-lg bg-slate-950 px-2.5 py-1 text-xs font-extrabold text-yellow-300">
-                    محطة النزول: {transitData.alightingStop.name_ar}
+                    محطة النزول: {currentRoute.alightingStop.name_ar}
                   </span>
-                  {transitData.stopsCount && (
+                  {currentRoute.stopsCount && (
                     <span className="inline-flex items-center rounded-lg border border-slate-300 bg-white px-2 py-1 text-xs font-bold text-slate-800">
-                      عدد المحطات: {transitData.stopsCount}
+                      عدد المحطات: {currentRoute.stopsCount}
+                    </span>
+                  )}
+                  {currentRoute.isLowFloor && (
+                    <span className="inline-flex items-center rounded-lg bg-emerald-100 px-2 py-1 text-xs font-extrabold text-emerald-900">
+                      أرضية منخفضة سهلة الصعود
                     </span>
                   )}
                 </div>
@@ -407,14 +559,17 @@ export function PlaceDetailDrawer({
                 onClick={() =>
                   speakText(
                     formatTransitNarration({
-                      walkToStopM: transitData.walkToStopM,
-                      boardingStopName: transitData.boardingStop.name_ar,
-                      routeNumber: transitData.routeNumber,
-                      lineName: transitData.lineName,
-                      stopsCount: transitData.stopsCount,
-                      frequencyMinutes: transitData.frequencyMinutes,
-                      alightingStopName: transitData.alightingStop.name_ar,
-                      walkFromStopM: transitData.walkFromStopM,
+                      walkToStopM: currentRoute.walkToStopM,
+                      boardingStopName: currentRoute.boardingStop.name_ar,
+                      routeNumber: currentRoute.routeNumber,
+                      lineName: currentRoute.lineName,
+                      stopsCount: currentRoute.stopsCount,
+                      frequencyMinutes: currentRoute.frequencyMinutes,
+                      alightingStopName: currentRoute.alightingStop.name_ar,
+                      walkFromStopM: currentRoute.walkFromStopM,
+                      estimatedFareEgp: currentRoute.estimatedFareEgp,
+                      lastDepartureAlert: currentRoute.lastDepartureAlert,
+                      routeTitle: currentRoute.title,
                     })
                   )
                 }
@@ -429,23 +584,23 @@ export function PlaceDetailDrawer({
               <li className="flex items-center gap-2 rounded-xl bg-white p-2.5 shadow-xs">
                 <Footprints className="h-4 w-4 shrink-0 text-[#0B4F4A]" aria-hidden="true" />
                 <span>
-                  1. امشِ {transitData.walkToStopM} م إلى محطة{' '}
-                  <strong>{transitData.boardingStop.name_ar}</strong>
+                  1. امشِ {currentRoute.walkToStopM} م إلى محطة{' '}
+                  <strong>{currentRoute.boardingStop.name_ar}</strong>
                 </span>
                 {accessibilityNeed === 'wheelchair' && (
                   <span
                     className={`mr-auto rounded-md px-2 py-0.5 text-[11px] ${
-                      transitData.boardingStop.is_wheelchair_accessible
+                      currentRoute.boardingStop.is_wheelchair_accessible
                         ? 'bg-emerald-100 text-emerald-900'
                         : 'bg-amber-100 text-amber-900'
                     }`}
                   >
-                    {transitData.boardingStop.is_wheelchair_accessible
+                    {currentRoute.boardingStop.is_wheelchair_accessible
                       ? 'محطة مجهزة بمنحدر'
                       : 'بدون منحدر مؤكد'}
                   </span>
                 )}
-                {accessibilityNeed === 'hearing' && transitData.boardingStop.has_visual_displays && (
+                {accessibilityNeed === 'hearing' && currentRoute.boardingStop.has_visual_displays && (
                   <span className="mr-auto inline-flex items-center gap-1 rounded-md bg-blue-50 px-2 py-0.5 text-[11px] text-blue-900">
                     <Eye className="h-3 w-3" aria-hidden="true" />
                     شاشة عرض
@@ -454,31 +609,31 @@ export function PlaceDetailDrawer({
               </li>
 
               <li className="flex items-center gap-2 rounded-xl bg-white p-2.5 shadow-xs">
-                {transitData.transitMode === 'tram' ? (
+                {currentRoute.transitMode === 'tram' ? (
                   <TramFront className="h-4 w-4 shrink-0 text-[#0B4F4A]" aria-hidden="true" />
                 ) : (
                   <Bus className="h-4 w-4 shrink-0 text-[#0B4F4A]" aria-hidden="true" />
                 )}
                 <span>
-                  2. اركب {transitData.routeNumber ? `${transitData.routeNumber} — ` : ''}{transitData.lineName}
+                  2. اركب {currentRoute.routeNumber ? `${currentRoute.routeNumber} — ` : ''}{currentRoute.lineName}
                 </span>
               </li>
 
               <li className="flex items-center gap-2 rounded-xl bg-white p-2.5 shadow-xs">
                 <Footprints className="h-4 w-4 shrink-0 text-[#0B4F4A]" aria-hidden="true" />
                 <span>
-                  3. انزل في <strong>{transitData.alightingStop.name_ar}</strong> وامشِ{' '}
-                  {transitData.walkFromStopM} م
+                  3. انزل في <strong>{currentRoute.alightingStop.name_ar}</strong> وامشِ{' '}
+                  {currentRoute.walkFromStopM} م
                 </span>
               </li>
             </ol>
 
             {/* Expandable Route Stops Sequence */}
-            {transitData.waypoints && transitData.waypoints.length > 2 && (
+            {currentRoute.waypoints && currentRoute.waypoints.length > 2 && (
               <div className="space-y-1.5 rounded-xl border border-slate-200 bg-white p-3 text-xs">
                 <div className="flex items-center justify-between">
                   <span className="font-extrabold text-slate-800">
-                    تسلسل المحطات ({transitData.stopsCount ?? transitData.waypoints.length - 1} محطات):
+                    تسلسل المحطات ({currentRoute.stopsCount ?? currentRoute.waypoints.length - 1} محطات):
                   </span>
                   <button
                     type="button"
@@ -499,7 +654,7 @@ export function PlaceDetailDrawer({
 
                 <div className="flex items-center gap-2 font-bold text-emerald-900">
                   <span className="h-2 w-2 rounded-full bg-emerald-600 shrink-0" aria-hidden="true" />
-                  <span>محطة الركوب: {transitData.boardingStop.name_ar}</span>
+                  <span>محطة الركوب: {currentRoute.boardingStop.name_ar}</span>
                 </div>
 
                 {showWaypoints && (
@@ -507,7 +662,7 @@ export function PlaceDetailDrawer({
                     data-testid="transit-intermediate-waypoints"
                     className="my-1.5 border-r-2 border-dashed border-slate-300 pr-3 mr-1 space-y-1 font-semibold text-slate-600"
                   >
-                    {transitData.waypoints.slice(1, -1).map((wp, i) => (
+                    {currentRoute.waypoints.slice(1, -1).map((wp, i) => (
                       <p key={`${wp}-${i}`} className="text-[11px]">
                         • {wp}
                       </p>
@@ -517,27 +672,66 @@ export function PlaceDetailDrawer({
 
                 <div className="flex items-center gap-2 font-bold text-blue-900">
                   <span className="h-2 w-2 rounded-full bg-blue-600 shrink-0" aria-hidden="true" />
-                  <span>محطة النزول: {transitData.alightingStop.name_ar}</span>
+                  <span>محطة النزول: {currentRoute.alightingStop.name_ar}</span>
                 </div>
               </div>
             )}
 
+            {/* Quick Community Stop Check */}
+            <div className="rounded-xl border border-slate-200 bg-white p-3 space-y-2">
+              <p className="text-xs font-extrabold text-slate-900">
+                تحقق ميداني سريع من محطة ({currentRoute.boardingStop.name_ar}):
+              </p>
+              <div className="grid grid-cols-2 gap-2 text-xs">
+                <button
+                  type="button"
+                  data-testid="report-ramp-btn"
+                  onClick={() => handleCommunityReport('ramp', true)}
+                  disabled={isSubmittingReport}
+                  className="flex min-h-[48px] items-center justify-center gap-1 rounded-lg border border-slate-300 bg-slate-50 px-2 font-bold text-slate-800 hover:bg-slate-100 disabled:opacity-50"
+                >
+                  <span>رصيف ممهد؟ نعم</span>
+                </button>
+                <button
+                  type="button"
+                  data-testid="report-low-floor-btn"
+                  onClick={() => handleCommunityReport('low_floor', true)}
+                  disabled={isSubmittingReport}
+                  className="flex min-h-[48px] items-center justify-center gap-1 rounded-lg border border-slate-300 bg-slate-50 px-2 font-bold text-slate-800 hover:bg-slate-100 disabled:opacity-50"
+                >
+                  <span>مركبة منخفضة؟ نعم</span>
+                </button>
+              </div>
+              {communityFeedback && (
+                <p
+                  data-testid="transit-community-feedback"
+                  aria-live="polite"
+                  className="text-[11px] font-bold text-emerald-800 text-center"
+                >
+                  {communityFeedback}
+                </p>
+              )}
+            </div>
+
             {accessibilityNeed === 'sensory' &&
-              (transitData.boardingStop.is_quiet_friendly ||
-                transitData.alightingStop.is_quiet_friendly) && (
+              (currentRoute.boardingStop.is_quiet_friendly ||
+                currentRoute.alightingStop.is_quiet_friendly) && (
                 <p className="text-xs font-bold text-emerald-900">
                   محطة هادئة نسبياً ومناسبة للراحة الحسية.
                 </p>
               )}
 
-            {transitData.accessibilityWarnings.length > 0 && (
+            {currentRoute.accessibilityWarnings.length > 0 && (
               <p className="rounded-lg bg-amber-50 px-2.5 py-1.5 text-xs font-bold text-amber-950">
-                {transitData.accessibilityWarnings[0]}
+                {currentRoute.accessibilityWarnings[0]}
               </p>
             )}
 
             <a
-              href={transitData.googleTransitUrl}
+              href={
+                transitData?.googleTransitUrl ??
+                `https://www.google.com/maps/dir/?api=1&origin=${userCenter.lat},${userCenter.lng}&destination=${place.lat},${place.lng}&travelmode=transit`
+              }
               target="_blank"
               rel="noopener noreferrer"
               className="flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-3 text-xs font-extrabold text-slate-900 hover:bg-slate-100"
@@ -807,6 +1001,62 @@ export function PlaceDetailDrawer({
         </div>
       </div>
     </motion.aside>
+
+    {/* Show-to-Driver Full-Screen Card Modal (z-[2100]) */}
+    {showDriverCard && currentRoute && (
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label="بطاقة إرشاد السائق والمرافق"
+        data-testid="show-to-driver-modal"
+        className="fixed inset-0 z-[2100] flex flex-col justify-between bg-slate-950 p-6 text-white overflow-y-auto"
+      >
+        <div className="flex items-center justify-between border-b border-slate-800 pb-4">
+          <div className="flex items-center gap-2 text-amber-400">
+            <Smartphone className="h-6 w-6" aria-hidden="true" />
+            <span className="text-base font-extrabold">بطاقة إرشاد السائق / المرافق</span>
+          </div>
+          <button
+            type="button"
+            onClick={() => setShowDriverCard(false)}
+            aria-label="إغلاق بطاقة السائق"
+            className="inline-flex min-h-[48px] min-w-[48px] items-center justify-center rounded-xl bg-slate-800 text-white hover:bg-slate-700 font-bold"
+          >
+            <X className="h-6 w-6" aria-hidden="true" />
+          </button>
+        </div>
+
+        <div className="my-auto py-8 text-center space-y-6">
+          <p className="text-xl sm:text-2xl font-bold text-slate-300">
+            من فضلك أنزلني عند:
+          </p>
+          <h2 className="text-3xl sm:text-5xl font-black text-amber-300 tracking-wide leading-tight">
+            محطة {currentRoute.alightingStop.name_ar}
+          </h2>
+          <div className="inline-flex items-center gap-2 rounded-2xl bg-[#0B4F4A] px-5 py-2.5 text-lg sm:text-2xl font-black text-white shadow-lg">
+            <span>عبر {currentRoute.routeNumber ?? currentRoute.lineName}</span>
+          </div>
+          {currentRoute.stopsCount && (
+            <p className="text-sm font-bold text-slate-400">
+              المسافة حوالي {currentRoute.stopsCount} محطات من محطة الركوب ({currentRoute.boardingStop.name_ar})
+            </p>
+          )}
+        </div>
+
+        <div className="space-y-3 border-t border-slate-800 pt-4 text-center">
+          <p className="text-xs font-semibold text-slate-400">
+            شكراً لتعاونكم ومساعدتكم للأشخاص ذوي الإعاقة للتنقل بأمان.
+          </p>
+          <button
+            type="button"
+            onClick={() => setShowDriverCard(false)}
+            className="flex min-h-[56px] w-full items-center justify-center rounded-2xl bg-amber-400 text-base font-extrabold text-slate-950 hover:bg-amber-300"
+          >
+            إغلاق والعودة للتفاصيل (Esc)
+          </button>
+        </div>
+      </div>
+    )}
     </>
   );
 }

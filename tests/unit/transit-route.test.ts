@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { NextRequest } from 'next/server';
-import { GET } from '@/app/api/v1/transit/route/route';
+import {
+  GET,
+  parseArabicTimeToMinutes,
+  computeLastDepartureAlert,
+} from '@/app/api/v1/transit/route/route';
+import { POST as postStopReport } from '@/app/api/v1/transit/reports/route';
 
 describe('GET /api/v1/transit/route', () => {
   it('returns wheelchair-accessible stops when need=wheelchair', async () => {
@@ -43,12 +48,90 @@ describe('GET /api/v1/transit/route', () => {
     expect(body.scheduleSource).toBe('estimated');
   });
 
+  it('returns ranked routes (easiest and fastest) with estimated fares and low floor info', async () => {
+    const url =
+      'http://localhost:3000/api/v1/transit/route?originLat=31.2008&originLng=29.9001&destLat=31.2485&destLng=29.9748&need=wheelchair';
+    const res = await GET(new NextRequest(url));
+    expect(res.status).toBe(200);
+    const body = await res.json();
+    expect(body.routes).toBeDefined();
+    expect(body.routes.length).toBeGreaterThanOrEqual(1);
+
+    const easiest = body.routes.find((r: { id: string }) => r.id === 'easiest');
+    expect(easiest).toBeDefined();
+    expect(easiest.recommendedForNeed).toBe(true);
+    expect(easiest.estimatedFareEgp).toBeDefined();
+    expect(typeof easiest.isLowFloor).toBe('boolean');
+
+    const fastest = body.routes.find((r: { id: string }) => r.id === 'fastest');
+    expect(fastest).toBeDefined();
+  });
+
   it('rejects invalid coordinates with 400', async () => {
     const res = await GET(
       new NextRequest(
         'http://localhost:3000/api/v1/transit/route?originLat=999&originLng=29.9&destLat=31.2&destLng=29.9'
       )
     );
+    expect(res.status).toBe(400);
+  });
+});
+
+describe('parseArabicTimeToMinutes helper', () => {
+  it('parses Arabic time strings correctly', () => {
+    expect(parseArabicTimeToMinutes('11:30 م')).toBe(23 * 60 + 30);
+    expect(parseArabicTimeToMinutes('06:00 ص')).toBe(6 * 60);
+    expect(parseArabicTimeToMinutes('05:30 ص')).toBe(5 * 60 + 30);
+    expect(parseArabicTimeToMinutes('12:00 ص')).toBe(24 * 60);
+    expect(parseArabicTimeToMinutes('12:00 م')).toBe(12 * 60);
+  });
+});
+
+describe('computeLastDepartureAlert helper', () => {
+  it('detects upcoming last departure within 45 minutes', () => {
+    // Last departure 11:45 PM is 1425 minutes. Current time: 23:20 (1400 min), diff = 25 min
+    const res = computeLastDepartureAlert('11:45 م', 1400);
+    expect(res.isNearLastDeparture).toBe(true);
+    expect(res.alertMessage).toContain('متبقي حوالي 25 دقيقة');
+  });
+
+  it('detects passed last departure in evening hours', () => {
+    // Last departure 11:00 PM is 1380 minutes. Current time: 23:30 (1410 min), diff = -30 min
+    const res = computeLastDepartureAlert('11:00 م', 1410);
+    expect(res.isNearLastDeparture).toBe(true);
+    expect(res.alertMessage).toContain('انتهت رحلات هذا الخط لليوم');
+  });
+
+  it('returns false during normal operational hours', () => {
+    // Current time 12:00 PM (720 min)
+    const res = computeLastDepartureAlert('11:45 م', 720);
+    expect(res.isNearLastDeparture).toBe(false);
+    expect(res.alertMessage).toBeNull();
+  });
+});
+
+describe('POST /api/v1/transit/reports', () => {
+  it('accepts valid stop reports and returns success', async () => {
+    const req = new NextRequest('http://localhost:3000/api/v1/transit/reports', {
+      method: 'POST',
+      body: JSON.stringify({
+        stopId: 'stop-raml',
+        platformRampOk: true,
+        vehicleLowFloorOk: true,
+      }),
+    });
+    const res = await postStopReport(req);
+    expect(res.status).toBe(200);
+    const body = await res.json();
+    expect(body.success).toBe(true);
+  });
+
+  it('rejects invalid payload with 400', async () => {
+    const req = new NextRequest('http://localhost:3000/api/v1/transit/reports', {
+      method: 'POST',
+      body: JSON.stringify({}),
+    });
+    const res = await postStopReport(req);
     expect(res.status).toBe(400);
   });
 });

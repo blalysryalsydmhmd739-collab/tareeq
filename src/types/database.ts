@@ -88,6 +88,17 @@ export type TransitLineRow = {
   last_departure: string;
   frequency_minutes: number;
   is_wheelchair_accessible: boolean;
+  estimated_fare_egp?: number;
+  is_low_floor?: boolean;
+  created_at: string;
+};
+
+export type TransitStopReportRow = {
+  id: string;
+  stop_id: string;
+  user_id: string | null;
+  platform_ramp_ok: boolean | null;
+  vehicle_low_floor_ok: boolean | null;
   created_at: string;
 };
 
@@ -176,6 +187,19 @@ export type Database = {
           created_at?: string;
         };
         Update: Partial<Omit<TransitStopRow, 'id'>>;
+        Relationships: [];
+      };
+      transit_stop_reports: {
+        Row: TransitStopReportRow;
+        Insert: {
+          id?: string;
+          stop_id: string;
+          user_id?: string | null;
+          platform_ramp_ok?: boolean | null;
+          vehicle_low_floor_ok?: boolean | null;
+          created_at?: string;
+        };
+        Update: Partial<Omit<TransitStopReportRow, 'id'>>;
         Relationships: [];
       };
     };
