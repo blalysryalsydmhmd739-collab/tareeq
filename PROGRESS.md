@@ -115,3 +115,8 @@
   - `sensory` mode: enforces `reducedMotion="always"` and highlights quiet-environment banner.
 - **Report Form (`src/components/reports/ReportPlaceForm.tsx`)**: Added checkboxes for `تواصل كتابي / لغة إشارة`, `لوحات إرشادية واضحة`, and `مصعد`.
 - **Verification**: Vitest (`tests/unit/place-speech.test.ts` 1/1 passed), `npm run build` passed, Playwright + `@axe-core/playwright` (`tests/adaptive-experience.spec.ts` 2/2 passed with 0 violations).
+
+### 16. Strict QA & Accessibility Audit (`QA_REPORT.md`)
+- Added `tests/api-security.test.ts` and `tests/qa-strict-e2e.spec.ts`.
+- Verified `npm run lint` (0 errors), `npx tsc --noEmit` (0 errors), `npx vitest run` (13 files, 42 tests passed), `npm run build` (passed), and `npx playwright test tests/qa-strict-e2e.spec.ts` (4/4 passed).
+- Documented full results in `QA_REPORT.md`.
