@@ -101,6 +101,7 @@ export function SearchFilterBar({
 
   const [isListening, setIsListening] = useState(false);
   const [voiceMessage, setVoiceMessage] = useState<string | null>(null);
+  const [voicePermissionDenied, setVoicePermissionDenied] = useState(false);
   const [isFiltersOpen, setIsFiltersOpen] = useState(false);
   const recognitionRef = useRef<BrowserSpeechRecognition | null>(null);
 
@@ -139,6 +140,7 @@ export function SearchFilterBar({
       recognition.maxAlternatives = 1;
 
       setIsListening(true);
+      setVoicePermissionDenied(false);
       setVoiceMessage('جاري الاستماع...');
 
       recognition.onresult = (event) => {
@@ -152,6 +154,7 @@ export function SearchFilterBar({
       recognition.onerror = (event) => {
         const err = event?.error;
         if (err === 'not-allowed' || err === 'service-not-allowed') {
+          setVoicePermissionDenied(true);
           setVoiceMessage('يرجى السماح بصلاحية الميكروفون من إعدادات المتصفح.');
         } else if (err === 'no-speech') {
           setVoiceMessage('لم يتم سماع صوت، حاول التحدث بوضوح مرة أخرى.');
@@ -507,9 +510,33 @@ export function SearchFilterBar({
         aria-live="polite"
         aria-atomic="true"
         data-testid="results-live-region"
-        className="mt-1.5 text-xs font-semibold opacity-75"
+        className="mt-1.5 flex flex-wrap items-center gap-2 text-xs font-semibold opacity-80"
       >
-        {voiceMessage ?? liveAnnouncement}
+        <span>{voiceMessage ?? liveAnnouncement}</span>
+        {voicePermissionDenied && (
+          <button
+            type="button"
+            onClick={async () => {
+              const isEdge = /Edg\//.test(navigator.userAgent);
+              const settingsUrl = isEdge
+                ? 'edge://settings/content/microphone'
+                : 'chrome://settings/content/microphone';
+              try {
+                await navigator.clipboard?.writeText(settingsUrl);
+                setVoiceMessage(
+                  `تم نسخ رابط الإعدادات (${settingsUrl}) — الصقه في شريط العنوان لتفعيل الميكروفون.`
+                );
+              } catch {
+                setVoiceMessage(
+                  `افتح (${settingsUrl}) في شريط العنوان أو اضغط على أيقونة القفل بجانب الرابط لتفعيل الميكروفون.`
+                );
+              }
+            }}
+            className="rounded-md border border-[#0B4F4A] bg-[#0B4F4A]/10 px-2.5 py-1 text-xs font-bold text-[#0B4F4A] hover:bg-[#0B4F4A]/20"
+          >
+            نسخ رابط إعدادات الميكروفون
+          </button>
+        )}
       </div>
     </section>
   );
