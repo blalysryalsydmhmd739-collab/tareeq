@@ -51,3 +51,24 @@ export async function PATCH(request: NextRequest) {
 
   return NextResponse.json({ message: 'تم تحديث الملف الشخصي بنجاح' });
 }
+
+export async function DELETE(request: NextRequest) {
+  const token = extractBearerToken(request.headers.get('authorization'));
+  const guard = await requireRole(['user', 'moderator', 'admin'], token);
+
+  if (!guard.ok) {
+    return NextResponse.json({ error: guard.error }, { status: guard.status });
+  }
+
+  const supabase = getSupabaseServerClient({
+    useServiceRole: Boolean(process.env.SUPABASE_SERVICE_ROLE_KEY),
+  });
+
+  await supabase.from('users').delete().eq('id', guard.user.id);
+
+  if (process.env.SUPABASE_SERVICE_ROLE_KEY) {
+    await supabase.auth.admin.deleteUser(guard.user.id);
+  }
+
+  return NextResponse.json({ message: 'تم حذف الحساب بنجاح' });
+}

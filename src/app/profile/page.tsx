@@ -326,6 +326,45 @@ export default function ProfilePage() {
             <Save className="h-5 w-5 shrink-0" aria-hidden="true" />
             <span>حفظ التغييرات</span>
           </button>
+
+          {email && (
+            <div className="mt-4 flex flex-wrap items-center gap-3 border-t border-slate-200 pt-4">
+              <button
+                type="button"
+                onClick={async () => {
+                  const supabase = getSupabaseBrowserClient();
+                  await supabase.auth.signOut();
+                  window.location.href = '/';
+                }}
+                className="min-h-[48px] rounded-xl border-2 border-slate-400 px-4 text-sm font-bold hover:bg-slate-100"
+              >
+                تسجيل الخروج
+              </button>
+              <button
+                type="button"
+                onClick={async () => {
+                  if (!window.confirm('هل أنت متأكد من حذف حسابك نهائياً؟')) return;
+                  const supabase = getSupabaseBrowserClient();
+                  const {
+                    data: { session },
+                  } = await supabase.auth.getSession();
+                  if (session?.access_token) {
+                    await fetch('/api/v1/profile', {
+                      method: 'DELETE',
+                      headers: {
+                        Authorization: `Bearer ${session.access_token}`,
+                      },
+                    });
+                  }
+                  await supabase.auth.signOut();
+                  window.location.href = '/';
+                }}
+                className="min-h-[48px] rounded-xl border-2 border-red-700 px-4 text-sm font-bold text-red-700 hover:bg-red-50"
+              >
+                حذف الحساب
+              </button>
+            </div>
+          )}
         </form>
 
         {/* Tabs for Reports, Badges, Favorites & Family */}
