@@ -145,3 +145,7 @@
 ### 21. Interactive Leaflet Map Fallback (Zero `<iframe>`)
 - **Leaflet Map (`src/components/map/LeafletFallbackMap.tsx`)**: Replaced the `<iframe>` embed with a real interactive `leaflet` map (`L.map` + OpenStreetMap tile layer) plotting all filtered places and parking lots with color-coded `L.divIcon` SVG markers (`#059669`, `#D97706`, `#2563EB`) that open `PlaceDetailDrawer` on click.
 - **Verification**: Confirmed zero `<iframe>` tags in `src/`; `npm run build` passed; `tests/map-markers.spec.ts` & `tests/mobile-responsive.spec.ts` passed.
+
+### 22. Interactive Browser Responsiveness Audit (`responsive-click-audit.spec.ts`)
+- **Mobile Popover Positioning (`src/components/Navbar.tsx`, `src/components/SearchFilterBar.tsx`)**: Converted floating popovers (`إعدادات الوصول`, `تصفية`) to `fixed inset-x-3 top-20 max-h-[75dvh] overflow-y-auto z-50 sm:absolute ...` on mobile so they never clip on `360×800` viewports.
+- **Verification**: `npm run build` passed; `tests/responsive-click-audit.spec.ts` (3/3 passed across `360×800`, `375×812`, `1280×800`).

@@ -261,7 +261,7 @@ export function Navbar() {
             <div
               role="dialog"
               aria-label="إعدادات الوصول"
-              className={`absolute left-0 mt-2 w-64 rounded-2xl border p-3 shadow-lg ${
+              className={`fixed inset-x-3 top-20 z-50 max-h-[75dvh] overflow-y-auto rounded-2xl border p-3 shadow-lg sm:absolute sm:inset-x-auto sm:top-auto sm:left-0 sm:mt-2 sm:w-64 ${
                 isHighContrast
                   ? 'border-yellow-300 bg-black text-white'
                   : 'border-slate-200 bg-white text-slate-900'

@@ -298,7 +298,7 @@ export function SearchFilterBar({
               <div
                 role="dialog"
                 aria-label="خيارات التصفية المتقدمة"
-                className={`absolute left-0 z-30 mt-2 w-72 rounded-xl border p-4 shadow-xl ${
+                className={`fixed inset-x-3 top-20 z-50 max-h-[75dvh] overflow-y-auto rounded-xl border p-4 shadow-xl sm:absolute sm:inset-x-auto sm:top-auto sm:left-0 sm:mt-2 sm:w-72 ${
                   isHighContrast
                     ? 'border-yellow-300 bg-black text-white'
                     : 'border-slate-200 bg-white text-slate-900'
