@@ -222,10 +222,10 @@ export function Navbar() {
         <Link
           href="/profile"
           aria-label="الملف الشخصي والإعدادات"
-          className={`inline-flex h-12 w-12 items-center justify-center rounded-xl border transition-colors ${
+          className={`inline-flex h-11 w-11 items-center justify-center rounded-full border-2 transition-colors ${
             isHighContrast
               ? 'border-yellow-300 bg-black text-yellow-300 hover:bg-yellow-300 hover:text-black'
-              : 'border-slate-300 bg-white text-slate-900 hover:border-emerald-800 hover:bg-emerald-50'
+              : 'border-slate-800 bg-slate-100 text-slate-900 hover:border-emerald-800 hover:bg-emerald-50'
           }`}
         >
           <User className="h-5 w-5" aria-hidden="true" />

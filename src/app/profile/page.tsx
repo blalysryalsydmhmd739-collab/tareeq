@@ -52,6 +52,7 @@ export default function ProfilePage() {
   const [role, setRole] = useState<UserRole>('user');
   const [fullName, setFullName] = useState('ضيف طريق');
   const [email, setEmail] = useState<string | null>(null);
+  const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
   const [age, setAge] = useState('');
   const [gender, setGender] = useState<UserGender>('prefer_not_to_say');
   const [city, setCity] = useState('الإسكندرية');
@@ -66,6 +67,12 @@ export default function ProfilePage() {
   useEffect(() => {
     setBadges(loadGuestBadges());
     setFavorites(getFavorites());
+    try {
+      const savedAvatar = window.localStorage.getItem('tareeq_avatar_url');
+      if (savedAvatar) setAvatarUrl(savedAvatar);
+    } catch {
+      // Ignore storage errors
+    }
 
     if (
       !process.env.NEXT_PUBLIC_SUPABASE_URL ||
@@ -162,12 +169,43 @@ export default function ProfilePage() {
     <div className="mx-auto flex min-h-screen max-w-4xl flex-col px-4 py-8 sm:px-6">
       <header className="mb-6 flex flex-wrap items-center justify-between gap-4 border-b border-slate-300 pb-4">
         <div className="flex items-center gap-3">
-          <span
-            aria-hidden="true"
-            className="inline-flex h-12 w-12 items-center justify-center rounded-xl bg-emerald-800 text-white"
+          <label
+            htmlFor="profile-avatar-upload"
+            aria-label="تغيير الصورة الشخصية"
+            className="relative inline-flex h-16 w-16 shrink-0 cursor-pointer items-center justify-center overflow-hidden rounded-full border-2 border-emerald-800 bg-emerald-50 text-emerald-900"
           >
-            <UserCheck className="h-6 w-6" />
-          </span>
+            {avatarUrl ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                src={avatarUrl}
+                alt={`الصورة الشخصية لـ ${fullName}`}
+                className="h-full w-full object-cover"
+              />
+            ) : (
+              <UserCheck className="h-7 w-7" aria-hidden="true" />
+            )}
+            <input
+              id="profile-avatar-upload"
+              type="file"
+              accept="image/*"
+              className="sr-only"
+              onChange={(e) => {
+                const file = e.target.files?.[0];
+                if (!file) return;
+                const reader = new FileReader();
+                reader.onload = () => {
+                  const dataUrl = reader.result as string;
+                  setAvatarUrl(dataUrl);
+                  try {
+                    window.localStorage.setItem('tareeq_avatar_url', dataUrl);
+                  } catch {
+                    // Ignore storage quota
+                  }
+                };
+                reader.readAsDataURL(file);
+              }}
+            />
+          </label>
           <div>
             <h1 className="text-2xl font-extrabold">الملف الشخصي — {fullName}</h1>
             <div className="mt-1 flex flex-wrap items-center gap-2 text-sm">
