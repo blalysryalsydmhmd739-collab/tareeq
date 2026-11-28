@@ -10,6 +10,12 @@ import {
   toggleFavoritePlace,
   type FavoritePlaceItem,
 } from '@/lib/favorites';
+import type {
+  AccessibilityNeed,
+  DefaultRadiusM,
+  FontScale,
+  PreferredLanguage,
+} from '@/lib/i18n';
 import {
   KIDS_BADGE_DEFINITIONS,
   loadGuestBadges,
@@ -38,8 +44,22 @@ const MODERATION_LABELS_AR: Record<
 };
 
 export default function ProfilePage() {
-  const { themeMode, setThemeMode, reducedMotion, setReducedMotion } =
-    useAccessibility();
+  const {
+    themeMode,
+    setThemeMode,
+    reducedMotion,
+    setReducedMotion,
+    preferredLanguage,
+    setPreferredLanguage,
+    fontScale,
+    setFontScale,
+    accessibilityNeed,
+    setAccessibilityNeed,
+    autoVoiceReadout,
+    setAutoVoiceReadout,
+    defaultRadiusM,
+    setDefaultRadiusM,
+  } = useAccessibility();
   const isHighContrast = themeMode === 'high_contrast';
 
   const [activeTab, setActiveTab] = useState<
@@ -155,6 +175,11 @@ export default function ProfilePage() {
               city,
               preferred_mode: preferredMode,
               reduced_motion_pref: reducedMotionPref,
+              preferred_language: preferredLanguage,
+              font_scale: fontScale,
+              accessibility_need: accessibilityNeed,
+              auto_voice_readout: autoVoiceReadout,
+              default_radius_m: defaultRadiusM,
             }),
           });
 
@@ -310,7 +335,88 @@ export default function ProfilePage() {
                 <option value="high_contrast">تباين عالٍ</option>
               </select>
             </div>
+            <div>
+              <label htmlFor="profile-language" className="block text-sm font-bold">
+                اللغة المفضلة
+              </label>
+              <select
+                id="profile-language"
+                value={preferredLanguage}
+                onChange={(e) =>
+                  setPreferredLanguage(e.target.value as PreferredLanguage)
+                }
+                className="mt-1 min-h-[48px] w-full rounded-xl border-2 border-slate-400 px-3 font-bold"
+              >
+                <option value="ar">العربية (RTL)</option>
+                <option value="en">English (LTR)</option>
+              </select>
+            </div>
+
+            <div>
+              <label htmlFor="profile-font-scale" className="block text-sm font-bold">
+                حجم الخط
+              </label>
+              <select
+                id="profile-font-scale"
+                value={fontScale}
+                onChange={(e) => setFontScale(e.target.value as FontScale)}
+                className="mt-1 min-h-[48px] w-full rounded-xl border-2 border-slate-400 px-3 font-bold"
+              >
+                <option value="normal">عادي (16px)</option>
+                <option value="large">كبير (18.5px)</option>
+                <option value="xlarge">كبير جداً (21px)</option>
+              </select>
+            </div>
+
+            <div>
+              <label htmlFor="profile-need" className="block text-sm font-bold">
+                الاحتياج الأساسي
+              </label>
+              <select
+                id="profile-need"
+                value={accessibilityNeed}
+                onChange={(e) =>
+                  setAccessibilityNeed(e.target.value as AccessibilityNeed)
+                }
+                className="mt-1 min-h-[48px] w-full rounded-xl border-2 border-slate-400 px-3 font-bold"
+              >
+                <option value="all">الكل</option>
+                <option value="wheelchair">كرسي متحرك</option>
+                <option value="visual">إعاقة بصرية</option>
+                <option value="hearing">إعاقة سمعية</option>
+                <option value="sensory">حساسية حسية</option>
+              </select>
+            </div>
+
+            <div>
+              <label htmlFor="profile-radius" className="block text-sm font-bold">
+                نطاق البحث الافتراضي
+              </label>
+              <select
+                id="profile-radius"
+                value={defaultRadiusM}
+                onChange={(e) =>
+                  setDefaultRadiusM(Number(e.target.value) as DefaultRadiusM)
+                }
+                className="mt-1 min-h-[48px] w-full rounded-xl border-2 border-slate-400 px-3 font-bold"
+              >
+                <option value={1000}>1 كم</option>
+                <option value={3000}>3 كم</option>
+                <option value={5000}>5 كم</option>
+                <option value={10000}>10 كم</option>
+              </select>
+            </div>
           </div>
+
+          <label className="flex min-h-[48px] cursor-pointer items-center gap-3 font-bold">
+            <input
+              type="checkbox"
+              checked={autoVoiceReadout}
+              onChange={(e) => setAutoVoiceReadout(e.target.checked)}
+              className="h-5 w-5"
+            />
+            <span>تفعيل القراءة الصوتية التلقائية عند اختيار مكان</span>
+          </label>
 
           <label className="flex min-h-[48px] cursor-pointer items-center gap-3 font-bold">
             <input

@@ -92,6 +92,19 @@ export const profileUpdateSchema = z.object({
   city: z.string().trim().min(2).max(100).nullable().optional(),
   preferred_mode: z.enum(['standard', 'kids', 'high_contrast']).optional(),
   reduced_motion_pref: z.boolean().optional(),
+  preferred_language: z.enum(['ar', 'en']).optional(),
+  font_scale: z.enum(['normal', 'large', 'xlarge']).optional(),
+  accessibility_need: z
+    .enum(['all', 'wheelchair', 'visual', 'hearing', 'sensory'])
+    .optional(),
+  auto_voice_readout: z.boolean().optional(),
+  default_radius_m: z
+    .coerce
+    .number()
+    .refine((v): v is 1000 | 3000 | 5000 | 10000 =>
+      [1000, 3000, 5000, 10000].includes(v)
+    )
+    .optional(),
 });
 
 export type ProfileUpdateInput = z.infer<typeof profileUpdateSchema>;

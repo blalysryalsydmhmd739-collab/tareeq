@@ -33,6 +33,19 @@ html[data-theme="high_contrast"] body {
 
 html {
   scroll-behavior: smooth;
+  font-size: 16px;
+}
+
+html[data-font-scale="normal"] {
+  font-size: 16px;
+}
+
+html[data-font-scale="large"] {
+  font-size: 18.5px;
+}
+
+html[data-font-scale="xlarge"] {
+  font-size: 21px;
 }
 
 @media (prefers-reduced-motion: reduce) {

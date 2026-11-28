@@ -2,6 +2,11 @@
 
 > **Mandatory:** read this file first at the start of every session, and update it before finishing.
 
+### Extended User Accessibility Preferences (5 Settings)
+- [x] Created `supabase/migrations/006_extended_preferences.sql` (`preferred_language`, `font_scale`, `accessibility_need`, `auto_voice_readout`, `default_radius_m`) and updated `src/types/database.ts` + `src/lib/validators.ts`.
+- [x] Created `src/lib/i18n.ts` (`I18N_DICTIONARY`, `getDirectionForLanguage`, `speakPlaceReadout`) and wired all 5 preferences globally in `src/context/AccessibilityContext.tsx`, `src/app/globals.css`, `src/components/MapExplorer.tsx`, and `src/app/profile/page.tsx`.
+- [x] Added Vitest unit tests (`tests/unit/extended-preferences.test.ts`) and Playwright WCAG 2.2 E2E test (`tests/extended-preferences.spec.ts`) covering `ar`/`rtl`, `en`/`ltr`, and `xlarge` font scale.
+
 ### UI Craftsmanship, Zero-Emoji Audit & Profile Polish
 - [x] Added permanent **Zero Raw Unicode Emojis** rule to `.antigravity/rules.md` and replaced all Unicode emojis across `src/` with `lucide-react` vector icons (`ZERO_EMOJIS_FOUND`).
 - [x] Rewrote Arabic copy in `KidsExplorer`, `TareeqMascot` (now using brand `<TareeqLogo />`), `KidsBadgeDrawer`, `PlaceDetailDrawer`, and `ReportPlaceForm` to natural, human Arabic.

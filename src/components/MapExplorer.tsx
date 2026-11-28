@@ -22,6 +22,7 @@ import {
 } from '@/components/SearchFilterBar';
 import { TareeqWheelchairLoader } from '@/components/ui/TareeqWheelchairLoader';
 import { useAccessibility } from '@/context/AccessibilityContext';
+import { speakPlaceReadout } from '@/lib/i18n';
 import type { AccessibilityTier } from '@/types/database';
 
 export interface ExplorerPlace {
@@ -123,7 +124,12 @@ function StatusPill({ kind }: { kind: 'accessible' | 'partial' | 'parking' }) {
 }
 
 export function MapExplorer() {
-  const { themeMode } = useAccessibility();
+  const {
+    themeMode,
+    defaultRadiusM,
+    autoVoiceReadout,
+    preferredLanguage,
+  } = useAccessibility();
   const isHighContrast = themeMode === 'high_contrast';
   const isKids = themeMode === 'kids';
 
@@ -134,7 +140,11 @@ export function MapExplorer() {
   });
   const [activeFilter, setActiveFilter] = useState<ExplorerFilter>('all');
   const [searchQuery, setSearchQuery] = useState('');
-  const [radiusMeters, setRadiusMeters] = useState<number>(3000);
+  const [radiusMeters, setRadiusMeters] = useState<number>(defaultRadiusM);
+
+  useEffect(() => {
+    setRadiusMeters(defaultRadiusM);
+  }, [defaultRadiusM]);
   // Vehicle-height UI filter was removed; keep the query param supported for API compatibility.
   const vehicleHeightCm = '';
   const [places, setPlaces] = useState<ExplorerPlace[]>([]);
@@ -233,6 +243,12 @@ export function MapExplorer() {
     setSelectedId(place.id);
     setCenter({ lat: place.lat, lng: place.lng });
     setDrawerPlace(place);
+    if (autoVoiceReadout) {
+      speakPlaceReadout(
+        `${place.name_ar}، ${place.tier_label_ar}`,
+        preferredLanguage
+      );
+    }
   };
 
   if (isKids) {

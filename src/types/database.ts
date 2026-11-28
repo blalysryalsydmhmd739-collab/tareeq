@@ -55,6 +55,11 @@ export type UserRow = {
   role: UserRole;
   preferred_mode: PreferredMode;
   reduced_motion_pref: boolean;
+  preferred_language?: 'ar' | 'en';
+  font_scale?: 'normal' | 'large' | 'xlarge';
+  accessibility_need?: 'all' | 'wheelchair' | 'visual' | 'hearing' | 'sensory';
+  auto_voice_readout?: boolean;
+  default_radius_m?: 1000 | 3000 | 5000 | 10000;
   full_name: string | null;
   avatar_url: string | null;
   age: number | null;
