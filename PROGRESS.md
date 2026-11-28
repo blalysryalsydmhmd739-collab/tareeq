@@ -126,3 +126,8 @@
 - **Enhanced Narration (`src/hooks/usePlaceSpeech.ts`)**: Updated `formatPlaceSpeechSummary` and `speakPlace` to include compass direction, walking time, and street address.
 - **Navigation Actions (`src/components/places/PlaceDetailDrawer.tsx`)**: Added `min-h-[56px]` **"ابدأ التوجيه الصوتي مشياً (خرائط جوجل)"**, **"توجيه بالسيارة / للمرافق"**, and **"مشاركة الموقع مع مرافق"** (`navigator.share` + clipboard fallback with `aria-live="polite"`).
 - **Verification**: Vitest (14 files, 45 tests passed), `npm run build` passed, Playwright (6/6 passed).
+
+### 18. Mobile Map Height & Floating Legend Fix
+- **Explicit Mobile Map Height (`src/components/MapExplorer.tsx`)**: Set `h-[calc(100dvh-230px)] min-h-[420px] lg:h-full lg:min-h-0` on mobile map view and dispatched `window.dispatchEvent(new Event('resize'))` when toggling `mobileView === 'map'`.
+- **Floating Legend Positioning**: Anchored `data-testid="map-legend"` at `bottom-20 right-3 lg:bottom-4 lg:right-4 z-10` so it never overlaps the live status region or mobile toggle button.
+- **Verification**: `npm run build` passed; `tests/mobile-responsive.spec.ts` (4/4 passed at `375×812`).

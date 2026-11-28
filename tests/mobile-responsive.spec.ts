@@ -30,4 +30,25 @@ test.describe('Mobile Responsiveness & Zero Horizontal Overflow (375x812)', () =
       }
     });
   }
+
+  test('mobile map toggle renders non-zero map and non-overlapping legend at 375x812', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 375, height: 812 });
+    await page.goto('/');
+    await page.getByRole('button', { name: /عرض الخريطة/ }).click();
+
+    const mapRegion = page.getByRole('region', { name: 'خريطة الأماكن والمواقف' });
+    await expect(mapRegion).toBeVisible();
+    const mapBox = await mapRegion.boundingBox();
+    expect(mapBox).not.toBeNull();
+    expect(mapBox!.height).toBeGreaterThanOrEqual(350);
+    expect(mapBox!.width).toBeGreaterThanOrEqual(300);
+
+    const legendBox = await page.getByTestId('map-legend').boundingBox();
+    const liveBox = await page.getByTestId('results-live-region').boundingBox();
+    expect(legendBox).not.toBeNull();
+    expect(liveBox).not.toBeNull();
+    expect(legendBox!.y).toBeGreaterThan(liveBox!.y + liveBox!.height);
+  });
 });

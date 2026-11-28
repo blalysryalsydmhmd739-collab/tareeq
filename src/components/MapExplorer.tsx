@@ -189,6 +189,12 @@ export function MapExplorer() {
   const [drawerPlace, setDrawerPlace] = useState<ExplorerPlace | null>(null);
   const [mobileView, setMobileView] = useState<'list' | 'map'>('list');
 
+  useEffect(() => {
+    if (mobileView === 'map') {
+      window.dispatchEvent(new Event('resize'));
+    }
+  }, [mobileView]);
+
   const mapsApiKey = process.env.NEXT_PUBLIC_GOOGLE_MAPS_KEY?.trim() ?? '';
 
   const fetchSpatialData = useCallback(async () => {
@@ -543,8 +549,10 @@ export function MapExplorer() {
           role="region"
           aria-label="خريطة الأماكن والمواقف"
           className={`${
-            mobileView === 'map' ? 'block h-[calc(100dvh-180px)]' : 'hidden'
-          } lg:block relative h-full w-full`}
+            mobileView === 'map'
+              ? 'block h-[calc(100dvh-230px)] min-h-[420px]'
+              : 'hidden'
+          } relative w-full lg:block lg:h-full lg:min-h-0`}
         >
           {mapsApiKey ? (
             <APIProvider apiKey={mapsApiKey} language="ar" region="EG">
@@ -592,7 +600,10 @@ export function MapExplorer() {
           )}
 
           {/* Floating Map Legend Pill */}
-          <div className="pointer-events-none absolute bottom-4 left-4 z-10 flex items-center gap-3 rounded-full bg-white/95 px-3 py-1.5 text-xs font-bold text-slate-900 shadow-md">
+          <div
+            data-testid="map-legend"
+            className="pointer-events-none absolute bottom-20 right-3 z-10 flex items-center gap-3 rounded-full bg-white/95 px-3 py-1.5 text-xs font-bold text-slate-900 shadow-md lg:bottom-4 lg:right-4"
+          >
             <span className="flex items-center gap-1">
               <span className="h-2.5 w-2.5 rounded-full bg-emerald-600" />
               مجهز
