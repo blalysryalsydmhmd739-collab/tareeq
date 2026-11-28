@@ -15,6 +15,8 @@ interface SearchFilterBarProps {
   onSearchQueryChange: (query: string) => void;
   city: CityKey;
   onCityChange: (city: CityKey) => void;
+  radiusMeters: number;
+  onRadiusChange: (radius: number) => void;
   onLocateMe: () => void;
   placesCount: number;
   parkingCount: number;
@@ -61,6 +63,8 @@ export function SearchFilterBar({
   onSearchQueryChange,
   city,
   onCityChange,
+  radiusMeters,
+  onRadiusChange,
   onLocateMe,
   placesCount,
   parkingCount,
@@ -215,6 +219,28 @@ export function SearchFilterBar({
             >
               <option value="alexandria">الإسكندرية</option>
               <option value="cairo">القاهرة</option>
+            </select>
+            <ChevronDown
+              className="pointer-events-none absolute left-3 h-4 w-4 opacity-70"
+              aria-hidden="true"
+            />
+          </div>
+
+          <div className="relative inline-flex items-center">
+            <select
+              aria-label="نطاق البحث بالكيلومتر"
+              value={radiusMeters}
+              onChange={(e) => onRadiusChange(Number(e.target.value))}
+              className={`h-11 min-h-[44px] appearance-none rounded-full border py-0 pr-4 pl-9 text-center text-xs font-bold leading-none sm:text-sm ${
+                isHighContrast
+                  ? 'border-white bg-black text-white'
+                  : 'border-slate-300 bg-white text-slate-900'
+              }`}
+            >
+              <option value={3000}>3 كم</option>
+              <option value={5000}>5 كم</option>
+              <option value={10000}>10 كم</option>
+              <option value={15000}>15 كم</option>
             </select>
             <ChevronDown
               className="pointer-events-none absolute left-3 h-4 w-4 opacity-70"

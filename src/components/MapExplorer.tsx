@@ -134,6 +134,7 @@ export function MapExplorer() {
   });
   const [activeFilter, setActiveFilter] = useState<ExplorerFilter>('all');
   const [searchQuery, setSearchQuery] = useState('');
+  const [radiusMeters, setRadiusMeters] = useState<number>(3000);
   // Vehicle-height UI filter was removed; keep the query param supported for API compatibility.
   const vehicleHeightCm = '';
   const [places, setPlaces] = useState<ExplorerPlace[]>([]);
@@ -151,10 +152,10 @@ export function MapExplorer() {
       const heightNum = Number.parseInt(vehicleHeightCm || '0', 10) || 0;
       const [placesRes, parkingRes] = await Promise.all([
         fetch(
-          `/api/v1/places/nearby?lat=${center.lat}&lng=${center.lng}&radius=15000`
+          `/api/v1/places/nearby?lat=${center.lat}&lng=${center.lng}&radius=${radiusMeters}`
         ),
         fetch(
-          `/api/v1/parking/available?lat=${center.lat}&lng=${center.lng}&radius=15000&vehicleHeight=${heightNum}`
+          `/api/v1/parking/available?lat=${center.lat}&lng=${center.lng}&radius=${radiusMeters}&vehicleHeight=${heightNum}`
         ),
       ]);
 
@@ -184,7 +185,7 @@ export function MapExplorer() {
     } finally {
       setIsLoading(false);
     }
-  }, [center.lat, center.lng, vehicleHeightCm]);
+  }, [center.lat, center.lng, radiusMeters, vehicleHeightCm]);
 
   useEffect(() => {
     void fetchSpatialData();
@@ -259,6 +260,8 @@ export function MapExplorer() {
         onSearchQueryChange={setSearchQuery}
         city={city}
         onCityChange={handleCityChange}
+        radiusMeters={radiusMeters}
+        onRadiusChange={setRadiusMeters}
         onLocateMe={handleLocateMe}
         placesCount={filteredPlaces.length}
         parkingCount={filteredParking.length}
