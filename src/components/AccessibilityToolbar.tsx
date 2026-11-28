@@ -12,6 +12,8 @@ export function AccessibilityToolbar() {
     toggleHighContrast,
     reducedMotion,
     toggleReducedMotion,
+    accessibilityNeed,
+    setAccessibilityNeed,
   } = useAccessibility();
 
   const isHighContrast = themeMode === 'high_contrast';
@@ -75,6 +77,23 @@ export function AccessibilityToolbar() {
           <Sparkles className="h-5 w-5 shrink-0" aria-hidden="true" />
           <span>وضع الأطفال</span>
         </button>
+
+        <select
+          aria-label="تخصيص تجربة الوصول"
+          value={accessibilityNeed}
+          onChange={(e) =>
+            setAccessibilityNeed(
+              e.target.value as 'all' | 'wheelchair' | 'visual' | 'hearing' | 'sensory'
+            )
+          }
+          className="min-h-[44px] rounded-xl border border-slate-300 bg-white px-2.5 text-xs font-bold text-slate-900"
+        >
+          <option value="all">الوضع العام</option>
+          <option value="wheelchair">كرسي متحرك</option>
+          <option value="visual">إعاقة بصرية</option>
+          <option value="hearing">إعاقة سمعية</option>
+          <option value="sensory">حسية / هدوء</option>
+        </select>
 
         <AuthButton />
       </div>

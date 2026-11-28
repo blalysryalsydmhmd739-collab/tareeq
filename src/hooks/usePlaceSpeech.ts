@@ -1,0 +1,98 @@
+'use client';
+
+import { useCallback, useEffect, useState } from 'react';
+import type { PreferredLanguage } from '@/lib/i18n';
+
+export interface SpeechPlaceInput {
+  name_ar: string;
+  distance_m: number;
+  tier_label_ar: string;
+  has_ramp?: boolean;
+  has_restroom?: boolean;
+  has_parking?: boolean;
+  has_elevator?: boolean;
+  has_sign_language_or_written_support?: boolean;
+  has_visual_signage?: boolean;
+  is_sensory_quiet?: boolean;
+}
+
+export function formatPlaceSpeechSummary(place: SpeechPlaceInput): string {
+  const features: string[] = [];
+  if (place.has_ramp) features.push('منحدر آمن');
+  if (place.has_elevator) features.push('مصعد');
+  if (place.has_restroom) features.push('دورة مياه مجهزة');
+  if (place.has_parking) features.push('موقف مخصص');
+  if (place.has_sign_language_or_written_support) features.push('تواصل كتابي أو لغة إشارة');
+  if (place.has_visual_signage) features.push('لوحات إرشادية واضحة');
+  if (place.is_sensory_quiet) features.push('بيئة هادئة');
+
+  const featuresText = features.length > 0 ? features.join('، ') : 'لا توجد مرافق مسجلة';
+  return `${place.name_ar}، على بعد ${Math.round(place.distance_m)} متر. الحالة: ${place.tier_label_ar}. المرافق: ${featuresText}.`;
+}
+
+export function usePlaceSpeech(preferredLanguage: PreferredLanguage = 'ar') {
+  const [isSpeaking, setIsSpeaking] = useState(false);
+
+  const stop = useCallback(() => {
+    if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
+    try {
+      window.speechSynthesis.cancel();
+    } catch {
+      // Ignore in restricted environments
+    }
+    setIsSpeaking(false);
+  }, []);
+
+  const speakPlace = useCallback(
+    (place: SpeechPlaceInput) => {
+      if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
+      try {
+        const synth = window.speechSynthesis;
+        synth.cancel();
+        synth.resume();
+
+        const text = formatPlaceSpeechSummary(place);
+        const utterance = new SpeechSynthesisUtterance(text);
+        const targetLang = preferredLanguage === 'en' ? 'en-US' : 'ar-EG';
+        utterance.lang = targetLang;
+
+        const voices = synth.getVoices();
+        if (voices.length > 0) {
+          const prefix = preferredLanguage === 'en' ? 'en' : 'ar';
+          const matched =
+            voices.find((v) => v.lang.toLowerCase() === targetLang.toLowerCase()) ??
+            voices.find((v) => v.lang.toLowerCase().startsWith(prefix));
+          if (matched) {
+            utterance.voice = matched;
+            utterance.lang = matched.lang;
+          }
+        }
+
+        utterance.onstart = () => setIsSpeaking(true);
+        utterance.onend = () => setIsSpeaking(false);
+        utterance.onerror = () => setIsSpeaking(false);
+
+        setIsSpeaking(true);
+        synth.speak(utterance);
+      } catch {
+        setIsSpeaking(false);
+      }
+    },
+    [preferredLanguage]
+  );
+
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        stop();
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown);
+      stop();
+    };
+  }, [stop]);
+
+  return { speakPlace, stop, isSpeaking };
+}

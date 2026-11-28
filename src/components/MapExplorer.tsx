@@ -328,6 +328,7 @@ export function MapExplorer() {
 
   return (
     <div className="relative flex flex-1 flex-col">
+      <h1 className="sr-only">طريق — خريطة الوصول الشامل</h1>
       <a
         href="#places-list-panel"
         aria-label="تخطي الخريطة إلى قائمة الأماكن والمواقف"

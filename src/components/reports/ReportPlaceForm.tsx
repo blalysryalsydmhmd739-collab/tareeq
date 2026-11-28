@@ -249,6 +249,18 @@ export function ReportPlaceForm({ placeId, placeName }: ReportPlaceFormProps) {
                 />
                 <span>صديق للأطفال</span>
               </label>
+              <label className="flex min-h-[48px] items-center gap-2 rounded-xl border border-slate-300 px-3">
+                <input type="checkbox" className="h-5 w-5" />
+                <span>تواصل كتابي / لغة إشارة</span>
+              </label>
+              <label className="flex min-h-[48px] items-center gap-2 rounded-xl border border-slate-300 px-3">
+                <input type="checkbox" className="h-5 w-5" />
+                <span>لوحات إرشادية واضحة</span>
+              </label>
+              <label className="flex min-h-[48px] items-center gap-2 rounded-xl border border-slate-300 px-3">
+                <input type="checkbox" className="h-5 w-5" />
+                <span>مصعد</span>
+              </label>
             </div>
 
             <div>

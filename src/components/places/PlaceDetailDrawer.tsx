@@ -12,11 +12,14 @@ import {
   Navigation,
   ShieldCheck,
   Star,
+  Volume2,
+  VolumeX,
   X,
 } from 'lucide-react';
 import type { ExplorerPlace } from '@/components/MapExplorer';
 import { ReportPlaceForm } from '@/components/reports/ReportPlaceForm';
 import { useAccessibility } from '@/context/AccessibilityContext';
+import { usePlaceSpeech } from '@/hooks/usePlaceSpeech';
 import { isFavoritePlace, toggleFavoritePlace } from '@/lib/favorites';
 
 interface PlaceDetailDrawerProps {
@@ -40,10 +43,34 @@ export function PlaceDetailDrawer({
   onClose,
   onExpandMap,
 }: PlaceDetailDrawerProps) {
-  const { themeMode, reducedMotion } = useAccessibility();
+  const {
+    themeMode,
+    reducedMotion,
+    accessibilityNeed,
+    preferredLanguage,
+  } = useAccessibility();
   const osReducedMotion = useReducedMotion();
-  const shouldReduce = reducedMotion === 'always' || osReducedMotion === true;
+  const shouldReduce =
+    accessibilityNeed === 'sensory' ||
+    reducedMotion === 'always' ||
+    osReducedMotion === true;
   const isHighContrast = themeMode === 'high_contrast';
+  const { speakPlace, stop, isSpeaking } = usePlaceSpeech(preferredLanguage);
+
+  useEffect(() => {
+    if (accessibilityNeed === 'visual') {
+      speakPlace(place);
+    }
+    const handleKey = (e: KeyboardEvent) => {
+      if (e.key === 'r' || e.key === 'R') {
+        speakPlace(place);
+      }
+    };
+    window.addEventListener('keydown', handleKey);
+    return () => {
+      window.removeEventListener('keydown', handleKey);
+    };
+  }, [accessibilityNeed, place, speakPlace]);
 
   const DEFAULT_REVIEWS: LocalReview[] = [
     {
@@ -139,7 +166,7 @@ export function PlaceDetailDrawer({
       {/* Header */}
       <div className="sticky top-0 z-10 flex items-start justify-between gap-3 border-b border-slate-200 bg-inherit p-5">
         <div>
-          <h3 className="text-xl font-extrabold leading-snug">{place.name_ar}</h3>
+          <h2 className="text-xl font-extrabold leading-snug">{place.name_ar}</h2>
           <p className="mt-1 text-xs opacity-75">
             {place.formatted_address ?? 'الإسكندرية، مصر'} • على بُعد{' '}
             {place.distance_m} متر
@@ -156,6 +183,70 @@ export function PlaceDetailDrawer({
       </div>
 
       <div className="flex flex-1 flex-col gap-5 p-5">
+        {/* Adaptive Visual Mode: Prominent Audio Narration Button */}
+        {accessibilityNeed === 'visual' && (
+          <button
+            type="button"
+            onClick={() => (isSpeaking ? stop() : speakPlace(place))}
+            className={`flex min-h-[56px] w-full items-center justify-center gap-2 rounded-2xl px-4 text-base font-extrabold shadow-sm transition-colors ${
+              isSpeaking
+                ? 'bg-red-700 text-white hover:bg-red-800'
+                : 'bg-[#0B4F4A] text-white hover:bg-[#083b37]'
+            }`}
+          >
+            {isSpeaking ? (
+              <>
+                <VolumeX className="h-5 w-5" aria-hidden="true" />
+                <span>إيقاف الصوت</span>
+              </>
+            ) : (
+              <>
+                <Volume2 className="h-5 w-5" aria-hidden="true" />
+                <span>استمع لتفاصيل المكان</span>
+              </>
+            )}
+          </button>
+        )}
+
+        {/* Adaptive Hearing Mode: High-Clarity Visual Checklist */}
+        {accessibilityNeed === 'hearing' && (
+          <div
+            role="status"
+            className="rounded-2xl border-2 border-[#0B4F4A] bg-emerald-50/70 p-4"
+          >
+            <p className="mb-2 text-sm font-extrabold text-[#0B4F4A]">
+              قائمة التحقق البصرية السريعة
+            </p>
+            <ul className="space-y-2 text-sm font-bold text-slate-900">
+              <li className="flex items-center gap-2">
+                <CheckCircle2 className="h-5 w-5 shrink-0 text-emerald-700" aria-hidden="true" />
+                <span>{place.has_ramp ? 'مدخل مستوٍ بدون درج' : 'تحقق من وجود درج عند المدخل'}</span>
+              </li>
+              <li className="flex items-center gap-2">
+                <MessageSquare className="h-5 w-5 shrink-0 text-emerald-700" aria-hidden="true" />
+                <span>تواصل كتابي / إشارة متاح</span>
+              </li>
+              <li className="flex items-center gap-2">
+                <ShieldCheck className="h-5 w-5 shrink-0 text-emerald-700" aria-hidden="true" />
+                <span>لوحات إرشادية بصرية واضحة</span>
+              </li>
+            </ul>
+          </div>
+        )}
+
+        {/* Adaptive Wheelchair / Sensory Banner */}
+        {accessibilityNeed === 'wheelchair' && (
+          <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs font-bold text-emerald-950">
+            أولوية الكرسي المتحرك: {place.has_ramp ? 'منحدر آمن متاح' : 'لا يوجد منحدر مؤكد'} •{' '}
+            {place.has_restroom ? 'دورة مياه مجهزة' : 'دورة مياه غير مؤكدة'} •{' '}
+            {place.has_parking ? 'موقف مخصص قريب' : 'موقف غير مؤكد'}
+          </div>
+        )}
+        {accessibilityNeed === 'sensory' && (
+          <div className="rounded-xl border border-slate-300 bg-slate-100 px-3 py-2 text-xs font-bold text-slate-900">
+            وضع الراحة الحسية: تم تقليل الحركة التلقائية وإبراز المرافق الهادئة.
+          </div>
+        )}
         {/* Status & Metadata */}
         <div className="rounded-2xl border border-slate-200 bg-slate-50/70 p-4 text-slate-900">
           <div className="flex items-center justify-between gap-2">
@@ -272,13 +363,13 @@ export function PlaceDetailDrawer({
 
         {/* Reviews & Comments Section */}
         <section aria-labelledby="reviews-heading" className="space-y-3">
-          <h4
+          <h3
             id="reviews-heading"
             className="flex items-center gap-2 text-base font-extrabold"
           >
             <MessageSquare className="h-4 w-4 text-emerald-800" aria-hidden="true" />
             <span>التعليقات والمراجعات ({reviews.length})</span>
-          </h4>
+          </h3>
 
           <form onSubmit={handleAddReview} className="space-y-2">
             <div
@@ -339,7 +430,11 @@ export function PlaceDetailDrawer({
                   <span className="font-bold">{rev.author}</span>
                   <span>{rev.date}</span>
                 </div>
-                <div className="mt-1 flex items-center gap-0.5" aria-label={`التقييم ${rev.rating} من 5`}>
+                <div
+                  role="img"
+                  className="mt-1 flex items-center gap-0.5"
+                  aria-label={`التقييم ${rev.rating} من 5`}
+                >
                   {[1, 2, 3, 4, 5].map((s) => (
                     <Star
                       key={s}

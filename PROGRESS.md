@@ -104,3 +104,14 @@
 
 ### 14. Documentation (`README.md`)
 - Created a comprehensive, GitHub-ready `README.md` matching the exact `package.json` dependencies, `.env.example` variables, `supabase/migrations/` order, `src/` directory structure, `/api/v1/*` endpoints, and RBAC roles.
+
+### 15. Profile-Driven Adaptive Experience Engine
+- **Database Migration (`supabase/migrations/009_disability_specific_attrs.sql`)**: Added `has_sign_language_or_written_support`, `has_visual_signage`, `has_elevator`, and `is_sensory_quiet` to `public.places` and `public.accessibility_reports`.
+- **Speech Narration Hook (`src/hooks/usePlaceSpeech.ts`)**: Built `usePlaceSpeech` (`speakPlace`, `stop`, `isSpeaking`, `Escape` / unmount cleanup) and `formatPlaceSpeechSummary`.
+- **Adaptive Drawer & Toolbar (`src/components/places/PlaceDetailDrawer.tsx`, `src/components/AccessibilityToolbar.tsx`, `src/context/AccessibilityContext.tsx`)**:
+  - `visual` mode: auto-reads place on drawer open, prominent `min-h-[56px]` audio narration button, `r` / `Escape` shortcuts.
+  - `hearing` mode: High-Clarity Visual Checklist Mode (`role="status"`).
+  - `wheelchair` mode: prioritizes ramp, restroom, and parking status.
+  - `sensory` mode: enforces `reducedMotion="always"` and highlights quiet-environment banner.
+- **Report Form (`src/components/reports/ReportPlaceForm.tsx`)**: Added checkboxes for `تواصل كتابي / لغة إشارة`, `لوحات إرشادية واضحة`, and `مصعد`.
+- **Verification**: Vitest (`tests/unit/place-speech.test.ts` 1/1 passed), `npm run build` passed, Playwright + `@axe-core/playwright` (`tests/adaptive-experience.spec.ts` 2/2 passed with 0 violations).
