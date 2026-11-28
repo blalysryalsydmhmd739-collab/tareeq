@@ -1,8 +1,8 @@
 'use client';
 
 import React, { useEffect, useRef, useState } from 'react';
-import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
-import { CheckCircle2, Flag, Upload, X } from 'lucide-react';
+import { AnimatePresence, motion } from 'framer-motion';
+import { CheckCircle2, Flag, Sparkles, Upload, X } from 'lucide-react';
 import { AuthButton } from '@/components/AuthButton';
 import { useAccessibility } from '@/context/AccessibilityContext';
 import { persistKidsBadge } from '@/lib/kids-badges';
@@ -31,9 +31,59 @@ export function ReportPlaceForm({ placeId, placeName }: ReportPlaceFormProps) {
   const [notes, setNotes] = useState('');
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [altText, setAltText] = useState('');
+  const [isInspectingPhoto, setIsInspectingPhoto] = useState(false);
+  const [aiVisionNotice, setAiVisionNotice] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
+
+  const handleFileChange = async (file: File | null) => {
+    setSelectedFile(file);
+    if (!file) {
+      setAiVisionNotice(null);
+      return;
+    }
+
+    setIsInspectingPhoto(true);
+    setAiVisionNotice('جاري تحليل الصورة بالذكاء الاصطناعي (Gemini Vision)...');
+    try {
+      const reader = new FileReader();
+      reader.onload = async () => {
+        const base64 = reader.result as string;
+        try {
+          const res = await fetch('/api/v1/ai/inspect-photo', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ photoBase64: base64, mimeType: file.type }),
+          });
+          if (res.ok) {
+            const data = await res.json();
+            if (data.altText) {
+              setAltText(data.altText);
+            }
+            if (typeof data.ramp_slope_ok === 'boolean') {
+              setRampOk(data.ramp_slope_ok);
+            }
+            if (typeof data.door_width_ok === 'boolean') {
+              setDoorOk(data.door_width_ok);
+            }
+            if (data.reported_tier) {
+              setTier(data.reported_tier);
+            }
+            setAiVisionNotice(data.observations_ar || 'تم تحليل الصورة واقتراح بيانات الإتاحة ووصف الشاشة تلقائياً.');
+          }
+        } catch {
+          setAiVisionNotice(null);
+        } finally {
+          setIsInspectingPhoto(false);
+        }
+      };
+      reader.readAsDataURL(file);
+    } catch {
+      setIsInspectingPhoto(false);
+      setAiVisionNotice(null);
+    }
+  };
 
   useEffect(() => {
     if (
@@ -288,10 +338,23 @@ export function ReportPlaceForm({ placeId, placeName }: ReportPlaceFormProps) {
                 id={`photo-${placeId}`}
                 type="file"
                 accept="image/jpeg,image/png,image/webp"
-                onChange={(e) => setSelectedFile(e.target.files?.[0] ?? null)}
+                onChange={(e) => void handleFileChange(e.target.files?.[0] ?? null)}
                 className="sr-only"
               />
             </div>
+
+            {isInspectingPhoto && (
+              <p className="flex items-center gap-1.5 text-xs font-bold text-emerald-800 animate-pulse">
+                <Sparkles className="h-4 w-4 shrink-0" aria-hidden="true" />
+                <span>جاري فحص الصورة بالذكاء الاصطناعي وتوليد الوصف...</span>
+              </p>
+            )}
+            {aiVisionNotice && !isInspectingPhoto && (
+              <p className="flex items-center gap-1.5 text-xs font-bold text-emerald-800">
+                <Sparkles className="h-4 w-4 shrink-0" aria-hidden="true" />
+                <span>{aiVisionNotice}</span>
+              </p>
+            )}
 
             {selectedFile && (
               <div>

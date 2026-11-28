@@ -3,6 +3,11 @@
 ## 0. Session Workflow (Mandatory)
 - **Read `PROGRESS.md` first** at the start of any coding session to understand the current phase, completed work, pending tasks, and known issues.
 - **Update `PROGRESS.md` before finishing** every coding session with completed tasks, next immediate steps, manual actions required, and the latest verified build/test status.
+- **Consult Project Skills**: When modifying React/Next.js components, UI layouts, or Supabase SQL migrations, consult the installed project skills in `.agents/skills/`:
+  - `vercel-react-best-practices` — React/Next.js patterns and best practices
+  - `web-design-guidelines` — UI/UX design principles
+  - `supabase-postgres-best-practices` — PostgreSQL and Supabase patterns
+  - `frontend-design` — Frontend architecture and design
 
 ## 1. Brand & Localization
 - **UI Brand Name**: **طريق**

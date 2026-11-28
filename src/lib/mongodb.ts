@@ -1,10 +1,12 @@
 import { MongoClient, type Db } from 'mongodb';
 
 const TTS_CACHE_TTL_SECONDS = 30 * 24 * 60 * 60; // 30 days in seconds (2,592,000s)
+const AI_SUMMARY_TTL_SECONDS = 24 * 60 * 60; // 24 hours in seconds (86,400s)
 
 declare global {
   var _tareeqMongoClientPromise: Promise<MongoClient> | undefined;
   var _tareeqMongoTtsIndexEnsured: boolean | undefined;
+  var _tareeqMongoAiSummaryIndexEnsured: boolean | undefined;
 }
 
 /**
@@ -73,5 +75,34 @@ export async function ensureTtsCacheIndexes(db: Db): Promise<void> {
     globalThis._tareeqMongoTtsIndexEnsured = true;
   } catch {
     // Ignore index creation errors if permissions are restricted
+  }
+}
+
+/**
+ * Ensures required 24-hour TTL index on `ai_summaries.createdAt`.
+ */
+export async function ensureAiSummariesIndexes(db: Db): Promise<void> {
+  if (globalThis._tareeqMongoAiSummaryIndexEnsured) {
+    return;
+  }
+
+  try {
+    await db.collection('ai_summaries').createIndex(
+      { createdAt: 1 },
+      {
+        name: 'ai_summaries_createdAt_24h_ttl',
+        expireAfterSeconds: AI_SUMMARY_TTL_SECONDS,
+      }
+    );
+    await db.collection('ai_summaries').createIndex(
+      { key: 1 },
+      {
+        name: 'ai_summaries_key_unique',
+        unique: true,
+      }
+    );
+    globalThis._tareeqMongoAiSummaryIndexEnsured = true;
+  } catch {
+    // Ignore index creation errors
   }
 }

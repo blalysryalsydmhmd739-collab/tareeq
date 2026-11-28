@@ -37,6 +37,7 @@ export interface ExplorerPlace {
   has_ramp: boolean;
   has_restroom: boolean;
   has_parking: boolean;
+  has_elevator?: boolean;
   formatted_address?: string;
 }
 
@@ -576,7 +577,10 @@ export function MapExplorer() {
             <PlaceDetailDrawer
               place={drawerPlace}
               userCenter={center}
-              onClose={() => setDrawerPlace(null)}
+              onClose={() => {
+                setDrawerPlace(null);
+                setMobileView('map');
+              }}
               onBackToMap={() => {
                 setDrawerPlace(null);
                 setMobileView('map');

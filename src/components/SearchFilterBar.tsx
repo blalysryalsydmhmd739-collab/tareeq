@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useRef, useState } from 'react';
-import { ChevronDown, LocateFixed, Mic, Search, SlidersHorizontal } from 'lucide-react';
+import { ChevronDown, LocateFixed, Mic, Search, SlidersHorizontal, Sparkles } from 'lucide-react';
 import { SuggestPlaceModal } from '@/components/places/SuggestPlaceModal';
 import { useAccessibility } from '@/context/AccessibilityContext';
 import type { AccessibilityFeature, PlaceCategory } from '@/lib/places-service';
@@ -100,10 +100,48 @@ export function SearchFilterBar({
   const isHighContrast = themeMode === 'high_contrast';
 
   const [isListening, setIsListening] = useState(false);
+  const [isAiParsing, setIsAiParsing] = useState(false);
+  const [aiParsedNotice, setAiParsedNotice] = useState<string | null>(null);
   const [voiceMessage, setVoiceMessage] = useState<string | null>(null);
   const [voicePermissionDenied, setVoicePermissionDenied] = useState(false);
   const [isFiltersOpen, setIsFiltersOpen] = useState(false);
   const recognitionRef = useRef<BrowserSpeechRecognition | null>(null);
+
+  const handleAiSearch = async (queryToParse?: string) => {
+    const q = (queryToParse ?? searchQuery).trim();
+    if (!q || isAiParsing) return;
+
+    setIsAiParsing(true);
+    setAiParsedNotice(null);
+    try {
+      const res = await fetch('/api/v1/ai/parse-search', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ query: q }),
+      });
+      if (res.ok) {
+        const data = await res.json();
+        if (data.searchQuery !== undefined && data.searchQuery !== q) {
+          onSearchQueryChange(data.searchQuery);
+        }
+        if (data.category && data.category !== 'all') {
+          onCategoryChange(data.category);
+        }
+        if (data.status && data.status !== 'all') {
+          onFilterChange(data.status);
+        }
+        if (Array.isArray(data.features) && data.features.length > 0) {
+          onFeaturesChange(data.features);
+        }
+        setAiParsedNotice('تم تحليل البحث وتطبيق الفلاتر المناسبة بالذكاء الاصطناعي');
+        setTimeout(() => setAiParsedNotice(null), 4000);
+      }
+    } catch {
+      // Graceful fallback to normal search
+    } finally {
+      setIsAiParsing(false);
+    }
+  };
 
   const toggleFeature = (feat: AccessibilityFeature) => {
     if (selectedFeatures.includes(feat)) {
@@ -233,20 +271,43 @@ export function SearchFilterBar({
               type="search"
               value={searchQuery}
               onChange={(e) => onSearchQueryChange(e.target.value)}
-              placeholder="ابحث عن مكان، مستشفى، جراج..."
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') {
+                  e.preventDefault();
+                  void handleAiSearch();
+                }
+              }}
+              placeholder="ابحث عن مكان، أو اكتب طلبك باللغة الطبيعية..."
               aria-label="ابحث عن مكان أو جراج بالاسم"
-              className={`min-h-[44px] w-full rounded-lg border pr-9 pl-11 text-sm font-medium focus:outline-none focus:ring-2 ${
+              className={`min-h-[44px] w-full rounded-lg border pr-9 pl-20 text-sm font-medium focus:outline-none focus:ring-2 ${
                 isHighContrast
                   ? 'border-yellow-300 bg-black text-yellow-300 placeholder:text-yellow-200/70 focus:ring-yellow-300'
                   : 'border-slate-300 bg-white text-slate-900 placeholder:text-slate-500 focus:border-[#0B4F4A] focus:ring-[#0B4F4A]/20'
               }`}
             />
+            {/* AI Natural Language Search Parser Button */}
+            <button
+              type="button"
+              onClick={() => void handleAiSearch()}
+              disabled={isAiParsing}
+              aria-label="بحث ذكي بالذكاء الاصطناعي (Gemini)"
+              title="بحث ذكي بالذكاء الاصطناعي"
+              className={`absolute left-10 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-md transition-colors ${
+                isAiParsing
+                  ? 'animate-spin text-emerald-800'
+                  : isHighContrast
+                    ? 'text-yellow-300 hover:bg-yellow-300/20'
+                    : 'text-emerald-700 hover:bg-emerald-50'
+              }`}
+            >
+              <Sparkles className="h-4 w-4" aria-hidden="true" />
+            </button>
             <button
               type="button"
               onClick={handleVoiceSearch}
               aria-label="بحث صوتي باللغة العربية"
               aria-pressed={isListening}
-              className={`absolute left-1 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-md transition-colors ${
+              className={`absolute left-1 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-md transition-colors ${
                 isListening
                   ? 'bg-red-600 text-white'
                   : isHighContrast
@@ -525,7 +586,7 @@ export function SearchFilterBar({
         data-testid="results-live-region"
         className="mt-1.5 flex flex-wrap items-center gap-2 text-xs font-semibold opacity-80"
       >
-        <span>{voiceMessage ?? liveAnnouncement}</span>
+        <span>{aiParsedNotice ?? voiceMessage ?? liveAnnouncement}</span>
         {voicePermissionDenied && (
           <button
             type="button"

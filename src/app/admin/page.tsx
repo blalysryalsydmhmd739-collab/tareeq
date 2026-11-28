@@ -2,7 +2,7 @@
 
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { Check, ShieldAlert, ShieldCheck, X } from 'lucide-react';
+import { Check, ShieldAlert, ShieldCheck, Sparkles, X } from 'lucide-react';
 import { PRIMARY_ADMIN_EMAIL } from '@/lib/auth-guard';
 import { getSupabaseBrowserClient } from '@/lib/supabase';
 import type {
@@ -20,6 +20,10 @@ export default function AdminDashboardPage() {
   >([]);
   const [usersList, setUsersList] = useState<UserRow[]>([]);
   const [feedback, setFeedback] = useState<string | null>(null);
+  const [aiModeration, setAiModeration] = useState<
+    Record<string, { recommendation: string; confidenceScore: number; analysisAr: string }>
+  >({});
+  const [isAnalyzingId, setIsAnalyzingId] = useState<string | null>(null);
 
   useEffect(() => {
     if (
@@ -99,6 +103,38 @@ export default function AdminDashboardPage() {
           ? 'تم اعتماد التقرير وتحديث حالة المكان.'
           : 'تم رفض التقرير.'
       );
+    }
+  };
+
+  const handleAiModerate = async (report: AccessibilityReportRow) => {
+    setIsAnalyzingId(report.id);
+    try {
+      const res = await fetch('/api/v1/ai/moderate-report', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${accessToken}`,
+        },
+        body: JSON.stringify({
+          reportId: report.id,
+          placeName: `مكان #${report.place_id.slice(0, 8)}`,
+          reportedTier: report.reported_tier,
+          rampOk: report.ramp_slope_ok,
+          doorOk: report.door_width_ok,
+          comment: report.notes || '',
+        }),
+      });
+      if (res.ok) {
+        const data = await res.json();
+        setAiModeration((prev) => ({
+          ...prev,
+          [report.id]: data,
+        }));
+      }
+    } catch {
+      // Ignore AI moderation error
+    } finally {
+      setIsAnalyzingId(null);
     }
   };
 
@@ -197,32 +233,66 @@ export default function AdminDashboardPage() {
               {pendingReports.map((report) => (
                 <div
                   key={report.id}
-                  className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border-2 border-slate-300 p-4"
+                  className="flex flex-col gap-3 rounded-2xl border-2 border-slate-300 p-4"
                 >
-                  <div>
-                    <p className="font-bold">التصنيف المقترح: {report.reported_tier}</p>
-                    {report.notes && <p className="text-sm">{report.notes}</p>}
+                  <div className="flex flex-wrap items-center justify-between gap-4">
+                    <div>
+                      <p className="font-bold">التصنيف المقترح: {report.reported_tier}</p>
+                      {report.notes && <p className="text-sm opacity-90">{report.notes}</p>}
+                    </div>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => void handleAiModerate(report)}
+                        disabled={isAnalyzingId === report.id}
+                        aria-label={`تحليل التقرير ${report.id} بالذكاء الاصطناعي`}
+                        className="inline-flex min-h-[48px] items-center gap-1.5 rounded-xl border border-emerald-800 bg-emerald-50 px-3 text-xs font-bold text-emerald-900 hover:bg-emerald-100 disabled:opacity-50"
+                      >
+                        <Sparkles className="h-4 w-4 text-emerald-700" aria-hidden="true" />
+                        <span>
+                          {isAnalyzingId === report.id ? 'جاري التحليل...' : 'تحليل التقرير بالذكاء الاصطناعي'}
+                        </span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => void handleModerate(report.id, 'approved')}
+                        aria-label={`اعتماد التقرير ${report.id}`}
+                        className="inline-flex min-h-[48px] min-w-[48px] items-center gap-1 rounded-xl bg-emerald-800 px-4 font-bold text-white"
+                      >
+                        <Check className="h-4 w-4" aria-hidden="true" />
+                        <span>اعتماد</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => void handleModerate(report.id, 'rejected')}
+                        aria-label={`رفض التقرير ${report.id}`}
+                        className="inline-flex min-h-[48px] min-w-[48px] items-center gap-1 rounded-xl border-2 border-red-700 px-4 font-bold text-red-800"
+                      >
+                        <X className="h-4 w-4" aria-hidden="true" />
+                        <span>رفض</span>
+                      </button>
+                    </div>
                   </div>
-                  <div className="flex gap-2">
-                    <button
-                      type="button"
-                      onClick={() => void handleModerate(report.id, 'approved')}
-                      aria-label={`اعتماد التقرير ${report.id}`}
-                      className="inline-flex min-h-[48px] min-w-[48px] items-center gap-1 rounded-xl bg-emerald-800 px-4 font-bold text-white"
+
+                  {aiModeration[report.id] && (
+                    <div
+                      className={`rounded-xl border p-3 text-xs font-bold ${
+                        aiModeration[report.id].recommendation === 'flag'
+                          ? 'border-amber-300 bg-amber-50 text-amber-950'
+                          : 'border-emerald-300 bg-emerald-50 text-emerald-950'
+                      }`}
                     >
-                      <Check className="h-4 w-4" aria-hidden="true" />
-                      <span>اعتماد</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => void handleModerate(report.id, 'rejected')}
-                      aria-label={`رفض التقرير ${report.id}`}
-                      className="inline-flex min-h-[48px] min-w-[48px] items-center gap-1 rounded-xl border-2 border-red-700 px-4 font-bold text-red-800"
-                    >
-                      <X className="h-4 w-4" aria-hidden="true" />
-                      <span>رفض</span>
-                    </button>
-                  </div>
+                      <div className="flex items-center gap-1.5 mb-1 font-extrabold text-sm">
+                        <Sparkles className="h-4 w-4 shrink-0 text-emerald-700" aria-hidden="true" />
+                        <span>
+                          تقييم المساعد الذكي ({aiModeration[report.id].recommendation === 'approve' ? 'موافقة متوقعة' : 'تنبيه تدقيق'} — ثقة {aiModeration[report.id].confidenceScore}%):
+                        </span>
+                      </div>
+                      <p className="font-medium text-slate-800 leading-relaxed">
+                        {aiModeration[report.id].analysisAr}
+                      </p>
+                    </div>
+                  )}
                 </div>
               ))}
             </div>

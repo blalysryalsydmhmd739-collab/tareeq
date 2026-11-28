@@ -159,6 +159,9 @@ SUPABASE_SERVICE_ROLE_KEY=
 
 # MongoDB Atlas
 MONGODB_URI=
+
+# Google Gemini API (AI Studio Free Tier)
+GEMINI_API_KEY=
 ```
 
 ### 3. Apply Supabase Migrations

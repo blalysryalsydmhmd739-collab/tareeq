@@ -226,3 +226,27 @@
   - Vitest: 17 test files / 63 tests passed (`tests/unit/tts-route.test.ts` 5/5 passed).
   - Production build: `npm run build` compiled 19 routes with 0 errors.
   - Playwright: `tests/transit-drawer.spec.ts` (3/3 passed) and `tests/map-place-replacement.spec.ts` (3/3 passed).
+
+### 29. Google Gemini API Integration (Free Tier via Google AI Studio)
+- **Key Setup & Architecture (`@google/genai`)**:
+  - Integrated Google Gemini API using `@google/genai` (`gemini-2.5-flash` / `gemini-2.0-flash` free tier).
+  - Strictly enforced server-side execution via `src/lib/gemini.ts` with `typeof window !== 'undefined'` guard, guaranteeing `GEMINI_API_KEY` is never leaked to client bundles or `NEXT_PUBLIC_*`.
+  - Added `GEMINI_API_KEY=` to `.env.example`, `.env.local`, and `README.md`.
+  - Used browser subagent to navigate to `https://aistudio.google.com/apikey` and verified Google AI Studio API Keys page access.
+- **Feature 1: AI Natural Language Search Parser (`POST /api/v1/ai/parse-search`)**:
+  - Accepts natural language queries (e.g. `"عايز مطعم هادي في سموحة فيه منحدر وموقف قريب"`).
+  - Uses Gemini structured JSON to extract `{ searchQuery, category, status, features, city, need }`.
+  - Integrated smart **"بحث ذكي بالذكاء الاصطناعي"** button (`Sparkles`) in `SearchFilterBar.tsx` that auto-applies filters and keywords, with seamless fallback to normal search.
+- **Feature 2: AI Vision Alt-Text & Accessibility Inspector (`POST /api/v1/ai/inspect-photo`)**:
+  - Evaluates user-uploaded photos in `ReportPlaceForm.tsx` using Gemini Vision.
+  - Automatically generates WCAG 1.1.1 compliant Arabic `altText` for screen readers, and suggests `ramp_slope_ok`, `door_width_ok`, and `reported_tier`.
+- **Feature 3: Adaptive AI Place Summary (`POST /api/v1/ai/summarize-place`)**:
+  - Synthesizes venue attributes and community reviews into a concise 2-sentence Arabic summary tailored to the user's specific disability profile (`visual`, `hearing`, `wheelchair`, `sensory`).
+  - Cached in MongoDB `ai_summaries` collection with 24-hour TTL index.
+  - Displayed inside `PlaceDetailDrawer.tsx` in a dedicated **ملخص الوصول المخصص (Gemini AI)** card and read aloud in visual mode.
+- **Feature 4: Admin Moderation AI Assistant (`POST /api/v1/ai/moderate-report`)**:
+  - Added **"تحليل التقرير بالذكاء الاصطناعي"** button in `src/app/admin/page.tsx` that analyzes consistency between checklist features, user notes, and classification tiers, flagging contradictions with confidence scores.
+- **Verification**:
+  - Vitest: 18 test files / 71 tests passed (`tests/unit/ai-routes.test.ts` 8/8 passed).
+  - Production build: `npm run build` compiled 23 routes with 0 errors.
+  - Playwright: 6/6 tests passed (`tests/transit-drawer.spec.ts` 3/3, `tests/map-place-replacement.spec.ts` 3/3) with zero axe accessibility violations.

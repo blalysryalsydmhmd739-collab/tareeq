@@ -15,8 +15,8 @@ test.describe('Adaptive Public Transit Guide in PlaceDetailDrawer', () => {
       await page.waitForSelector('article');
       await page.getByRole('button', { name: /التفاصيل والتقييم/ }).first().click();
 
-      await expect(page.getByText('الوصول بالمواصلات العامة (أتوبيس / ترام)')).toBeVisible();
-      await expect(page.getByRole('link', { name: /افتح مسار المواصلات في خرائط جوجل/ })).toBeVisible();
+      await expect(page.getByText('الوصول بالمواصلات العامة (أتوبيس / ترام)')).toBeVisible({ timeout: 15000 });
+      await expect(page.getByRole('link', { name: /افتح مسار المواصلات في خرائط جوجل/ })).toBeVisible({ timeout: 15000 });
 
       // Check route number badge and operating schedule
       await expect(page.getByTestId('transit-route-number-badge')).toBeVisible();

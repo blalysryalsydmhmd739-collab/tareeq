@@ -21,6 +21,7 @@ import {
   Share2,
   ShieldCheck,
   Smartphone,
+  Sparkles,
   Star,
   TramFront,
   Volume2,
@@ -30,7 +31,7 @@ import {
 import type { ExplorerPlace } from '@/components/MapExplorer';
 import { ReportPlaceForm } from '@/components/reports/ReportPlaceForm';
 import { useAccessibility } from '@/context/AccessibilityContext';
-import { formatTransitNarration, usePlaceSpeech } from '@/hooks/usePlaceSpeech';
+import { formatPlaceSpeechSummary, formatTransitNarration, usePlaceSpeech } from '@/hooks/usePlaceSpeech';
 import { isFavoritePlace, toggleFavoritePlace } from '@/lib/favorites';
 import { buildGoogleMapsDirectionsUrl } from '@/lib/geo-directions';
 
@@ -69,8 +70,10 @@ export function PlaceDetailDrawer({
     reducedMotion === 'always' ||
     osReducedMotion === true;
   const isHighContrast = themeMode === 'high_contrast';
-  const { speakPlace, speakText, stop, isSpeaking } = usePlaceSpeech(preferredLanguage);
+  const { speakText, stop, isSpeaking } = usePlaceSpeech(preferredLanguage);
 
+  const [aiSummary, setAiSummary] = useState<string | null>(null);
+  const [isLoadingSummary, setIsLoadingSummary] = useState(false);
   const [shareMsg, setShareMsg] = useState<string | null>(null);
   const [showWaypoints, setShowWaypoints] = useState(false);
   const [showDriverCard, setShowDriverCard] = useState(false);
@@ -193,19 +196,77 @@ export function PlaceDetailDrawer({
   };
 
   useEffect(() => {
+    let active = true;
+    setIsLoadingSummary(true);
+    const features: string[] = [];
+    if (place.has_ramp) features.push('منحدر آمن');
+    if (place.has_elevator) features.push('مصعد');
+    if (place.has_restroom) features.push('دورة مياه مجهزة');
+    if (place.has_parking) features.push('موقف مخصص');
+
+    fetch('/api/v1/ai/summarize-place', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        placeId: place.id,
+        placeName: place.name_ar,
+        tier: place.tier_label_ar,
+        features,
+        need: accessibilityNeed,
+      }),
+    })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data: { summary?: string } | null) => {
+        if (active && data?.summary) {
+          setAiSummary(data.summary);
+        }
+      })
+      .catch(() => {})
+      .finally(() => {
+        if (active) setIsLoadingSummary(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [
+    place.id,
+    place.name_ar,
+    place.tier_label_ar,
+    place.has_ramp,
+    place.has_elevator,
+    place.has_restroom,
+    place.has_parking,
+    accessibilityNeed,
+  ]);
+
+  const handleSpeakPlaceDetails = React.useCallback(() => {
+    if (isSpeaking) {
+      stop();
+      return;
+    }
+    const aiPrefix = aiSummary ? `${aiSummary} ` : '';
+    const baseSummary = formatPlaceSpeechSummary(place, userCenter);
+    speakText(`${aiPrefix}${baseSummary}`);
+  }, [aiSummary, isSpeaking, place, speakText, stop, userCenter]);
+
+  useEffect(() => {
     if (accessibilityNeed === 'visual') {
-      speakPlace(place, userCenter);
+      const timer = setTimeout(() => {
+        handleSpeakPlaceDetails();
+      }, 600);
+      return () => clearTimeout(timer);
     }
     const handleKey = (e: KeyboardEvent) => {
       if (e.key === 'r' || e.key === 'R') {
-        speakPlace(place, userCenter);
+        handleSpeakPlaceDetails();
       }
     };
     window.addEventListener('keydown', handleKey);
     return () => {
       window.removeEventListener('keydown', handleKey);
     };
-  }, [accessibilityNeed, place, speakPlace, userCenter]);
+  }, [accessibilityNeed, handleSpeakPlaceDetails]);
 
   const DEFAULT_REVIEWS: LocalReview[] = [
     {
@@ -339,11 +400,32 @@ export function PlaceDetailDrawer({
         </div>
 
         <div className="flex flex-1 flex-col gap-5 p-5">
+        {/* Adaptive AI Accessibility Summary Card */}
+        <div
+          data-testid="ai-summary-card"
+          className={`rounded-2xl border p-4 transition-colors ${
+            isHighContrast
+              ? 'border-yellow-300 bg-black text-white'
+              : 'border-emerald-200 bg-emerald-50/60 text-slate-900'
+          }`}
+        >
+          <div className="flex items-center gap-2 mb-1.5 font-extrabold text-sm text-emerald-800">
+            <Sparkles className="h-4 w-4 shrink-0 text-emerald-700" aria-hidden="true" />
+            <span>ملخص الوصول المخصص (Gemini AI)</span>
+          </div>
+          <p className="text-sm font-medium leading-relaxed">
+            {aiSummary ||
+              (isLoadingSummary
+                ? 'جاري إعداد ملخص الوصول المخصص لاحتياجك...'
+                : 'تتوفر التجهيزات الأساسية لتسهيل الزيارة والتنقل بسلاسة.')}
+          </p>
+        </div>
+
         {/* Adaptive Visual Mode: Prominent Audio Narration Button */}
         {accessibilityNeed === 'visual' && (
           <button
             type="button"
-            onClick={() => (isSpeaking ? stop() : speakPlace(place, userCenter))}
+            onClick={handleSpeakPlaceDetails}
             className={`flex min-h-[56px] w-full items-center justify-center gap-2 rounded-2xl px-4 text-base font-extrabold shadow-sm transition-colors ${
               isSpeaking
                 ? 'bg-red-700 text-white hover:bg-red-800'
