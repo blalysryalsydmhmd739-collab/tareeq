@@ -10,27 +10,23 @@ export interface KidsBadgeDefinition {
   code: KidsBadgeCode;
   title_ar: string;
   description_ar: string;
-  emoji: string;
 }
 
 export const KIDS_BADGE_DEFINITIONS: KidsBadgeDefinition[] = [
   {
     code: 'TAREEQ_EXPLORER',
     title_ar: 'مستكشف طريق',
-    description_ar: 'استكشفت أول مكان مهيأ على خريطة طريق!',
-    emoji: '🌟',
+    description_ar: 'استكشفت أول مكان مهيأ على خريطة طريق.',
   },
   {
     code: 'ACCESSIBLE_FRIEND',
     title_ar: 'صديق الأماكن المجهزة',
     description_ar: 'تعرفت على مكان مجهز بالكامل بمنحدر وحمام مريح.',
-    emoji: '♿',
   },
   {
     code: 'SAFE_PARKING_HERO',
     title_ar: 'بطل المواقف الآمنة',
-    description_ar: 'استكشفت جراجاً مخصصاً قريباً ومناسباً للسيارة.',
-    emoji: '🅿️',
+    description_ar: 'استكشفت موقفاً مخصصاً قريباً ومناسباً للسيارة.',
   },
 ];
 

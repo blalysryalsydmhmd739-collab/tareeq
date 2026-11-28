@@ -2,7 +2,7 @@
 
 import React from 'react';
 import { motion, useReducedMotion } from 'framer-motion';
-import { MapPin } from 'lucide-react';
+import { Accessibility, MapPin } from 'lucide-react';
 import { useAccessibility } from '@/context/AccessibilityContext';
 import type { ExplorerPlace } from '@/components/MapExplorer';
 
@@ -41,10 +41,10 @@ export function KidsPlaceCard({
       transition={transition}
       whileHover={shouldReduce ? undefined : { scale: 1.04 }}
       whileTap={shouldReduce ? undefined : { scale: 0.98 }}
-      className={`rounded-3xl border-4 p-5 transition-colors ${
+      className={`rounded-2xl border p-5 shadow-sm transition-colors ${
         isSelected
-          ? 'border-emerald-900 bg-emerald-100 text-slate-950'
-          : 'border-slate-900 bg-white text-slate-950'
+          ? 'border-teal-600 bg-emerald-50/70 text-slate-900'
+          : 'border-slate-200/80 bg-white text-slate-900'
       }`}
     >
       <button
@@ -61,23 +61,24 @@ export function KidsPlaceCard({
           </span>
         </div>
 
-        <div className="flex flex-wrap gap-2 text-sm font-extrabold">
+        <div className="flex flex-wrap gap-2 text-xs font-bold">
           {place.has_ramp && (
-            <span className="rounded-xl border-2 border-slate-900 bg-emerald-200 px-3 py-1.5 text-slate-950">
-              منحدر سهل ♿
+            <span className="inline-flex items-center gap-1 rounded-xl bg-emerald-50/70 px-3 py-1.5 text-emerald-950">
+              <Accessibility className="h-4 w-4 shrink-0" aria-hidden="true" />
+              <span>منحدر سهل</span>
             </span>
           )}
           {place.has_restroom && (
-            <span className="rounded-xl border-2 border-slate-900 bg-sky-200 px-3 py-1.5 text-slate-950">
+            <span className="rounded-xl bg-sky-50/70 px-3 py-1.5 text-sky-950">
               حمام مريح
             </span>
           )}
-          <span className="rounded-xl border-2 border-slate-900 bg-amber-200 px-3 py-1.5 text-slate-950">
+          <span className="rounded-xl bg-amber-50/70 px-3 py-1.5 text-amber-950">
             مناسب للعربات والأطفال
           </span>
           {(place.has_parking || hasNearbyParking) && (
-            <span className="rounded-xl border-2 border-slate-900 bg-indigo-200 px-3 py-1.5 text-slate-950">
-              جراج قريب 🅿️
+            <span className="rounded-xl bg-indigo-50/70 px-3 py-1.5 text-indigo-950">
+              موقف قريب
             </span>
           )}
         </div>

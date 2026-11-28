@@ -1,8 +1,8 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
-import { Award, FileText, Heart, Save, Shield, UserCheck } from 'lucide-react';
+import { Award, FileText, Heart, Lock, Save, Shield, UserCheck } from 'lucide-react';
 import { FamilyQrLinker } from '@/components/profile/FamilyQrLinker';
 import { useAccessibility, type ThemeMode } from '@/context/AccessibilityContext';
 import {
@@ -60,6 +60,15 @@ export default function ProfilePage() {
   const [reports, setReports] = useState<AccessibilityReportRow[]>([]);
   const [badges, setBadges] = useState<KidsBadgeCode[]>([]);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
+  const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
+  const deleteDialogRef = useRef<HTMLDialogElement | null>(null);
+
+  useEffect(() => {
+    const dialog = deleteDialogRef.current;
+    if (!dialog) return;
+    if (isDeleteDialogOpen && !dialog.open) dialog.showModal();
+    else if (!isDeleteDialogOpen && dialog.open) dialog.close();
+  }, [isDeleteDialogOpen]);
 
   useEffect(() => {
     setBadges(loadGuestBadges());
@@ -101,6 +110,7 @@ export default function ProfilePage() {
         if (profile.age) setAge(String(profile.age));
         if (profile.gender) setGender(profile.gender);
         if (profile.city) setCity(profile.city);
+        if (profile.avatar_url) setAvatarUrl(profile.avatar_url);
         setPreferredMode(profile.preferred_mode);
         setReducedMotionPref(profile.reduced_motion_pref);
       }
@@ -309,7 +319,7 @@ export default function ProfilePage() {
               onChange={(e) => setReducedMotionPref(e.target.checked)}
               className="h-5 w-5"
             />
-            <span>تفعيل تقليل الحركة (Reduced Motion) دائماً</span>
+            <span>تفعيل تقليل الحركة دائماً</span>
           </label>
 
           {statusMessage && (
@@ -342,27 +352,57 @@ export default function ProfilePage() {
               </button>
               <button
                 type="button"
-                onClick={async () => {
-                  if (!window.confirm('هل أنت متأكد من حذف حسابك نهائياً؟')) return;
-                  const supabase = getSupabaseBrowserClient();
-                  const {
-                    data: { session },
-                  } = await supabase.auth.getSession();
-                  if (session?.access_token) {
-                    await fetch('/api/v1/profile', {
-                      method: 'DELETE',
-                      headers: {
-                        Authorization: `Bearer ${session.access_token}`,
-                      },
-                    });
-                  }
-                  await supabase.auth.signOut();
-                  window.location.href = '/';
-                }}
+                onClick={() => setIsDeleteDialogOpen(true)}
                 className="min-h-[48px] rounded-xl border-2 border-red-700 px-4 text-sm font-bold text-red-700 hover:bg-red-50"
               >
                 حذف الحساب
               </button>
+
+              <dialog
+                ref={deleteDialogRef}
+                role="alertdialog"
+                aria-labelledby="delete-account-title"
+                onClose={() => setIsDeleteDialogOpen(false)}
+                className="m-auto w-full max-w-md rounded-2xl border-2 border-red-700 bg-white p-6 text-slate-900 backdrop:bg-black/60"
+              >
+                <h3 id="delete-account-title" className="text-lg font-extrabold text-red-800">
+                  تأكيد حذف الحساب نهائياً
+                </h3>
+                <p className="mt-2 text-sm leading-relaxed">
+                  هل أنت متأكد من رغبتك في حذف حسابك وجميع بياناتك؟ لا يمكن التراجع عن هذا الإجراء.
+                </p>
+                <div className="mt-5 flex justify-end gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setIsDeleteDialogOpen(false)}
+                    className="min-h-[48px] rounded-xl border border-slate-300 px-4 text-sm font-bold"
+                  >
+                    إلغاء
+                  </button>
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      const supabase = getSupabaseBrowserClient();
+                      const {
+                        data: { session },
+                      } = await supabase.auth.getSession();
+                      if (session?.access_token) {
+                        await fetch('/api/v1/profile', {
+                          method: 'DELETE',
+                          headers: {
+                            Authorization: `Bearer ${session.access_token}`,
+                          },
+                        });
+                      }
+                      await supabase.auth.signOut();
+                      window.location.href = '/';
+                    }}
+                    className="min-h-[48px] rounded-xl bg-red-700 px-4 text-sm font-bold text-white hover:bg-red-800"
+                  >
+                    تأكيد الحذف
+                  </button>
+                </div>
+              </dialog>
             </div>
           )}
         </form>
@@ -497,8 +537,13 @@ export default function ProfilePage() {
                       unlocked ? 'border-emerald-800 bg-emerald-50' : 'opacity-60'
                     }`}
                   >
-                    <p className="text-lg font-bold">
-                      {unlocked ? b.emoji : '🔒'} {b.title_ar}
+                    <p className="flex items-center gap-2 text-lg font-bold">
+                      {unlocked ? (
+                        <Award className="h-5 w-5 shrink-0 text-emerald-800" aria-hidden="true" />
+                      ) : (
+                        <Lock className="h-5 w-5 shrink-0 text-slate-500" aria-hidden="true" />
+                      )}
+                      <span>{b.title_ar}</span>
                     </p>
                     <p className="mt-1 text-sm">{b.description_ar}</p>
                   </div>
@@ -509,7 +554,13 @@ export default function ProfilePage() {
 
           {activeTab === 'family' && (
             <div role="tabpanel">
-              <FamilyQrLinker currentUserName={fullName} />
+              <FamilyQrLinker
+                currentUserName={fullName}
+                isChildUser={
+                  themeMode === 'kids' ||
+                  (age !== '' && Number.parseInt(age, 10) < 13)
+                }
+              />
             </div>
           )}
         </section>

@@ -8,6 +8,7 @@
 - **UI Brand Name**: **طريق**
 - **Package / Slug Name**: `tareeq`
 - **RTL & Language**: Enforce `lang="ar"` and `dir="rtl"` across all layouts, pages, and components. All user-facing copy, labels, and `aria-label` attributes must be in Arabic.
+- **Zero Raw Unicode Emojis**: Never use raw Unicode emojis (`✨`, `🔒`, `🌟`, `♿`, `🅿️`, `🚀`, `✅`, `⚠️`, etc.) in any UI component; always use consistent `lucide-react` vector icons with `aria-hidden="true"`.
 
 ## 2. Accessibility (WCAG 2.2 AA/AAA)
 - **Touch Targets**: Minimum `48×48px` (`min-h-12 min-w-12`) for all interactive elements in Standard and High-Contrast modes; minimum `64×64px` (`min-h-16 min-w-16`) in Kids Mode (`وضع الأطفال`).

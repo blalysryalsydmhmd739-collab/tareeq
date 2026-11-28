@@ -2,7 +2,7 @@
 
 import React, { useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
-import { Award, ChevronDown, ChevronUp } from 'lucide-react';
+import { Award, ChevronDown, ChevronUp, Lock, Sparkles } from 'lucide-react';
 import { useAccessibility } from '@/context/AccessibilityContext';
 import {
   KIDS_BADGE_DEFINITIONS,
@@ -23,7 +23,7 @@ export function KidsBadgeDrawer({ unlockedBadges }: KidsBadgeDrawerProps) {
   return (
     <section
       aria-labelledby="kids-badges-heading"
-      className="rounded-3xl border-4 border-slate-900 bg-white p-4 text-slate-950"
+      className="rounded-2xl border border-slate-200/80 bg-white p-4 text-slate-900 shadow-sm"
     >
       <button
         type="button"
@@ -46,9 +46,9 @@ export function KidsBadgeDrawer({ unlockedBadges }: KidsBadgeDrawerProps) {
                 animate={{ scale: [1.3, 1], opacity: 1 }}
                 exit={{ opacity: 0 }}
                 transition={{ duration: 0.35 }}
-                className="text-xl"
+                className="inline-flex text-emerald-800"
               >
-                ✨
+                <Sparkles className="h-5 w-5" aria-hidden="true" />
               </motion.span>
             )}
           </AnimatePresence>
@@ -85,8 +85,12 @@ export function KidsBadgeDrawer({ unlockedBadges }: KidsBadgeDrawerProps) {
                       : 'border-slate-400 bg-slate-100 text-slate-800'
                   }`}
                 >
-                  <span className="text-2xl" aria-hidden="true">
-                    {unlocked ? badge.emoji : '🔒'}
+                  <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white shadow-xs" aria-hidden="true">
+                    {unlocked ? (
+                      <Award className="h-5 w-5 text-emerald-800" aria-hidden="true" />
+                    ) : (
+                      <Lock className="h-5 w-5 text-slate-500" aria-hidden="true" />
+                    )}
                   </span>
                   <div>
                     <p className="font-extrabold">{badge.title_ar}</p>

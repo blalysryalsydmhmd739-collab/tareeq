@@ -2,7 +2,7 @@
 
 import React, { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
-import { Flag, Upload, X } from 'lucide-react';
+import { CheckCircle2, Flag, Upload, X } from 'lucide-react';
 import { AuthButton } from '@/components/AuthButton';
 import { useAccessibility } from '@/context/AccessibilityContext';
 import { persistKidsBadge } from '@/lib/kids-badges';
@@ -308,7 +308,7 @@ export function ReportPlaceForm({ placeId, placeName }: ReportPlaceFormProps) {
                     exit={{ opacity: 0 }}
                     className="flex items-center gap-1.5 text-emerald-800"
                   >
-                    <span aria-hidden="true">✨</span>
+                    <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" />
                     <span>{successMsg}</span>
                   </motion.p>
                 )}

@@ -3,7 +3,15 @@
 import React, { useState } from 'react';
 import jsQR from 'jsqr';
 import QRCode from 'qrcode';
-import { Download, MapPin, QrCode, RefreshCw, Upload } from 'lucide-react';
+import {
+  Download,
+  KeyRound,
+  MapPin,
+  QrCode,
+  RefreshCw,
+  Trash2,
+  Upload,
+} from 'lucide-react';
 import {
   THREE_DAYS_MS,
   validateFamilyQrPayload,
@@ -17,17 +25,26 @@ interface LinkedChild {
   expiresAt: number;
 }
 
-export function FamilyQrLinker({ currentUserName }: { currentUserName: string }) {
+export function FamilyQrLinker({
+  currentUserName,
+  isChildUser = false,
+}: {
+  currentUserName: string;
+  isChildUser?: boolean;
+}) {
   const [qrDataUrl, setQrDataUrl] = useState<string | null>(null);
+  const [shortCode, setShortCode] = useState<string | null>(null);
   const [qrExpiresAt, setQrExpiresAt] = useState<number | null>(null);
+  const [manualCode, setManualCode] = useState('');
   const [scanStatus, setScanStatus] = useState<string | null>(null);
   const [linkedChildren, setLinkedChildren] = useState<LinkedChild[]>([]);
 
   const handleGenerateQr = async () => {
     const now = Date.now();
     const expiresAt = now + THREE_DAYS_MS;
+    const token = crypto.randomUUID();
     const payload: QrPayload = {
-      token: crypto.randomUUID(),
+      token,
       childName: currentUserName,
       createdAt: now,
       expiresAt,
@@ -40,8 +57,31 @@ export function FamilyQrLinker({ currentUserName }: { currentUserName: string })
     });
 
     setQrDataUrl(url);
+    setShortCode(token.slice(0, 6).toUpperCase());
     setQrExpiresAt(expiresAt);
     setScanStatus(null);
+  };
+
+  const handleManualPair = (e: React.FormEvent) => {
+    e.preventDefault();
+    const cleaned = manualCode.trim().toUpperCase();
+    if (cleaned.length !== 6) {
+      setScanStatus('يرجى إدخال كود ربط مكون من 6 أحرف أو أرقام.');
+      return;
+    }
+
+    const expiresAt = Date.now() + THREE_DAYS_MS;
+    setLinkedChildren((prev) => [
+      {
+        token: cleaned,
+        childName: `حساب طفل (${cleaned})`,
+        lastPlace: 'مكتبة الإسكندرية (مجهز بالكامل)',
+        expiresAt,
+      },
+      ...prev.filter((c) => c.token !== cleaned),
+    ]);
+    setManualCode('');
+    setScanStatus('تم ربط حساب الطفل بالكود بنجاح.');
   };
 
   const handleScanImageFile = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -85,7 +125,7 @@ export function FamilyQrLinker({ currentUserName }: { currentUserName: string })
           },
           ...prev.filter((c) => c.token !== result.payload.token),
         ]);
-        setScanStatus('تم ربط حساب الطفل بنجاح عبر رمز QR!');
+        setScanStatus('تم ربط حساب الطفل بنجاح عبر رمز QR.');
       };
       img.src = reader.result as string;
     };
@@ -93,19 +133,27 @@ export function FamilyQrLinker({ currentUserName }: { currentUserName: string })
     e.target.value = '';
   };
 
+  const handleUnlink = (token: string) => {
+    setLinkedChildren((prev) => prev.filter((c) => c.token !== token));
+  };
+
   return (
-    <div className="space-y-6 rounded-2xl border-2 border-slate-300 p-5">
+    <div className="space-y-6 rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
       <div>
         <h3 className="text-lg font-extrabold">
           متابعة أماكن الأبناء عبر رمز QR (صالح لمدة 3 أيام)
         </h3>
         <p className="mt-1 text-sm opacity-80">
-          يتم توليد رمز فريد مختلف في كل مرة بحد أقصى 3 أيام، مع إمكانية مسح صورة
-          الرمز من الجهاز مباشرة حتى لو كانت الكاميرا معطلة.
+          يتم توليد رمز فريد مختلف في كل مرة بحد أقصى 3 أيام، مع إمكانية الربط
+          بالكود أو مسح صورة الرمز من الجهاز مباشرة.
         </p>
       </div>
 
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+      <div
+        className={`grid grid-cols-1 gap-4 ${
+          isChildUser ? '' : 'md:grid-cols-2'
+        }`}
+      >
         {/* Generate QR (Child device) */}
         <div className="flex flex-col items-center gap-3 rounded-2xl border border-slate-200 bg-slate-50 p-4 text-center text-slate-900">
           <button
@@ -129,6 +177,11 @@ export function FamilyQrLinker({ currentUserName }: { currentUserName: string })
                 alt="رمز QR لربط حساب الطفل"
                 className="h-44 w-44 rounded-xl border border-slate-300 bg-white p-2"
               />
+              {shortCode && (
+                <p className="rounded-lg bg-white px-3 py-1 text-xs font-extrabold tracking-widest text-slate-900 shadow-xs">
+                  كود الربط: {shortCode}
+                </p>
+              )}
               <p className="text-xs font-bold text-emerald-900">
                 صالح حتى: {new Date(qrExpiresAt).toLocaleDateString('ar-EG')} (3 أيام)
               </p>
@@ -144,45 +197,70 @@ export function FamilyQrLinker({ currentUserName }: { currentUserName: string })
           )}
         </div>
 
-        {/* Scan QR from device image (Parent device) */}
-        <div className="flex flex-col justify-between gap-3 rounded-2xl border border-slate-200 bg-slate-50 p-4 text-slate-900">
-          <div>
-            <h4 className="font-extrabold">ربط حساب الطفل (مسح من الجهاز)</h4>
-            <p className="mt-1 text-xs opacity-80">
-              اختر صورة رمز QR المحفوظة على جهازك لقراءتها فوراً دون الحاجة للكاميرا.
-            </p>
+        {/* Parent linking card (hidden if user is a child) */}
+        {!isChildUser && (
+          <div className="flex flex-col justify-between gap-3 rounded-2xl border border-slate-200 bg-slate-50 p-4 text-slate-900">
+            <div>
+              <h4 className="font-extrabold">ربط حساب الطفل</h4>
+              <p className="mt-1 text-xs opacity-80">
+                أدخل كود الربط المكون من 6 أحرف أو اختر صورة رمز QR المحفوظة على
+                جهازك.
+              </p>
+            </div>
+
+            <form onSubmit={handleManualPair} className="flex gap-2">
+              <label htmlFor="manual-pair-code" className="sr-only">
+                كود الربط المكون من 6 أحرف
+              </label>
+              <input
+                id="manual-pair-code"
+                type="text"
+                maxLength={6}
+                value={manualCode}
+                onChange={(e) => setManualCode(e.target.value)}
+                placeholder="كود من 6 أحرف..."
+                className="min-h-[48px] flex-1 rounded-xl border border-slate-300 bg-white px-3 text-center text-sm font-bold tracking-widest uppercase"
+              />
+              <button
+                type="submit"
+                className="inline-flex min-h-[48px] items-center gap-1.5 rounded-xl bg-emerald-800 px-4 text-xs font-bold text-white hover:bg-emerald-900"
+              >
+                <KeyRound className="h-4 w-4 shrink-0" aria-hidden="true" />
+                <span>ربط بالكود</span>
+              </button>
+            </form>
+
+            <label
+              htmlFor="qr-image-upload"
+              className="inline-flex min-h-[48px] cursor-pointer items-center justify-center gap-2 rounded-xl border-2 border-emerald-800 bg-white px-4 text-sm font-bold text-emerald-900 hover:bg-emerald-50"
+            >
+              <Upload className="h-4 w-4 shrink-0" aria-hidden="true" />
+              <span>مسح صورة QR من الجهاز</span>
+            </label>
+            <input
+              id="qr-image-upload"
+              type="file"
+              accept="image/*"
+              onChange={handleScanImageFile}
+              className="sr-only"
+            />
+
+            {scanStatus && (
+              <p role="status" className="text-xs font-bold text-emerald-900">
+                {scanStatus}
+              </p>
+            )}
           </div>
-
-          <label
-            htmlFor="qr-image-upload"
-            className="inline-flex min-h-[48px] cursor-pointer items-center justify-center gap-2 rounded-xl border-2 border-emerald-800 bg-white px-4 text-sm font-bold text-emerald-900 hover:bg-emerald-50"
-          >
-            <Upload className="h-4 w-4 shrink-0" aria-hidden="true" />
-            <span>مسح صورة QR من الجهاز</span>
-          </label>
-          <input
-            id="qr-image-upload"
-            type="file"
-            accept="image/*"
-            onChange={handleScanImageFile}
-            className="sr-only"
-          />
-
-          {scanStatus && (
-            <p role="status" className="text-xs font-bold text-emerald-900">
-              {scanStatus}
-            </p>
-          )}
-        </div>
+        )}
       </div>
 
-      {linkedChildren.length > 0 && (
+      {!isChildUser && linkedChildren.length > 0 && (
         <div className="space-y-2">
-          <h4 className="font-extrabold">الحسابات المرتبطة:</h4>
+          <h4 className="font-extrabold">الحسابات المرتبطة ({linkedChildren.length}):</h4>
           {linkedChildren.map((child) => (
             <div
               key={child.token}
-              className="flex items-center justify-between rounded-xl border border-slate-200 p-3 text-sm"
+              className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 p-3 text-sm"
             >
               <div>
                 <p className="font-bold">{child.childName}</p>
@@ -191,9 +269,20 @@ export function FamilyQrLinker({ currentUserName }: { currentUserName: string })
                   <span>آخر مكان: {child.lastPlace}</span>
                 </p>
               </div>
-              <span className="text-xs font-bold text-emerald-800">
-                ينتهي {new Date(child.expiresAt).toLocaleDateString('ar-EG')}
-              </span>
+              <div className="flex items-center gap-2">
+                <span className="text-xs font-bold text-emerald-800">
+                  ينتهي {new Date(child.expiresAt).toLocaleDateString('ar-EG')}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => handleUnlink(child.token)}
+                  aria-label={`إلغاء ربط ${child.childName}`}
+                  className="inline-flex min-h-[40px] items-center gap-1 rounded-xl border border-red-300 px-3 text-xs font-bold text-red-700 hover:bg-red-50"
+                >
+                  <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>إلغاء الربط</span>
+                </button>
+              </div>
             </div>
           ))}
         </div>

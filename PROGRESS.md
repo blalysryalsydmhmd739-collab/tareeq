@@ -2,6 +2,11 @@
 
 > **Mandatory:** read this file first at the start of every session, and update it before finishing.
 
+### UI Craftsmanship, Zero-Emoji Audit & Profile Polish
+- [x] Added permanent **Zero Raw Unicode Emojis** rule to `.antigravity/rules.md` and replaced all Unicode emojis across `src/` with `lucide-react` vector icons (`ZERO_EMOJIS_FOUND`).
+- [x] Rewrote Arabic copy in `KidsExplorer`, `TareeqMascot` (now using brand `<TareeqLogo />`), `KidsBadgeDrawer`, `PlaceDetailDrawer`, and `ReportPlaceForm` to natural, human Arabic.
+- [x] Polished `src/app/profile/page.tsx` & `src/components/profile/FamilyQrLinker.tsx`: hid parent-linking card when user is a child, added 6-char manual pairing code + unlink button, added accessible `role="alertdialog"` for account deletion, rendered `avatar_url`, and simplified reduced-motion label.
+
 ### Brand Identity, Custom SVG Logo & Playful Framer Motion Animations
 - [x] Added theme CSS variables (`standard` `#0B4F4A` / `#1E3A8A`, `kids` Sky/Mint/Amber, `high_contrast` `#000000` / `#FFFFFF` / `#FACC15`) in `src/app/globals.css`.
 - [x] Created custom inline SVG logo `src/components/ui/TareeqLogo.tsx` (with optional `pathLength` animation) + `src/app/icon.svg` favicon, wired into `src/components/Navbar.tsx`.

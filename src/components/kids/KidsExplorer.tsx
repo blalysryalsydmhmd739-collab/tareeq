@@ -59,13 +59,15 @@ export function KidsExplorer({ places, isLoading = false }: KidsExplorerProps) {
     setSelectedPlaceId(place.id);
 
     const reasons: string[] = [];
-    if (place.has_ramp) reasons.push('يوجد منحدر سهل');
+    if (place.has_ramp) reasons.push('يتوفر فيه منحدر سهل');
     if (place.has_restroom) reasons.push('وحمام مريح');
 
     setMascotMessage(
-      `اختيار رائع! ${place.name_ar} مكان ممتع وسهل لأن ${
-        reasons.length > 0 ? reasons.join(' ') : 'المدخل مهيأ لاستقبالك'
-      }.`
+      `${place.name_ar}: ${
+        reasons.length > 0
+          ? `${reasons.join(' ')} ومساحة مناسبة للحركة.`
+          : 'مكان مهيأ بمدخل مناسب لتسهيل دخولك واستقلالك.'
+      }`
     );
 
     unlockForEvent({

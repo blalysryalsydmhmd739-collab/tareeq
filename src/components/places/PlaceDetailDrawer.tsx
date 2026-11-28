@@ -145,14 +145,25 @@ export function PlaceDetailDrawer({
           </div>
 
           <div className="mt-3 flex flex-wrap gap-2 text-xs font-bold">
-            <span className="rounded-lg bg-white px-2.5 py-1 shadow-xs">
-              {place.has_ramp ? '✓ منحدر متاح' : '✗ لا يوجد منحدر مؤكد'}
+            <span className="inline-flex items-center gap-1 rounded-lg bg-white px-2.5 py-1 shadow-xs">
+              {place.has_ramp ? (
+                <CheckCircle2 className="h-3.5 w-3.5 text-emerald-700" aria-hidden="true" />
+              ) : (
+                <AlertTriangle className="h-3.5 w-3.5 text-amber-600" aria-hidden="true" />
+              )}
+              <span>{place.has_ramp ? 'منحدر متاح' : 'لا يوجد منحدر مؤكد'}</span>
             </span>
-            <span className="rounded-lg bg-white px-2.5 py-1 shadow-xs">
-              {place.has_restroom ? '✓ حمام مجهز' : '• حمام غير مؤكد'}
+            <span className="inline-flex items-center gap-1 rounded-lg bg-white px-2.5 py-1 shadow-xs">
+              {place.has_restroom && (
+                <CheckCircle2 className="h-3.5 w-3.5 text-emerald-700" aria-hidden="true" />
+              )}
+              <span>{place.has_restroom ? 'حمام مجهز' : 'حمام غير مؤكد'}</span>
             </span>
-            <span className="rounded-lg bg-white px-2.5 py-1 shadow-xs">
-              {place.has_parking ? '✓ موقف مخصص' : '• موقف غير مؤكد'}
+            <span className="inline-flex items-center gap-1 rounded-lg bg-white px-2.5 py-1 shadow-xs">
+              {place.has_parking && (
+                <CheckCircle2 className="h-3.5 w-3.5 text-emerald-700" aria-hidden="true" />
+              )}
+              <span>{place.has_parking ? 'موقف مخصص' : 'موقف غير مؤكد'}</span>
             </span>
           </div>
         </div>
