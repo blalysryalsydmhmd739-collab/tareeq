@@ -192,17 +192,17 @@ export function Navbar() {
 
         <nav
           aria-label="التنقل الرئيسي"
-          className="hidden items-center gap-1 md:flex"
+          className="flex items-center gap-1"
         >
           <Link
             href="/"
-            className="inline-flex min-h-[44px] items-center rounded-lg px-3 text-sm font-bold hover:underline"
+            className="inline-flex min-h-[44px] items-center rounded-lg px-2.5 text-xs font-bold hover:underline sm:px-3 sm:text-sm"
           >
             الخريطة
           </Link>
           <Link
             href="/profile"
-            className="inline-flex min-h-[44px] items-center rounded-lg px-3 text-sm font-bold hover:underline"
+            className="inline-flex min-h-[44px] items-center rounded-lg px-2.5 text-xs font-bold hover:underline sm:px-3 sm:text-sm"
           >
             ملفي
           </Link>

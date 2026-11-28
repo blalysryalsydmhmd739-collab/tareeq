@@ -7,6 +7,7 @@ import {
   Accessibility,
   AlertTriangle,
   CheckCircle2,
+  ExternalLink,
   List,
   Map as MapIcon,
   MapPin,
@@ -594,7 +595,17 @@ export function MapExplorer() {
                 </div>
               </div>
 
-              <div className="mt-6">
+              <div className="mt-6 flex flex-col gap-3">
+                <a
+                  href={`https://www.google.com/maps/search/?api=1&query=${drawerPlace.lat},${drawerPlace.lng}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label={`فتح ${drawerPlace.name_ar} في خرائط Google`}
+                  className="inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl border-2 border-emerald-800 bg-emerald-800 px-4 text-sm font-bold text-white hover:bg-emerald-900"
+                >
+                  <ExternalLink className="h-4 w-4 shrink-0" aria-hidden="true" />
+                  <span>فتح في خرائط Google</span>
+                </a>
                 <ReportPlaceForm
                   placeId={drawerPlace.id}
                   placeName={drawerPlace.name_ar}

@@ -172,7 +172,7 @@ export function SearchFilterBar({
         <div
           role="group"
           aria-label="تصنيف النتائج"
-          className="flex items-center gap-1.5 overflow-x-auto"
+          className="flex max-w-full items-center gap-1.5 overflow-x-auto"
         >
           {FILTER_CHIPS.map((chip) => {
             const isActive = activeFilter === chip.id;
