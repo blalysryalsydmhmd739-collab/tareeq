@@ -3,7 +3,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import dynamic from 'next/dynamic';
 import { APIProvider, Map as GoogleMap, Marker } from '@vis.gl/react-google-maps';
-import { AnimatePresence } from 'framer-motion';
 import {
   Accessibility,
   AlertTriangle,
@@ -411,7 +410,7 @@ export function MapExplorer() {
       />
 
       {/* Full-Height Split-Screen Explorer */}
-      <div className="relative flex-1 lg:grid lg:h-[calc(100dvh-128px)] lg:grid-cols-[400px_1fr] lg:overflow-hidden">
+      <div className="relative flex-1 lg:grid lg:h-[calc(100dvh-128px)] lg:max-h-[calc(100dvh-128px)] lg:grid-cols-[400px_1fr] lg:grid-rows-[1fr] lg:overflow-hidden">
         {/* Right Panel (RTL Start): Semantic List */}
         <div
           id="places-list-panel"
@@ -419,8 +418,12 @@ export function MapExplorer() {
           tabIndex={-1}
           aria-label="قائمة الأماكن والجراجات"
           className={`${
-            mobileView === 'list' ? 'block' : 'hidden'
-          } lg:block overflow-y-auto border-l p-4 pb-24 space-y-3 focus:outline-none lg:pb-4 ${
+            drawerPlace
+              ? 'hidden lg:block'
+              : mobileView === 'list'
+                ? 'block'
+                : 'hidden'
+          } lg:block lg:w-[400px] lg:h-full lg:max-h-full lg:shrink-0 min-h-0 overflow-y-auto border-l p-4 pb-24 space-y-3 focus:outline-none lg:pb-4 ${
             isHighContrast
               ? 'border-yellow-300 bg-black text-white'
               : 'border-slate-200 bg-white text-slate-900'
@@ -563,128 +566,137 @@ export function MapExplorer() {
             )}
         </div>
 
-        {/* Left Panel (RTL End): Full-Height Map */}
-        <div
-          role="region"
-          aria-label="خريطة الأماكن والمواقف"
-          className={`${
-            mobileView === 'map'
-              ? 'block h-[calc(100dvh-230px)] min-h-[420px]'
-              : 'hidden'
-          } relative isolate z-0 w-full lg:block lg:h-full lg:min-h-0`}
-        >
-          {mapsApiKey && !mapAuthFailed ? (
-            <APIProvider apiKey={mapsApiKey} language="ar" region="EG">
-              <GoogleMap
-                center={center}
-                defaultZoom={13}
-                gestureHandling="cooperative"
-                disableDefaultUI={false}
-                className="h-full w-full"
-                style={{ width: '100%', height: '100%' }}
-              >
-                {filteredPlaces.map((place) => (
-                  <Marker
-                    key={place.id}
-                    position={{ lat: place.lat, lng: place.lng }}
-                    title={`${place.name_ar} — ${place.tier_label_ar}`}
-                    icon={getCustomSvgPinUrl(
-                      place.accessibility_tier === 'accessible'
-                        ? 'accessible'
-                        : 'partial'
-                    )}
-                    onClick={() => handleSelectPlace(place)}
-                  />
-                ))}
-                {filteredParking.map((lot) => (
-                  <Marker
-                    key={lot.id}
-                    position={{ lat: lot.lat, lng: lot.lng }}
-                    title={`${lot.name_ar} — جراج متاح`}
-                    icon={getCustomSvgPinUrl('parking')}
-                    onClick={() => {
-                      setSelectedId(lot.id);
-                      setCenter({ lat: lot.lat, lng: lot.lng });
-                    }}
-                  />
-                ))}
-              </GoogleMap>
-            </APIProvider>
-          ) : (
-            <LeafletFallbackMap
-              center={center}
-              places={filteredPlaces}
-              parkingLots={filteredParking}
-              onSelectPlace={handleSelectPlace}
-              onSelectParking={(lot) => {
-                setSelectedId(lot.id);
-                setCenter({ lat: lot.lat, lng: lot.lng });
-              }}
-            />
-          )}
-
-          {/* Floating Map Legend Pill */}
+        {/* Left Panel (RTL End): Map OR Place Detail Card */}
+        {drawerPlace ? (
           <div
-            data-testid="map-legend"
-            className="pointer-events-none absolute bottom-20 right-3 z-10 flex items-center gap-3 rounded-full bg-white/95 px-3 py-1.5 text-xs font-bold text-slate-900 shadow-md lg:bottom-4 lg:right-4"
+            role="region"
+            aria-label={`تفاصيل مكان ${drawerPlace.name_ar}`}
+            className="flex-1 w-full h-[calc(100dvh-260px)] max-h-[calc(100dvh-260px)] lg:h-full lg:max-h-full min-h-0 bg-white overflow-hidden"
           >
-            <span className="flex items-center gap-1">
-              <span className="h-2.5 w-2.5 rounded-full bg-emerald-600" />
-              مجهز
-            </span>
-            <span className="flex items-center gap-1">
-              <span className="h-2.5 w-2.5 rounded-full bg-amber-600" />
-              شبه مجهز
-            </span>
-            <span className="flex items-center gap-1">
-              <span className="h-2.5 w-2.5 rounded-full bg-blue-600" />
-              جراج
-            </span>
-          </div>
-        </div>
-
-        {/* Slide-Over Place Detail & Report Drawer */}
-        <AnimatePresence>
-          {drawerPlace && (
             <PlaceDetailDrawer
               place={drawerPlace}
               userCenter={center}
               onClose={() => setDrawerPlace(null)}
+              onBackToMap={() => {
+                setDrawerPlace(null);
+                setMobileView('map');
+              }}
               onExpandMap={(p) => {
                 setCenter({ lat: p.lat, lng: p.lng });
                 setMobileView('map');
                 setDrawerPlace(null);
               }}
             />
-          )}
-        </AnimatePresence>
+          </div>
+        ) : (
+          <div
+            role="region"
+            aria-label="خريطة الأماكن والمواقف"
+            className={`${
+              mobileView === 'map'
+                ? 'block h-[calc(100dvh-230px)] min-h-[420px]'
+                : 'hidden'
+            } relative isolate z-0 w-full lg:block lg:h-full lg:min-h-0`}
+          >
+            {mapsApiKey && !mapAuthFailed ? (
+              <APIProvider apiKey={mapsApiKey} language="ar" region="EG">
+                <GoogleMap
+                  center={center}
+                  defaultZoom={13}
+                  gestureHandling="cooperative"
+                  disableDefaultUI={false}
+                  className="h-full w-full"
+                  style={{ width: '100%', height: '100%' }}
+                >
+                  {filteredPlaces.map((place) => (
+                    <Marker
+                      key={place.id}
+                      position={{ lat: place.lat, lng: place.lng }}
+                      title={`${place.name_ar} — ${place.tier_label_ar}`}
+                      icon={getCustomSvgPinUrl(
+                        place.accessibility_tier === 'accessible'
+                          ? 'accessible'
+                          : 'partial'
+                      )}
+                      onClick={() => handleSelectPlace(place)}
+                    />
+                  ))}
+                  {filteredParking.map((lot) => (
+                    <Marker
+                      key={lot.id}
+                      position={{ lat: lot.lat, lng: lot.lng }}
+                      title={`${lot.name_ar} — جراج متاح`}
+                      icon={getCustomSvgPinUrl('parking')}
+                      onClick={() => {
+                        setSelectedId(lot.id);
+                        setCenter({ lat: lot.lat, lng: lot.lng });
+                      }}
+                    />
+                  ))}
+                </GoogleMap>
+              </APIProvider>
+            ) : (
+              <LeafletFallbackMap
+                center={center}
+                places={filteredPlaces}
+                parkingLots={filteredParking}
+                onSelectPlace={handleSelectPlace}
+                onSelectParking={(lot) => {
+                  setSelectedId(lot.id);
+                  setCenter({ lat: lot.lat, lng: lot.lng });
+                }}
+              />
+            )}
+
+            {/* Floating Map Legend Pill */}
+            <div
+              data-testid="map-legend"
+              className="pointer-events-none absolute bottom-20 right-3 z-10 flex items-center gap-3 rounded-full bg-white/95 px-3 py-1.5 text-xs font-bold text-slate-900 shadow-md lg:bottom-4 lg:right-4"
+            >
+              <span className="flex items-center gap-1">
+                <span className="h-2.5 w-2.5 rounded-full bg-emerald-600" />
+                مجهز
+              </span>
+              <span className="flex items-center gap-1">
+                <span className="h-2.5 w-2.5 rounded-full bg-amber-600" />
+                شبه مجهز
+              </span>
+              <span className="flex items-center gap-1">
+                <span className="h-2.5 w-2.5 rounded-full bg-blue-600" />
+                جراج
+              </span>
+            </div>
+          </div>
+        )}
       </div>
 
-      {/* Mobile Floating Toggle Button */}
-      <div className="fixed bottom-4 left-1/2 z-30 -translate-x-1/2 lg:hidden">
-        <button
-          type="button"
-          onClick={() =>
-            setMobileView((prev) => (prev === 'list' ? 'map' : 'list'))
-          }
-          aria-label={
-            mobileView === 'list' ? 'عرض الخريطة' : 'عرض القائمة'
-          }
-          className="inline-flex min-h-[48px] items-center gap-2 rounded-full bg-emerald-800 px-5 py-2.5 text-sm font-bold text-white shadow-lg"
-        >
-          {mobileView === 'list' ? (
-            <>
-              <MapIcon className="h-4 w-4" aria-hidden="true" />
-              <span>عرض الخريطة</span>
-            </>
-          ) : (
-            <>
-              <List className="h-4 w-4" aria-hidden="true" />
-              <span>عرض القائمة</span>
-            </>
-          )}
-        </button>
-      </div>
+      {/* Mobile Floating Toggle Button - hidden when place is selected */}
+      {!drawerPlace && (
+        <div className="fixed bottom-4 left-1/2 z-30 -translate-x-1/2 lg:hidden">
+          <button
+            type="button"
+            onClick={() =>
+              setMobileView((prev) => (prev === 'list' ? 'map' : 'list'))
+            }
+            aria-label={
+              mobileView === 'list' ? 'عرض الخريطة' : 'عرض القائمة'
+            }
+            className="inline-flex min-h-[48px] items-center gap-2 rounded-full bg-emerald-800 px-5 py-2.5 text-sm font-bold text-white shadow-lg"
+          >
+            {mobileView === 'list' ? (
+              <>
+                <MapIcon className="h-4 w-4" aria-hidden="true" />
+                <span>عرض الخريطة</span>
+              </>
+            ) : (
+              <>
+                <List className="h-4 w-4" aria-hidden="true" />
+                <span>عرض القائمة</span>
+              </>
+            )}
+          </button>
+        </div>
+      )}
     </div>
   );
 }

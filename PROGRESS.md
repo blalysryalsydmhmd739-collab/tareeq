@@ -195,3 +195,15 @@
   - Vitest: 16 test files / 58 tests passed (`tests/unit/transit-route.test.ts` with 10 transit unit tests).
   - Production build: `npm run build` passed (18 routes, 0 errors).
   - Playwright: `tests/transit-drawer.spec.ts` (3/3 passed across `wheelchair`, `hearing`, `visual` with zero axe violations) and `tests/map-zindex.spec.ts` (2/2 passed).
+
+### 27. Clean In-Flow Map Replacement UX on Place Selection
+- **UX Redesign (`src/components/MapExplorer.tsx` & `src/components/places/PlaceDetailDrawer.tsx`)**:
+  - Replaced floating overlay drawer model with clean in-flow replacement of the Leaflet map panel on place selection (`drawerPlace !== null`).
+  - **On Mobile (`< lg`)**: When a place is selected, the Leaflet map container and bottom floating view toggle button are completely unmounted/hidden. The mobile list is also hidden, presenting `PlaceDetailDrawer` as a clean, full-width, scrollable in-flow card (`w-full h-[calc(100dvh-260px)] max-h-[calc(100dvh-260px)] min-h-0 bg-white overflow-hidden pb-10`).
+  - **On Desktop (`lg:`)**: `PlaceDetailDrawer` occupies the primary left panel in the CSS grid (`lg:grid-cols-[400px_1fr] lg:grid-rows-[1fr] lg:h-[calc(100dvh-128px)] min-h-0`) alongside the semantic places list, bounded strictly to the viewport height with `min-h-0` on both columns preventing grid blowout.
+  - **Navigation Top Bar**: Added sticky top bar inside `PlaceDetailDrawer` with prominent **"العودة للخريطة"** button (`data-testid="back-to-map-btn"`, `min-h-[48px]`), `✕` close button (`aria-label="إغلاق لوحة التفاصيل"`), and `Escape` keyboard shortcut restoring the map seamlessly.
+- **Verification**:
+  - Created `tests/map-place-replacement.spec.ts` testing opening places from both semantic list and Leaflet map marker, asserting map unmounting/hiding, verifying all 5 primary action buttons (Walking, Driving, Public Transit, Show-to-Driver full-screen modal, Field Report dialog) are fully visible and clickable without obstruction, and verifying clean restoration of the map via **"العودة للخريطة"** and `Escape`.
+  - Updated `tests/map-zindex.spec.ts` asserting `elementFromPoint` remains strictly on the drawer on both mobile (`375×812`) and desktop (`1280×800`).
+  - All test suites passed: Playwright (`tests/map-place-replacement.spec.ts` 3/3, `tests/map-zindex.spec.ts` 2/2, `tests/transit-drawer.spec.ts` 3/3, `tests/responsive-click-audit.spec.ts` 3/3) and Vitest (16 files, 58 tests).
+  - Production build: `npm run build` passed (18/18 routes, 0 errors).

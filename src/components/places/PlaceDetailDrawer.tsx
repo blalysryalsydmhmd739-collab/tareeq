@@ -4,6 +4,7 @@ import React, { useEffect, useState } from 'react';
 import { motion, useReducedMotion } from 'framer-motion';
 import {
   AlertTriangle,
+  ArrowRight,
   Bus,
   CheckCircle2,
   ChevronDown,
@@ -13,6 +14,7 @@ import {
   Eye,
   Footprints,
   Heart,
+  Map as MapIcon,
   Maximize2,
   MessageSquare,
   Navigation,
@@ -36,6 +38,7 @@ interface PlaceDetailDrawerProps {
   place: ExplorerPlace;
   userCenter: { lat: number; lng: number };
   onClose: () => void;
+  onBackToMap?: () => void;
   onExpandMap: (place: ExplorerPlace) => void;
 }
 
@@ -51,6 +54,7 @@ export function PlaceDetailDrawer({
   place,
   userCenter,
   onClose,
+  onBackToMap,
   onExpandMap,
 }: PlaceDetailDrawerProps) {
   const {
@@ -142,15 +146,21 @@ export function PlaceDetailDrawer({
 
   useEffect(() => {
     const handleKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && showDriverCard) {
-        setShowDriverCard(false);
+      if (e.key === 'Escape') {
+        if (showDriverCard) {
+          setShowDriverCard(false);
+        } else if (onBackToMap) {
+          onBackToMap();
+        } else {
+          onClose();
+        }
       }
     };
     window.addEventListener('keydown', handleKey);
     return () => {
       window.removeEventListener('keydown', handleKey);
     };
-  }, [showDriverCard]);
+  }, [showDriverCard, onBackToMap, onClose]);
 
   const currentRoute =
     transitData?.routes?.find((r) => r.id === selectedRouteId) ?? transitData;
@@ -272,58 +282,63 @@ export function PlaceDetailDrawer({
 
   return (
     <>
-      {/* Backdrop — sits just below the drawer, above the map (z-[1990]) */}
-      <motion.div
-        key={`backdrop-${place.id}`}
-        data-testid="place-detail-backdrop"
-        initial={{ opacity: 0 }}
-        animate={{ opacity: 1 }}
-        exit={{ opacity: 0 }}
-        transition={{ duration: shouldReduce ? 0.08 : 0.2 }}
-        onClick={onClose}
-        className="fixed inset-0 z-[1990] bg-black/30 lg:hidden"
-        aria-hidden="true"
-      />
-
-      {/* Drawer panel — z-[2000] always wins over Leaflet (z-0 isolated) & navbar (z-50) */}
+      {/* Drawer panel as clean in-flow card */}
       <motion.aside
         key={place.id}
         data-testid="place-detail-drawer"
-        initial={shouldReduce ? { opacity: 0 } : { opacity: 0, x: 40 }}
-        animate={shouldReduce ? { opacity: 1 } : { opacity: 1, x: 0 }}
-        exit={shouldReduce ? { opacity: 0 } : { opacity: 0, x: 40 }}
+        initial={shouldReduce ? { opacity: 0 } : { opacity: 0, y: 15 }}
+        animate={shouldReduce ? { opacity: 1 } : { opacity: 1, y: 0 }}
+        exit={shouldReduce ? { opacity: 0 } : { opacity: 0, y: 15 }}
         transition={
           shouldReduce
             ? { duration: 0.08 }
-            : { type: 'spring', stiffness: 260, damping: 26 }
+            : { duration: 0.2 }
         }
         aria-label={`تفاصيل ${place.name_ar}`}
-        className={`fixed inset-0 sm:inset-auto sm:inset-y-16 sm:right-0 sm:w-full sm:max-w-md h-full z-[2000] flex flex-col overflow-y-auto sm:border-l sm:shadow-2xl ${
+        className={`w-full h-full max-h-full min-h-0 flex flex-col overflow-y-auto pb-10 ${
           isHighContrast
             ? 'border-yellow-300 bg-black text-white'
             : 'border-slate-200 bg-white text-slate-900'
         }`}
       >
-      {/* Header */}
-      <div className="sticky top-0 z-10 flex items-start justify-between gap-3 border-b border-slate-200 bg-inherit p-5">
-        <div>
-          <h2 className="text-xl font-extrabold leading-snug">{place.name_ar}</h2>
+        {/* Navigation Top Bar: Prominent "العودة للخريطة" and Close Button */}
+        <div className="sticky top-0 z-20 flex items-center justify-between gap-3 border-b border-slate-200 bg-inherit p-4 shadow-xs">
+          <button
+            type="button"
+            onClick={onBackToMap ?? onClose}
+            aria-label="العودة للخريطة"
+            data-testid="back-to-map-btn"
+            className={`inline-flex min-h-[48px] items-center gap-2 rounded-xl px-4 text-sm font-extrabold shadow-xs transition-colors ${
+              isHighContrast
+                ? 'border-2 border-yellow-300 bg-black text-yellow-300 hover:bg-yellow-950'
+                : 'border border-slate-300 bg-slate-100 text-slate-900 hover:bg-slate-200'
+            }`}
+          >
+            <ArrowRight className="h-4 w-4 shrink-0 rtl:rotate-0 rotate-180" aria-hidden="true" />
+            <MapIcon className="h-4 w-4 shrink-0 text-emerald-800" aria-hidden="true" />
+            <span>العودة للخريطة</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="إغلاق لوحة التفاصيل"
+            className="inline-flex min-h-[48px] min-w-[48px] shrink-0 items-center justify-center rounded-xl border border-slate-300 hover:bg-slate-100 text-slate-700 font-bold"
+          >
+            <X className="h-5 w-5" aria-hidden="true" />
+          </button>
+        </div>
+
+        {/* Place Title Header */}
+        <div className="border-b border-slate-200 bg-inherit px-5 py-4">
+          <h2 className="text-xl sm:text-2xl font-extrabold leading-snug">{place.name_ar}</h2>
           <p className="mt-1 text-xs opacity-75">
             {place.formatted_address ?? 'الإسكندرية، مصر'} • على بُعد{' '}
             {place.distance_m} متر
           </p>
         </div>
-        <button
-          type="button"
-          onClick={onClose}
-          aria-label="إغلاق لوحة التفاصيل"
-          className="inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-full border border-slate-300 hover:bg-slate-100"
-        >
-          <X className="h-5 w-5" aria-hidden="true" />
-        </button>
-      </div>
 
-      <div className="flex flex-1 flex-col gap-5 p-5">
+        <div className="flex flex-1 flex-col gap-5 p-5">
         {/* Adaptive Visual Mode: Prominent Audio Narration Button */}
         {accessibilityNeed === 'visual' && (
           <button
