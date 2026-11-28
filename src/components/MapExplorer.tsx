@@ -56,48 +56,6 @@ const CITIES = {
   cairo: { label: 'القاهرة', lat: 30.0444, lng: 31.2357 },
 } as const;
 
-const DEMO_PLACES_FALLBACK: ExplorerPlace[] = [
-  {
-    id: 'demo-place-1',
-    name_ar: 'مكتبة الإسكندرية',
-    lat: 31.2089,
-    lng: 29.9092,
-    distance_m: 120,
-    accessibility_tier: 'accessible',
-    tier_label_ar: 'مجهز بالكامل',
-    has_ramp: true,
-    has_restroom: true,
-    has_parking: true,
-    formatted_address: 'الشاطبي، الإسكندرية',
-  },
-  {
-    id: 'demo-place-2',
-    name_ar: 'حدائق أنطونيادس',
-    lat: 31.2036,
-    lng: 29.9462,
-    distance_m: 850,
-    accessibility_tier: 'partial',
-    tier_label_ar: 'شبه مجهز',
-    has_ramp: true,
-    has_restroom: false,
-    has_parking: false,
-    formatted_address: 'سموحة، الإسكندرية',
-  },
-  {
-    id: 'demo-place-3',
-    name_ar: 'سيتي سنتر الإسكندرية',
-    lat: 31.1687,
-    lng: 29.9397,
-    distance_m: 1400,
-    accessibility_tier: 'accessible',
-    tier_label_ar: 'مجهز بالكامل',
-    has_ramp: true,
-    has_restroom: true,
-    has_parking: true,
-    formatted_address: 'الطريق الصحراوي، الإسكندرية',
-  },
-];
-
 const DEMO_PARKING_FALLBACK: ExplorerParking[] = [
   {
     id: 'demo-parking-1',
@@ -210,7 +168,7 @@ export function MapExplorer() {
       const fetchedPlaces = placesJson.places ?? [];
       const fetchedParking = parkingJson.parking_lots ?? [];
 
-      setPlaces(fetchedPlaces.length > 0 ? fetchedPlaces : DEMO_PLACES_FALLBACK);
+      setPlaces(fetchedPlaces);
       setParkingLots(
         fetchedParking.length > 0
           ? fetchedParking
@@ -221,7 +179,7 @@ export function MapExplorer() {
             )
       );
     } catch {
-      setPlaces(DEMO_PLACES_FALLBACK);
+      setPlaces([]);
       setParkingLots(DEMO_PARKING_FALLBACK);
     } finally {
       setIsLoading(false);
