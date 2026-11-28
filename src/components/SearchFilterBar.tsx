@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { ChevronDown, LocateFixed, Mic, Search, SlidersHorizontal } from 'lucide-react';
 import { SuggestPlaceModal } from '@/components/places/SuggestPlaceModal';
 import { useAccessibility } from '@/context/AccessibilityContext';
@@ -64,9 +64,10 @@ interface BrowserSpeechRecognition {
   interimResults: boolean;
   maxAlternatives: number;
   onresult: ((event: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void) | null;
-  onerror: (() => void) | null;
+  onerror: ((event: { error?: string }) => void) | null;
   onend: (() => void) | null;
   start: () => void;
+  stop?: () => void;
 }
 
 export function SearchFilterBar({
@@ -101,6 +102,7 @@ export function SearchFilterBar({
   const [isListening, setIsListening] = useState(false);
   const [voiceMessage, setVoiceMessage] = useState<string | null>(null);
   const [isFiltersOpen, setIsFiltersOpen] = useState(false);
+  const recognitionRef = useRef<BrowserSpeechRecognition | null>(null);
 
   const toggleFeature = (feat: AccessibilityFeature) => {
     if (selectedFeatures.includes(feat)) {
@@ -111,6 +113,13 @@ export function SearchFilterBar({
   };
 
   const handleVoiceSearch = () => {
+    if (isListening && recognitionRef.current) {
+      recognitionRef.current.stop?.();
+      setIsListening(false);
+      setVoiceMessage(null);
+      return;
+    }
+
     const win = window as unknown as {
       SpeechRecognition?: new () => BrowserSpeechRecognition;
       webkitSpeechRecognition?: new () => BrowserSpeechRecognition;
@@ -124,6 +133,7 @@ export function SearchFilterBar({
 
     try {
       const recognition = new SpeechRec();
+      recognitionRef.current = recognition;
       recognition.lang = 'ar-EG';
       recognition.interimResults = false;
       recognition.maxAlternatives = 1;
@@ -139,8 +149,21 @@ export function SearchFilterBar({
         }
       };
 
-      recognition.onerror = () => {
-        setVoiceMessage('تعذر التقاط الصوت.');
+      recognition.onerror = (event) => {
+        const err = event?.error;
+        if (err === 'not-allowed' || err === 'service-not-allowed') {
+          setVoiceMessage('يرجى السماح بصلاحية الميكروفون من إعدادات المتصفح.');
+        } else if (err === 'no-speech') {
+          setVoiceMessage('لم يتم سماع صوت، حاول التحدث بوضوح مرة أخرى.');
+        } else if (err === 'audio-capture') {
+          setVoiceMessage('لم يتم العثور على ميكروفون متصل.');
+        } else if (err === 'network') {
+          setVoiceMessage('تعذر الاتصال بخدمة التعرف على الصوت، تحقق من الإنترنت.');
+        } else if (err === 'aborted') {
+          setVoiceMessage(null);
+        } else {
+          setVoiceMessage('تعذر التقاط الصوت، حاول مرة أخرى.');
+        }
         setIsListening(false);
       };
 
