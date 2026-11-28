@@ -1,12 +1,16 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
+import { getDirectionSummary } from '@/lib/geo-directions';
 import type { PreferredLanguage } from '@/lib/i18n';
 
 export interface SpeechPlaceInput {
   name_ar: string;
   distance_m: number;
   tier_label_ar: string;
+  formatted_address?: string;
+  lat?: number;
+  lng?: number;
   has_ramp?: boolean;
   has_restroom?: boolean;
   has_parking?: boolean;
@@ -16,7 +20,10 @@ export interface SpeechPlaceInput {
   is_sensory_quiet?: boolean;
 }
 
-export function formatPlaceSpeechSummary(place: SpeechPlaceInput): string {
+export function formatPlaceSpeechSummary(
+  place: SpeechPlaceInput,
+  userLocation?: { lat: number; lng: number }
+): string {
   const features: string[] = [];
   if (place.has_ramp) features.push('منحدر آمن');
   if (place.has_elevator) features.push('مصعد');
@@ -27,7 +34,14 @@ export function formatPlaceSpeechSummary(place: SpeechPlaceInput): string {
   if (place.is_sensory_quiet) features.push('بيئة هادئة');
 
   const featuresText = features.length > 0 ? features.join('، ') : 'لا توجد مرافق مسجلة';
-  return `${place.name_ar}، على بعد ${Math.round(place.distance_m)} متر. الحالة: ${place.tier_label_ar}. المرافق: ${featuresText}.`;
+  const addressPart = place.formatted_address ? ` العنوان: ${place.formatted_address}.` : '';
+
+  if (userLocation && place.lat !== undefined && place.lng !== undefined) {
+    const dir = getDirectionSummary(userLocation.lat, userLocation.lng, place.lat, place.lng);
+    return `${place.name_ar}، يقع في اتجاه ${dir.compassDirectionAr} على بُعد ${dir.distanceMeters} متر، حوالي ${dir.walkingMinutes} دقائق مشياً.${addressPart} الحالة: ${place.tier_label_ar}. المرافق: ${featuresText}.`;
+  }
+
+  return `${place.name_ar}، على بعد ${Math.round(place.distance_m)} متر.${addressPart} الحالة: ${place.tier_label_ar}. المرافق: ${featuresText}.`;
 }
 
 export function usePlaceSpeech(preferredLanguage: PreferredLanguage = 'ar') {
@@ -44,14 +58,14 @@ export function usePlaceSpeech(preferredLanguage: PreferredLanguage = 'ar') {
   }, []);
 
   const speakPlace = useCallback(
-    (place: SpeechPlaceInput) => {
+    (place: SpeechPlaceInput, userLocation?: { lat: number; lng: number }) => {
       if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
       try {
         const synth = window.speechSynthesis;
         synth.cancel();
         synth.resume();
 
-        const text = formatPlaceSpeechSummary(place);
+        const text = formatPlaceSpeechSummary(place, userLocation);
         const utterance = new SpeechSynthesisUtterance(text);
         const targetLang = preferredLanguage === 'en' ? 'en-US' : 'ar-EG';
         utterance.lang = targetLang;

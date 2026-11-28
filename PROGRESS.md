@@ -120,3 +120,9 @@
 - Added `tests/api-security.test.ts` and `tests/qa-strict-e2e.spec.ts`.
 - Verified `npm run lint` (0 errors), `npx tsc --noEmit` (0 errors), `npx vitest run` (13 files, 42 tests passed), `npm run build` (passed), and `npx playwright test tests/qa-strict-e2e.spec.ts` (4/4 passed).
 - Documented full results in `QA_REPORT.md`.
+
+### 17. Turn-by-Turn Navigation Handoff & Spoken Compass Guidance
+- **Compass & URL Helper (`src/lib/geo-directions.ts`)**: Added `getDirectionSummary(userLat, userLng, destLat, destLng)` (distance, walking minutes at 75 m/min, 8-point Arabic compass direction) and `buildGoogleMapsDirectionsUrl(lat, lng, travelMode)`.
+- **Enhanced Narration (`src/hooks/usePlaceSpeech.ts`)**: Updated `formatPlaceSpeechSummary` and `speakPlace` to include compass direction, walking time, and street address.
+- **Navigation Actions (`src/components/places/PlaceDetailDrawer.tsx`)**: Added `min-h-[56px]` **"ابدأ التوجيه الصوتي مشياً (خرائط جوجل)"**, **"توجيه بالسيارة / للمرافق"**, and **"مشاركة الموقع مع مرافق"** (`navigator.share` + clipboard fallback with `aria-live="polite"`).
+- **Verification**: Vitest (14 files, 45 tests passed), `npm run build` passed, Playwright (6/6 passed).
