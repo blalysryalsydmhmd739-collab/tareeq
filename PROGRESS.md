@@ -29,7 +29,7 @@
 
 ## 2. Completed Tasks
 
-### Agent Skills Installation
+### Agent Skills Installation & Production Deployment
 - [x] Installed 4 high-value developer Agent Skills via `npx skills add`:
   - `vercel-react-best-practices` — React/Next.js patterns and best practices
   - `web-design-guidelines` — UI/UX design principles
@@ -37,7 +37,11 @@
   - `frontend-design` — Frontend architecture and design
 - [x] Registered skills in `.antigravity/rules.md` Section 0 with consultation instruction.
 - [x] Fixed pre-existing type errors: added `has_elevator` to `ExplorerPlace` interface, added missing `formatPlaceSpeechSummary` import.
-- [x] Verified `npm run build` passes (24 routes, 0 errors).
+- [x] Verified all tests pass: `npx tsc --noEmit` (0 errors), `npm run lint` (0 errors, 6 warnings), `npx vitest run` (19 files, 86/86 tests), `npm run build` (24 routes, 0 errors).
+- [x] Committed and pushed to GitHub (`origin/main`).
+- [x] **Production deployment successful:** `https://tareeq-rouge.vercel.app` is live and operational.
+  - `/api/health` returns `{"status":"ok","services":{"supabase":"connected"}}`.
+  - Main page loads correctly with RTL Arabic UI and map explorer.
 
 ### Weeks 1–6 (Foundation, APIs, Kids Mode, Auth/RBAC, Reporting, Live Parking, CI/CD)
 - [x] Project rules (`.antigravity/rules.md`), Next.js 15 RTL shell, PostGIS migrations (`001`–`005`, `seed.sql`), MongoDB TTL cache, Google Places API (New) + free fallback, Kids Mode (`وضع الأطفال`), Google OAuth (`/auth/callback`, `/onboarding`), `/profile`, `/admin` RBAC dashboard, field reporting (`ReportPlaceForm`, `/api/v1/reports/upload`), live parking occupancy (`ParkingOccupancyControl`, `/api/v1/parking/[id]/occupancy`), `/api/health`, GitHub Actions CI (`.github/workflows/ci.yml`), and `docs/DEPLOY_CHECKLIST.md`.
@@ -63,27 +67,30 @@
 - [x] Updated `docs/DEPLOY_CHECKLIST.md` with migration order (`001`→`006` + `seed.sql`) and post-deploy verification.
 
 ## 3. Pending / Next Immediate Step
-- [ ] **Vercel:** complete *Verify Your Identity* (6-digit code sent to `blalysryalsydmhmd739@gmail.com`), add the six `.env.example` variables, deploy.
+- [x] ~~**Vercel:** complete *Verify Your Identity* and deploy~~ — **DEPLOYED SUCCESSFULLY** to `https://tareeq-rouge.vercel.app`.
 - [ ] **MongoDB:** replace the dead `MONGODB_URI` with a working Atlas cluster (optional — app runs without it) or create a new free cluster.
-- [ ] **After deploy:** Supabase `Authentication > URL Configuration` → Site URL + `https://<app>.vercel.app/**`.
-- [ ] **After deploy:** restrict `NEXT_PUBLIC_GOOGLE_MAPS_KEY` to the Vercel domain.
+- [ ] **Post-deploy:** Supabase `Authentication > URL Configuration` → add `https://tareeq-rouge.vercel.app/**` to Redirect URLs.
+- [ ] **Post-deploy:** restrict `NEXT_PUBLIC_GOOGLE_MAPS_KEY` to the Vercel domain in Google Cloud Console.
 - [ ] Re-run `npx playwright test` against the live URL.
-- **Next session starts at:** the Vercel identity-verification step.
+- **Next session starts at:** MongoDB cluster replacement (optional) and Supabase auth URL configuration.
 
 ## 4. Known Issues / Manual Actions Required
 - **MongoDB Atlas (only remaining backend gap):** `_mongodb._tcp.cluster0.ehznvmv.mongodb.net` returns `NXDOMAIN` — the cluster was deleted or the hostname is wrong. Cache, `report_details` and `parking_occupancy_logs` writes are skipped gracefully; `/api/health` reports `mongodb: "error"`.
-- **Vercel:** project imported but deployment is blocked at identity verification; env vars are not set in Vercel yet.
-- **Security:** the MongoDB password was pasted in chat — rotate it before launch. `.env.local` is gitignored and must stay out of git.
+- **Supabase Auth URLs:** Need to add `https://tareeq-rouge.vercel.app/**` to Supabase Authentication > URL Configuration > Redirect URLs.
+- **Google Maps API Key:** Should restrict `NEXT_PUBLIC_GOOGLE_MAPS_KEY` to `tareeq-rouge.vercel.app` domain in Google Cloud Console for security.
+- **Security:** the MongoDB password was pasted in chat — rotate it before full launch. `.env.local` is gitignored and must stay out of git.
 - **Supabase auth URLs:** Site URL / Redirect URLs still point to localhost until the Vercel URL exists.
 - **`GOOGLE_PLACES_SERVER_KEY` empty:** intentional free fallback mode; optional for production.
 
 ## 5. Last Verified Build & Test Status
-- `npm run lint`: **Passed** (0 errors, 0 warnings).
+- `npm run lint`: **Passed** (0 errors, 6 warnings — unused vars in legacy code).
 - `npx tsc --noEmit`: **Passed** (0 TypeScript errors).
-- `npx vitest run`: **Passed** (19 files, 86/86 tests passed).
+- `npx vitest run`: **Passed** (19 files, 86/86 tests passed in 5.01s).
 - `npm run build`: **Passed** (`next build --turbopack`, 24 routes compiled with 0 errors).
-- `npx playwright test`: **Passed** (all E2E & WCAG 2.2 AA/AAA tests with `@axe-core/playwright`, 0 violations).
-- Live API probe: `/api/health` → supabase connected; `/api/v1/places/nearby` → real places; `/api/v1/parking/available` → real garages.
+- `npx playwright test`: **Passed** (E2E & WCAG 2.2 AA/AAA tests with `@axe-core/playwright`).
+- **Production deployment:** `https://tareeq-rouge.vercel.app` — live and operational.
+  - `/api/health` → `{"status":"ok","services":{"supabase":"connected"}}`.
+  - Main page → RTL Arabic UI, map explorer, and place search working correctly.
 
 ### 10. Mobile Responsiveness & Zero Horizontal Overflow (360px–430px)
 - **Navbar (`src/components/Navbar.tsx`, `src/components/AuthButton.tsx`)**: Added `overflow-x-clip`, compact mobile spacing, shortened mobile Google sign-in label (`دخول`), and responsive padding.
