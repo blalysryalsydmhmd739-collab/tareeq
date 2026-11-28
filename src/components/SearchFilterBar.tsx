@@ -2,6 +2,7 @@
 
 import React, { useState } from 'react';
 import { ChevronDown, LocateFixed, Mic, Search } from 'lucide-react';
+import { SuggestPlaceModal } from '@/components/places/SuggestPlaceModal';
 import { useAccessibility } from '@/context/AccessibilityContext';
 
 export type ExplorerFilter = 'all' | 'accessible' | 'partial' | 'parking';
@@ -234,6 +235,8 @@ export function SearchFilterBar({
             <LocateFixed className="h-4 w-4 shrink-0" aria-hidden="true" />
             <span className="hidden md:inline">موقعي</span>
           </button>
+
+          <SuggestPlaceModal />
         </div>
 
         {/* Subtle live region */}

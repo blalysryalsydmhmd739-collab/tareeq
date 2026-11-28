@@ -2,7 +2,7 @@
 
 import React, { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
-import { Accessibility } from 'lucide-react';
+import { Accessibility, User } from 'lucide-react';
 import { AuthButton } from '@/components/AuthButton';
 import { TareeqLogo } from '@/components/ui/TareeqLogo';
 import {
@@ -217,8 +217,20 @@ export function Navbar() {
         </nav>
       </div>
 
-      {/* Left (RTL end): Accessibility Popover Button + Auth Button */}
+      {/* Left (RTL end): Profile Icon + Accessibility Popover Button + Auth Button */}
       <div className="flex items-center gap-2">
+        <Link
+          href="/profile"
+          aria-label="الملف الشخصي والإعدادات"
+          className={`inline-flex h-12 w-12 items-center justify-center rounded-xl border transition-colors ${
+            isHighContrast
+              ? 'border-yellow-300 bg-black text-yellow-300 hover:bg-yellow-300 hover:text-black'
+              : 'border-slate-300 bg-white text-slate-900 hover:border-emerald-800 hover:bg-emerald-50'
+          }`}
+        >
+          <User className="h-5 w-5" aria-hidden="true" />
+        </Link>
+
         <div ref={popoverContainerRef} className="relative">
           <button
             type="button"

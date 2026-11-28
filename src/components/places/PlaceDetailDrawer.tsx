@@ -1,11 +1,12 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { motion, useReducedMotion } from 'framer-motion';
 import {
   AlertTriangle,
   CheckCircle2,
   ExternalLink,
+  Heart,
   Maximize2,
   MessageSquare,
   Navigation,
@@ -15,6 +16,7 @@ import {
 import type { ExplorerPlace } from '@/components/MapExplorer';
 import { ReportPlaceForm } from '@/components/reports/ReportPlaceForm';
 import { useAccessibility } from '@/context/AccessibilityContext';
+import { isFavoritePlace, toggleFavoritePlace } from '@/lib/favorites';
 
 interface PlaceDetailDrawerProps {
   place: ExplorerPlace;
@@ -50,6 +52,22 @@ export function PlaceDetailDrawer({
     },
   ]);
   const [newReview, setNewReview] = useState('');
+  const [favorited, setFavorited] = useState(false);
+
+  useEffect(() => {
+    setFavorited(isFavoritePlace(place.id));
+  }, [place.id]);
+
+  const handleToggleFavorite = () => {
+    const next = toggleFavoritePlace({
+      id: place.id,
+      name_ar: place.name_ar,
+      tier_label_ar: place.tier_label_ar,
+      lat: place.lat,
+      lng: place.lng,
+    });
+    setFavorited(next.some((item) => item.id === place.id));
+  };
 
   const handleAddReview = (e: React.FormEvent) => {
     e.preventDefault();
@@ -183,8 +201,32 @@ export function PlaceDetailDrawer({
           </div>
         </div>
 
-        {/* Field Report Button */}
-        <ReportPlaceForm placeId={place.id} placeName={place.name_ar} />
+        {/* Field Report & Favorite Buttons */}
+        <div className="flex flex-col gap-2">
+          <button
+            type="button"
+            onClick={handleToggleFavorite}
+            aria-pressed={favorited}
+            aria-label={
+              favorited
+                ? `إزالة ${place.name_ar} من المفضلة`
+                : `إضافة ${place.name_ar} إلى المفضلة`
+            }
+            className={`inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl border-2 px-4 text-sm font-bold transition-colors ${
+              favorited
+                ? 'border-rose-600 bg-rose-50 text-rose-700'
+                : 'border-slate-300 bg-white text-slate-900 hover:bg-slate-50'
+            }`}
+          >
+            <Heart
+              className={`h-4 w-4 shrink-0 ${favorited ? 'fill-rose-600' : ''}`}
+              aria-hidden="true"
+            />
+            <span>{favorited ? 'في قائمة المفضلة' : 'إضافة إلى المفضلة'}</span>
+          </button>
+
+          <ReportPlaceForm placeId={place.id} placeName={place.name_ar} />
+        </div>
 
         {/* Reviews & Comments Section */}
         <section aria-labelledby="reviews-heading" className="space-y-3">

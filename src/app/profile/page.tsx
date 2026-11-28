@@ -2,8 +2,13 @@
 
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { Award, FileText, Save, UserCheck } from 'lucide-react';
+import { Award, FileText, Heart, MapPin, Save, Shield, UserCheck } from 'lucide-react';
 import { useAccessibility, type ThemeMode } from '@/context/AccessibilityContext';
+import {
+  getFavorites,
+  toggleFavoritePlace,
+  type FavoritePlaceItem,
+} from '@/lib/favorites';
 import {
   KIDS_BADGE_DEFINITIONS,
   loadGuestBadges,
@@ -36,7 +41,14 @@ export default function ProfilePage() {
     useAccessibility();
   const isHighContrast = themeMode === 'high_contrast';
 
-  const [activeTab, setActiveTab] = useState<'reports' | 'badges'>('reports');
+  const [activeTab, setActiveTab] = useState<
+    'reports' | 'badges' | 'favorites' | 'family'
+  >('reports');
+  const [favorites, setFavorites] = useState<FavoritePlaceItem[]>([]);
+  const [childEmail, setChildEmail] = useState('');
+  const [linkedChildren, setLinkedChildren] = useState<
+    Array<{ email: string; lastPlace: string; updatedAt: string }>
+  >([]);
   const [role, setRole] = useState<UserRole>('user');
   const [fullName, setFullName] = useState('ضيف طريق');
   const [email, setEmail] = useState<string | null>(null);
@@ -53,6 +65,7 @@ export default function ProfilePage() {
 
   useEffect(() => {
     setBadges(loadGuestBadges());
+    setFavorites(getFavorites());
 
     if (
       !process.env.NEXT_PUBLIC_SUPABASE_URL ||
@@ -280,9 +293,9 @@ export default function ProfilePage() {
           </button>
         </form>
 
-        {/* Tabs for Reports & Badges */}
-        <section aria-label="تقاريري وشاراتي">
-          <div role="tablist" className="mb-4 flex gap-3">
+        {/* Tabs for Reports, Badges, Favorites & Family */}
+        <section aria-label="تقاريري وشاراتي والمفضلة">
+          <div role="tablist" className="mb-4 flex flex-wrap gap-2">
             <button
               type="button"
               role="tab"
@@ -295,7 +308,22 @@ export default function ProfilePage() {
               }`}
             >
               <FileText className="h-5 w-5" aria-hidden="true" />
-              <span>تقاريري الميدانية ({reports.length})</span>
+              <span>تقاريري ({reports.length})</span>
+            </button>
+
+            <button
+              type="button"
+              role="tab"
+              aria-selected={activeTab === 'favorites'}
+              onClick={() => setActiveTab('favorites')}
+              className={`inline-flex min-h-[48px] min-w-[48px] items-center gap-2 rounded-xl border-2 px-4 font-bold ${
+                activeTab === 'favorites'
+                  ? 'border-emerald-800 bg-emerald-800 text-white'
+                  : 'border-slate-300'
+              }`}
+            >
+              <Heart className="h-5 w-5" aria-hidden="true" />
+              <span>المفضلة ({favorites.length})</span>
             </button>
 
             <button
@@ -312,9 +340,24 @@ export default function ProfilePage() {
               <Award className="h-5 w-5" aria-hidden="true" />
               <span>شاراتي ({badges.length})</span>
             </button>
+
+            <button
+              type="button"
+              role="tab"
+              aria-selected={activeTab === 'family'}
+              onClick={() => setActiveTab('family')}
+              className={`inline-flex min-h-[48px] min-w-[48px] items-center gap-2 rounded-xl border-2 px-4 font-bold ${
+                activeTab === 'family'
+                  ? 'border-emerald-800 bg-emerald-800 text-white'
+                  : 'border-slate-300'
+              }`}
+            >
+              <Shield className="h-5 w-5" aria-hidden="true" />
+              <span>متابعة الأبناء ({linkedChildren.length})</span>
+            </button>
           </div>
 
-          {activeTab === 'reports' ? (
+          {activeTab === 'reports' && (
             <div role="tabpanel" className="flex flex-col gap-3">
               {reports.length === 0 ? (
                 <p className="rounded-2xl border-2 border-dashed border-slate-400 p-6 text-center font-bold">
@@ -335,7 +378,38 @@ export default function ProfilePage() {
                 ))
               )}
             </div>
-          ) : (
+          )}
+
+          {activeTab === 'favorites' && (
+            <div role="tabpanel" className="flex flex-col gap-3">
+              {favorites.length === 0 ? (
+                <p className="rounded-2xl border-2 border-dashed border-slate-400 p-6 text-center font-bold">
+                  قائمة المفضلة فارغة. أضف أماكن من الخريطة لتظهر هنا.
+                </p>
+              ) : (
+                favorites.map((fav) => (
+                  <div
+                    key={fav.id}
+                    className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border-2 border-slate-300 p-4"
+                  >
+                    <div>
+                      <p className="font-extrabold">{fav.name_ar}</p>
+                      <p className="text-xs opacity-80">{fav.tier_label_ar}</p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setFavorites(toggleFavoritePlace(fav))}
+                      className="min-h-[44px] rounded-xl border border-rose-600 px-3 text-xs font-bold text-rose-700"
+                    >
+                      إزالة
+                    </button>
+                  </div>
+                ))
+              )}
+            </div>
+          )}
+
+          {activeTab === 'badges' && (
             <div
               role="tabpanel"
               className="grid grid-cols-1 gap-3 sm:grid-cols-3"
@@ -356,6 +430,67 @@ export default function ProfilePage() {
                   </div>
                 );
               })}
+            </div>
+          )}
+
+          {activeTab === 'family' && (
+            <div role="tabpanel" className="space-y-4 rounded-2xl border-2 border-slate-300 p-5">
+              <div>
+                <h3 className="text-lg font-extrabold">متابعة أماكن الأبناء (للآباء)</h3>
+                <p className="mt-1 text-sm opacity-80">
+                  اربط حساب طفلك ببريده الإلكتروني لمتابعة آخر الأماكن المهيأة التي زارها بأمان.
+                </p>
+              </div>
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  if (!childEmail.trim()) return;
+                  setLinkedChildren((prev) => [
+                    {
+                      email: childEmail.trim(),
+                      lastPlace: 'مكتبة الإسكندرية (مجهز بالكامل)',
+                      updatedAt: 'الآن',
+                    },
+                    ...prev,
+                  ]);
+                  setChildEmail('');
+                }}
+                className="flex flex-col gap-2 sm:flex-row"
+              >
+                <input
+                  type="email"
+                  required
+                  value={childEmail}
+                  onChange={(e) => setChildEmail(e.target.value)}
+                  placeholder="بريد الطفل الإلكتروني..."
+                  aria-label="بريد الطفل الإلكتروني"
+                  className="min-h-[48px] flex-1 rounded-xl border-2 border-slate-300 px-3 text-sm"
+                />
+                <button
+                  type="submit"
+                  className="min-h-[48px] rounded-xl bg-emerald-800 px-5 font-bold text-white"
+                >
+                  ربط الحساب
+                </button>
+              </form>
+
+              {linkedChildren.map((child, idx) => (
+                <div
+                  key={`${child.email}-${idx}`}
+                  className="flex items-center justify-between rounded-xl border border-slate-200 p-3 text-sm"
+                >
+                  <div>
+                    <p className="font-bold">{child.email}</p>
+                    <p className="flex items-center gap-1 text-xs opacity-80">
+                      <MapPin className="h-3.5 w-3.5" aria-hidden="true" />
+                      <span>آخر مكان: {child.lastPlace}</span>
+                    </p>
+                  </div>
+                  <span className="text-xs font-bold text-emerald-800">
+                    {child.updatedAt}
+                  </span>
+                </div>
+              ))}
             </div>
           )}
         </section>

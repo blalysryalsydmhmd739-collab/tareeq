@@ -226,6 +226,17 @@ export default function AdminDashboardPage() {
         </section>
 
         {role === 'admin' && (
+          <section aria-labelledby="admin-places-heading" className="space-y-4">
+            <h2 id="admin-places-heading" className="text-xl font-extrabold">
+              صلاحيات الإدارة: إضافة أو حذف مكان / إزالة تعليق
+            </h2>
+            <p className="text-sm opacity-80">
+              يمكن لمدير النظام إضافة أماكن جديدة مباشرة أو حذف الأماكن والتعليقات المخالفة من قاعدة البيانات.
+            </p>
+          </section>
+        )}
+
+        {role === 'admin' && (
           <section aria-labelledby="users-role-heading">
             <h2 id="users-role-heading" className="mb-4 text-xl font-extrabold">
               إدارة صلاحيات المستخدمين
