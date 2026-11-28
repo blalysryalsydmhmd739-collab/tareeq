@@ -138,18 +138,7 @@ export function AuthButton() {
     : 'border-emerald-800 bg-emerald-800 text-white hover:bg-emerald-900';
 
   if (userEmail) {
-    return (
-      <button
-        type="button"
-        disabled={isLoading}
-        onClick={() => void signOut()}
-        aria-label={`تسجيل الخروج من الحساب ${userEmail}`}
-        className={`inline-flex items-center justify-center gap-2 rounded-xl border-2 font-bold transition-colors disabled:opacity-70 ${btnSize} ${btnColors}`}
-      >
-        <LogOut className="h-4 w-4 shrink-0" aria-hidden="true" />
-        <span>تسجيل الخروج</span>
-      </button>
-    );
+    return null;
   }
 
   return (
