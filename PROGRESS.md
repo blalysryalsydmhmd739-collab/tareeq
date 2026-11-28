@@ -95,3 +95,9 @@
   - Added `places.types` to `GOOGLE_PLACES_FIELD_MASK` and `mapGoogleTypesToCategory()` to map Google Places types & Arabic names into `health`, `dining`, `services`, `shopping`, `parks`, `education`, and `general`.
   - Applied `category`, `features`, `status`, and `q` filtering in `/api/v1/places/nearby` with spatial cache keys scoped by `radius`, `status`, `category`, and `features`.
 - **Verification**: Vitest (12 files, 41 tests passed), `npm run build` passed, Playwright (`tests/search-filters.spec.ts` & `tests/mobile-responsive.spec.ts` passed).
+
+### 13. Sleek SaaS Toolbar Redesign (`SearchFilterBar.tsx`)
+- Replaced `rounded-full` pill soup with a unified `rounded-lg` toolbar: single horizontal row on desktop (`lg:`), clean 2-row stack on mobile.
+- Converted status filters (`الكل`, `مجهز بالكامل`, `شبه مجهز`, `الجراجات`) into a unified Segmented Control (`bg-slate-100 p-1` with active `bg-white shadow-sm text-[#0B4F4A]`).
+- Consolidated City, Radius, Category, and Accessibility Checkboxes inside one `"تصفية"` popover button with active count badge and single `<ChevronDown />` icons.
+- Verified with `npm run build`, `tests/mobile-responsive.spec.ts` (3/3 passed), and `tests/search-filters.spec.ts` (1/1 passed).

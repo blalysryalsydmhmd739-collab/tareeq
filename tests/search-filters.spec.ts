@@ -19,7 +19,8 @@ test.describe('Search & Filter Controls End-to-End', () => {
     await page.waitForTimeout(300);
     expect(requestedUrls.some((u) => u.includes('status=accessible'))).toBe(true);
 
-    // 2. Select category "تعليم"
+    // 2. Open "تصفية" popover and select category "تعليم" & first radius option
+    await page.getByRole('button', { name: 'تصفية', exact: true }).click();
     await page.getByLabel('تصنيف المكان').selectOption('education');
     await page.waitForTimeout(300);
     expect(requestedUrls.some((u) => u.includes('category=education'))).toBe(true);
@@ -29,8 +30,7 @@ test.describe('Search & Filter Controls End-to-End', () => {
     await page.waitForTimeout(300);
     expect(requestedUrls.some((u) => u.includes('radius='))).toBe(true);
 
-    // 4. Open "فلاتر متقدمة" and toggle "منحدر"
-    await page.getByRole('button', { name: /فلاتر متقدمة/ }).click();
+    // 4. Toggle "منحدر" inside the same popover
     await page.getByLabel('منحدر').check();
     await page.waitForTimeout(300);
     expect(requestedUrls.some((u) => u.includes('features=ramp'))).toBe(true);

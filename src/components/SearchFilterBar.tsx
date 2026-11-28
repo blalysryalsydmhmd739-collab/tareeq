@@ -54,7 +54,7 @@ const FILTER_CHIPS: Array<{
   },
   {
     id: 'parking',
-    label: 'الجراجات المتاحة',
+    label: 'الجراجات',
     ariaLabel: 'عرض الجراجات ومواقف السيارات المخصصة فقط',
   },
 ];
@@ -177,6 +177,12 @@ export function SearchFilterBar({
     }
   };
 
+  const activeFilterCount =
+    selectedFeatures.length +
+    (selectedCategory !== 'all' ? 1 : 0) +
+    (city !== 'alexandria' ? 1 : 0) +
+    (radiusMeters !== 3000 ? 1 : 0);
+
   const liveAnnouncement = isLoading
     ? 'جاري التحميل...'
     : activeFilter === 'parking'
@@ -186,257 +192,272 @@ export function SearchFilterBar({
   return (
     <section
       aria-label="البحث والتصفية"
-      className={`border-b px-4 py-2.5 lg:px-6 ${
+      className={`border-b px-3 py-2.5 sm:px-4 lg:px-6 ${
         isHighContrast
           ? 'border-yellow-300 bg-black text-white'
-          : 'border-slate-200 bg-slate-50/70 text-slate-900'
+          : 'border-slate-200 bg-white text-slate-900'
       }`}
     >
-      <div className="flex flex-wrap items-center gap-2.5">
-        {/* Pill search input with embedded Voice Search */}
-        <div className="relative min-w-[220px] flex-1 sm:max-w-xs">
-          <label htmlFor="tareeq-search-input" className="sr-only">
-            ابحث عن مكان أو جراج
-          </label>
-          <Search
-            className="pointer-events-none absolute top-1/2 right-3 h-4 w-4 -translate-y-1/2 opacity-60"
-            aria-hidden="true"
-          />
-          <input
-            id="tareeq-search-input"
-            type="search"
-            value={searchQuery}
-            onChange={(e) => onSearchQueryChange(e.target.value)}
-            placeholder="ابحث عن مكان أو جراج..."
-            aria-label="ابحث عن مكان أو جراج بالاسم"
-            className={`min-h-[44px] w-full rounded-full border pr-9 pl-11 text-sm ${
-              isHighContrast
-                ? 'border-white bg-black text-white placeholder:text-slate-300'
-                : 'border-slate-300 bg-white text-slate-900 placeholder:text-slate-500'
-            }`}
-          />
-          <button
-            type="button"
-            onClick={handleVoiceSearch}
-            aria-pressed={isListening}
-            aria-label="بحث صوتي باللغة العربية"
-            className={`absolute top-1/2 left-1.5 inline-flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full transition-colors ${
-              isListening
-                ? 'bg-emerald-800 text-white'
-                : isHighContrast
-                  ? 'text-yellow-300 hover:bg-yellow-300 hover:text-black'
-                  : 'text-slate-600 hover:bg-slate-200'
-            }`}
-          >
-            <Mic className="h-4 w-4" aria-hidden="true" />
-          </button>
-        </div>
-
-        {/* Scrollable Filter Pills */}
-        <div
-          role="group"
-          aria-label="تصنيف النتائج"
-          className="flex max-w-full flex-nowrap items-center gap-2 overflow-x-auto pb-1 sm:flex-wrap sm:pb-0"
-        >
-          {FILTER_CHIPS.map((chip) => {
-            const isActive = activeFilter === chip.id;
-            return (
-              <button
-                key={chip.id}
-                type="button"
-                aria-pressed={isActive}
-                aria-label={chip.ariaLabel}
-                onClick={() => onFilterChange(chip.id)}
-                className={`inline-flex h-11 min-h-[44px] shrink-0 items-center justify-center gap-2 rounded-full border px-4 text-xs font-bold leading-none transition-colors sm:text-sm ${
-                  isHighContrast
-                    ? isActive
-                      ? 'border-yellow-300 bg-yellow-300 text-black'
-                      : 'border-white bg-black text-white hover:border-yellow-300'
-                    : isActive
-                      ? 'border-emerald-800 bg-emerald-800 text-white'
-                      : 'border-slate-300 bg-white text-slate-800 hover:border-emerald-800 hover:bg-emerald-50'
-                }`}
-              >
-                {chip.label}
-              </button>
-            );
-          })}
-        </div>
-
-        {/* Compact City & Locate */}
-        <div className="flex max-w-full flex-nowrap items-center gap-2 overflow-x-auto pb-1 sm:flex-wrap sm:overflow-visible sm:pb-0">
-          <div className="relative inline-flex items-center">
-            <select
-              aria-label="اختيار المدينة"
-              value={city}
-              onChange={(e) => onCityChange(e.target.value as CityKey)}
-              className={`h-11 min-h-[44px] appearance-none rounded-full border py-0 pr-4 pl-9 text-center text-xs font-bold leading-none sm:text-sm ${
-                isHighContrast
-                  ? 'border-white bg-black text-white'
-                  : 'border-slate-300 bg-white text-slate-900'
-              }`}
-            >
-              <option value="alexandria">الإسكندرية</option>
-              <option value="cairo">القاهرة</option>
-            </select>
-            <ChevronDown
-              className="pointer-events-none absolute left-3 h-4 w-4 opacity-70"
+      {/* Main Toolbar: 2-row stack on mobile, single horizontal row on desktop */}
+      <div className="flex flex-col gap-2.5 lg:flex-row lg:items-center lg:justify-between lg:gap-3">
+        {/* Row 1 on mobile: Search + Filter Popover + Locate + Suggest */}
+        <div className="flex flex-wrap items-center gap-2 lg:flex-1">
+          {/* Search Input */}
+          <div className="relative min-w-[180px] flex-1 lg:max-w-xs">
+            <label htmlFor="tareeq-search-input" className="sr-only">
+              ابحث عن مكان أو جراج
+            </label>
+            <Search
+              className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500"
               aria-hidden="true"
             />
-          </div>
-
-          <div className="relative inline-flex items-center">
-            <select
-              aria-label="نطاق البحث بالكيلومتر"
-              value={radiusMeters}
-              onChange={(e) => onRadiusChange(Number(e.target.value))}
-              className={`h-11 min-h-[44px] appearance-none rounded-full border py-0 pr-4 pl-9 text-center text-xs font-bold leading-none sm:text-sm ${
+            <input
+              id="tareeq-search-input"
+              type="search"
+              value={searchQuery}
+              onChange={(e) => onSearchQueryChange(e.target.value)}
+              placeholder="ابحث عن مكان، مستشفى، جراج..."
+              aria-label="ابحث عن مكان أو جراج بالاسم"
+              className={`min-h-[44px] w-full rounded-lg border pr-9 pl-11 text-sm font-medium focus:outline-none focus:ring-2 ${
                 isHighContrast
-                  ? 'border-white bg-black text-white'
-                  : 'border-slate-300 bg-white text-slate-900'
+                  ? 'border-yellow-300 bg-black text-yellow-300 placeholder:text-yellow-200/70 focus:ring-yellow-300'
+                  : 'border-slate-300 bg-white text-slate-900 placeholder:text-slate-500 focus:border-[#0B4F4A] focus:ring-[#0B4F4A]/20'
+              }`}
+            />
+            <button
+              type="button"
+              onClick={handleVoiceSearch}
+              aria-label="بحث صوتي باللغة العربية"
+              aria-pressed={isListening}
+              className={`absolute left-1 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-md transition-colors ${
+                isListening
+                  ? 'bg-red-600 text-white'
+                  : isHighContrast
+                    ? 'text-yellow-300 hover:bg-yellow-300/20'
+                    : 'text-slate-600 hover:bg-slate-100'
               }`}
             >
-              <option value={3000}>3 كم</option>
-              <option value={5000}>5 كم</option>
-              <option value={10000}>10 كم</option>
-              <option value={15000}>15 كم</option>
-            </select>
-            <ChevronDown
-              className="pointer-events-none absolute left-3 h-4 w-4 opacity-70"
-              aria-hidden="true"
-            />
+              <Mic className="h-4 w-4" aria-hidden="true" />
+            </button>
           </div>
 
+          {/* Locate Me Button */}
           <button
             type="button"
             onClick={onLocateMe}
             aria-label="تحديد موقعي الحالي"
-            className={`inline-flex h-11 min-h-[44px] min-w-[44px] items-center justify-center gap-2 rounded-full border px-4 text-xs font-bold leading-none sm:text-sm ${
+            className={`inline-flex min-h-[44px] shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg border px-3 text-xs font-bold transition-colors sm:text-sm ${
               isHighContrast
-                ? 'border-yellow-300 bg-black text-yellow-300 hover:bg-yellow-300 hover:text-black'
-                : 'border-slate-300 bg-white text-slate-900 hover:border-emerald-800 hover:bg-emerald-50'
+                ? 'border-yellow-300 bg-black text-yellow-300 hover:bg-yellow-300/15'
+                : 'border-slate-300 bg-white text-slate-800 hover:border-[#0B4F4A] hover:bg-slate-50'
             }`}
           >
             <LocateFixed className="h-4 w-4 shrink-0" aria-hidden="true" />
-            <span className="hidden md:inline">موقعي</span>
+            <span>موقعي</span>
           </button>
 
-          <SuggestPlaceModal />
-
-          {/* Category Selector */}
-          <div className="relative inline-flex items-center">
-            <select
-              aria-label="تصنيف المكان"
-              value={selectedCategory}
-              onChange={(e) =>
-                onCategoryChange(e.target.value as PlaceCategory | 'all')
-              }
-              className={`h-11 min-h-[44px] appearance-none rounded-full border py-0 pr-4 pl-9 text-center text-xs font-bold leading-none sm:text-sm ${
-                isHighContrast
-                  ? 'border-white bg-black text-white'
-                  : 'border-slate-300 bg-white text-slate-900'
-              }`}
-            >
-              <option value="all">كل الفئات</option>
-              <option value="health">صحة ومستشفيات</option>
-              <option value="dining">مطاعم وكافيهات</option>
-              <option value="services">بنوك وخدمات</option>
-              <option value="shopping">تسوق</option>
-              <option value="parks">حدائق وترفيه</option>
-              <option value="education">تعليم</option>
-            </select>
-            <ChevronDown
-              className="pointer-events-none absolute left-3 h-4 w-4 opacity-70"
-              aria-hidden="true"
-            />
-          </div>
-
-          {/* Collapsible Advanced Features Popover */}
+          {/* Consolidated Filter Popover Button */}
           <div className="relative">
             <button
               type="button"
               aria-expanded={isFiltersOpen}
               aria-haspopup="dialog"
               onClick={() => setIsFiltersOpen((prev) => !prev)}
-              className={`inline-flex h-11 min-h-[44px] shrink-0 whitespace-nowrap items-center justify-center gap-1.5 rounded-full border px-4 text-xs font-bold leading-none sm:text-sm ${
-                selectedFeatures.length > 0
-                  ? 'border-emerald-800 bg-emerald-800 text-white'
+              className={`inline-flex min-h-[44px] shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg border px-3 text-xs font-bold transition-colors sm:text-sm ${
+                activeFilterCount > 0
+                  ? 'border-[#0B4F4A] bg-[#0B4F4A] text-white'
                   : isHighContrast
                     ? 'border-yellow-300 bg-black text-yellow-300'
-                    : 'border-slate-300 bg-white text-slate-900 hover:border-emerald-800'
+                    : 'border-slate-300 bg-white text-slate-800 hover:border-[#0B4F4A] hover:bg-slate-50'
               }`}
             >
               <SlidersHorizontal className="h-4 w-4 shrink-0" aria-hidden="true" />
               <span>
-                {selectedFeatures.length > 0
-                  ? `فلاتر (${selectedFeatures.length})`
-                  : 'فلاتر متقدمة'}
+                {activeFilterCount > 0 ? `تصفية (${activeFilterCount})` : 'تصفية'}
               </span>
             </button>
 
             {isFiltersOpen && (
               <div
                 role="dialog"
-                aria-label="فلاتر إمكانية الوصول المتقدمة"
-                className={`absolute left-0 z-30 mt-2 w-64 rounded-2xl border p-3 shadow-lg ${
+                aria-label="خيارات التصفية المتقدمة"
+                className={`absolute left-0 z-30 mt-2 w-72 rounded-xl border p-4 shadow-xl ${
                   isHighContrast
                     ? 'border-yellow-300 bg-black text-white'
                     : 'border-slate-200 bg-white text-slate-900'
                 }`}
               >
-                <div className="flex flex-col gap-1">
-                  {(
-                    [
-                      { id: 'ramp', label: 'منحدر آمن' },
-                      { id: 'restroom', label: 'حمام مجهز' },
-                      { id: 'parking', label: 'موقف قريب' },
-                      { id: 'kids', label: 'صديق للأطفال' },
-                    ] as const
-                  ).map((feat) => (
-                    <label
-                      key={feat.id}
-                      className="flex min-h-[44px] cursor-pointer items-center gap-2 rounded-xl px-2 text-sm font-bold"
-                    >
-                      <input
-                        type="checkbox"
-                        checked={selectedFeatures.includes(feat.id)}
-                        onChange={() => toggleFeature(feat.id)}
-                        className="h-5 w-5"
-                      />
-                      <span>{feat.label}</span>
+                <div className="space-y-3">
+                  {/* City */}
+                  <div>
+                    <label htmlFor="filter-city" className="mb-1 block text-xs font-bold">
+                      المدينة
                     </label>
-                  ))}
+                    <div className="relative">
+                      <select
+                        id="filter-city"
+                        aria-label="اختيار المدينة"
+                        value={city}
+                        onChange={(e) => onCityChange(e.target.value as CityKey)}
+                        className="min-h-[44px] w-full appearance-none rounded-lg border border-slate-300 bg-white pr-3 pl-9 text-sm font-semibold text-slate-900"
+                      >
+                        <option value="alexandria">الإسكندرية</option>
+                        <option value="cairo">القاهرة</option>
+                      </select>
+                      <ChevronDown
+                        className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500"
+                        aria-hidden="true"
+                      />
+                    </div>
+                  </div>
+
+                  {/* Radius */}
+                  <div>
+                    <label htmlFor="filter-radius" className="mb-1 block text-xs font-bold">
+                      نطاق البحث
+                    </label>
+                    <div className="relative">
+                      <select
+                        id="filter-radius"
+                        aria-label="نطاق البحث بالكيلومتر"
+                        value={radiusMeters}
+                        onChange={(e) => onRadiusChange(Number(e.target.value))}
+                        className="min-h-[44px] w-full appearance-none rounded-lg border border-slate-300 bg-white pr-3 pl-9 text-sm font-semibold text-slate-900"
+                      >
+                        <option value={1500}>1.5 كم</option>
+                        <option value={3000}>3 كم</option>
+                        <option value={5000}>5 كم</option>
+                        <option value={10000}>10 كم</option>
+                      </select>
+                      <ChevronDown
+                        className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500"
+                        aria-hidden="true"
+                      />
+                    </div>
+                  </div>
+
+                  {/* Category */}
+                  <div>
+                    <label htmlFor="filter-category" className="mb-1 block text-xs font-bold">
+                      التصنيف
+                    </label>
+                    <div className="relative">
+                      <select
+                        id="filter-category"
+                        aria-label="تصنيف المكان"
+                        value={selectedCategory}
+                        onChange={(e) =>
+                          onCategoryChange(e.target.value as PlaceCategory | 'all')
+                        }
+                        className="min-h-[44px] w-full appearance-none rounded-lg border border-slate-300 bg-white pr-3 pl-9 text-sm font-semibold text-slate-900"
+                      >
+                        <option value="all">جميع التصنيفات</option>
+                        <option value="health">صحة</option>
+                        <option value="dining">مطاعم</option>
+                        <option value="services">خدمات</option>
+                        <option value="shopping">تسوق</option>
+                        <option value="parks">حدائق</option>
+                        <option value="education">تعليم</option>
+                      </select>
+                      <ChevronDown
+                        className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500"
+                        aria-hidden="true"
+                      />
+                    </div>
+                  </div>
+
+                  {/* Accessibility Features */}
+                  <div>
+                    <p className="mb-1 text-xs font-bold">تجهيزات إمكانية الوصول</p>
+                    <div className="grid grid-cols-2 gap-1.5">
+                      {(
+                        [
+                          { id: 'ramp', label: 'منحدر' },
+                          { id: 'restroom', label: 'حمام مجهز' },
+                          { id: 'parking', label: 'موقف قريب' },
+                          { id: 'kids', label: 'صديق للأطفال' },
+                        ] as const
+                      ).map((feat) => (
+                        <label
+                          key={feat.id}
+                          className="flex min-h-[40px] cursor-pointer items-center gap-2 rounded-lg px-2 text-xs font-bold hover:bg-slate-50"
+                        >
+                          <input
+                            type="checkbox"
+                            checked={selectedFeatures.includes(feat.id)}
+                            onChange={() => toggleFeature(feat.id)}
+                            className="h-4 w-4 rounded accent-[#0B4F4A]"
+                          />
+                          <span>{feat.label}</span>
+                        </label>
+                      ))}
+                    </div>
+                  </div>
+
+                  {activeFilterCount > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        onFeaturesChange([]);
+                        onCategoryChange('all');
+                        onCityChange('alexandria');
+                        onRadiusChange(3000);
+                      }}
+                      className="min-h-[40px] w-full rounded-lg border border-slate-300 text-xs font-bold hover:bg-slate-100"
+                    >
+                      إعادة ضبط الفلاتر
+                    </button>
+                  )}
                 </div>
-                {selectedFeatures.length > 0 && (
-                  <button
-                    type="button"
-                    onClick={() => onFeaturesChange([])}
-                    className="mt-2 min-h-[40px] w-full rounded-xl border border-slate-300 text-xs font-bold hover:bg-slate-100"
-                  >
-                    مسح الفلاتر
-                  </button>
-                )}
               </div>
             )}
           </div>
+
+          <SuggestPlaceModal />
         </div>
 
-        {/* Subtle live region */}
-        <div
-          aria-live="polite"
-          aria-atomic="true"
-          data-testid="results-live-region"
-          className="mr-auto text-xs font-semibold opacity-80"
-        >
-          {voiceMessage ?? liveAnnouncement}
+        {/* Row 2 on mobile / Right side on desktop: Unified Segmented Control */}
+        <div className="flex items-center justify-between gap-3">
+          <div
+            role="group"
+            aria-label="تصنيف النتائج"
+            className={`inline-flex w-full items-center gap-1 rounded-lg p-1 lg:w-auto ${
+              isHighContrast ? 'border border-yellow-300 bg-black' : 'bg-slate-100'
+            }`}
+          >
+            {FILTER_CHIPS.map((chip) => {
+              const isActive = activeFilter === chip.id;
+              return (
+                <button
+                  key={chip.id}
+                  type="button"
+                  aria-pressed={isActive}
+                  aria-label={chip.ariaLabel}
+                  onClick={() => onFilterChange(chip.id)}
+                  className={`min-h-[38px] flex-1 whitespace-nowrap rounded-md px-3 text-xs transition-all sm:text-sm lg:flex-initial ${
+                    isActive
+                      ? isHighContrast
+                        ? 'bg-yellow-300 font-bold text-black'
+                        : 'bg-white font-semibold text-[#0B4F4A] shadow-sm'
+                      : isHighContrast
+                        ? 'text-white hover:text-yellow-300'
+                        : 'font-medium text-slate-600 hover:text-slate-900'
+                  }`}
+                >
+                  {chip.label}
+                </button>
+              );
+            })}
+          </div>
         </div>
       </div>
 
+      {/* Contextual Parking Filter Sub-Bar */}
       {activeFilter === 'parking' && (
         <div
           role="group"
           aria-label="فلاتر المواقف المتاحة"
-          className="mt-2 flex flex-nowrap items-center gap-2 overflow-x-auto pt-1 scrollbar-none sm:flex-wrap"
+          className="mt-2.5 flex flex-nowrap items-center gap-2 overflow-x-auto pt-1 scrollbar-none sm:flex-wrap"
         >
           {[
             {
@@ -465,14 +486,14 @@ export function SearchFilterBar({
               type="button"
               aria-pressed={chip.active}
               onClick={chip.onToggle}
-              className={`min-h-[44px] shrink-0 whitespace-nowrap rounded-full border px-3.5 text-xs font-bold transition-colors ${
+              className={`min-h-[40px] shrink-0 whitespace-nowrap rounded-lg border px-3 text-xs font-bold transition-colors ${
                 chip.active
                   ? isHighContrast
                     ? 'border-yellow-300 bg-yellow-300 text-black'
-                    : 'border-blue-800 bg-blue-800 text-white'
+                    : 'border-[#0B4F4A] bg-[#0B4F4A] text-white'
                   : isHighContrast
                     ? 'border-white bg-black text-white hover:border-yellow-300'
-                    : 'border-slate-300 bg-white text-slate-800 hover:bg-slate-100'
+                    : 'border-slate-300 bg-white text-slate-800 hover:bg-slate-50'
               }`}
             >
               {chip.label}
@@ -480,6 +501,16 @@ export function SearchFilterBar({
           ))}
         </div>
       )}
+
+      {/* Subtle live region */}
+      <div
+        aria-live="polite"
+        aria-atomic="true"
+        data-testid="results-live-region"
+        className="mt-1.5 text-xs font-semibold opacity-75"
+      >
+        {voiceMessage ?? liveAnnouncement}
+      </div>
     </section>
   );
 }
