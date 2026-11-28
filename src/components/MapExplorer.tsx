@@ -188,6 +188,17 @@ export function MapExplorer() {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [drawerPlace, setDrawerPlace] = useState<ExplorerPlace | null>(null);
   const [mobileView, setMobileView] = useState<'list' | 'map'>('list');
+  const [mapAuthFailed, setMapAuthFailed] = useState(false);
+
+  useEffect(() => {
+    const win = window as unknown as { gm_authFailure?: () => void };
+    win.gm_authFailure = () => {
+      setMapAuthFailed(true);
+    };
+    return () => {
+      delete win.gm_authFailure;
+    };
+  }, []);
 
   useEffect(() => {
     if (mobileView === 'map') {
@@ -554,7 +565,7 @@ export function MapExplorer() {
               : 'hidden'
           } relative w-full lg:block lg:h-full lg:min-h-0`}
         >
-          {mapsApiKey ? (
+          {mapsApiKey && !mapAuthFailed ? (
             <APIProvider apiKey={mapsApiKey} language="ar" region="EG">
               <GoogleMap
                 center={center}
@@ -592,11 +603,12 @@ export function MapExplorer() {
               </GoogleMap>
             </APIProvider>
           ) : (
-            <div className="flex h-full w-full flex-col justify-center bg-slate-100 p-6 text-center">
-              <p className="text-sm font-bold text-slate-700">
-                خريطة تفاعلية مبسطة ({CITIES[city].label}) — وضع العرض المجاني
-              </p>
-            </div>
+            <iframe
+              title={`خريطة تفاعلية بديلة (${CITIES[city].label})`}
+              src={`https://www.openstreetmap.org/export/embed.html?bbox=${center.lng - 0.02},${center.lat - 0.015},${center.lng + 0.02},${center.lat + 0.015}&layer=mapnik&marker=${center.lat},${center.lng}`}
+              className="h-full w-full border-0"
+              loading="lazy"
+            />
           )}
 
           {/* Floating Map Legend Pill */}

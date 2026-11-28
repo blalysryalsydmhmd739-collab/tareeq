@@ -136,3 +136,8 @@
 - **Normalizer (`src/lib/arabic-speech-normalizer.ts`)**: Expands `م` / `كم` / `سم` abbreviations to `متر` / `كيلومتر` / `سنتيمتر`, applies targeted Tashkeel to common Egyptian neighborhoods/landmarks, and adds brief pauses (`، `) around Latin brand names.
 - **Voice & Pace (`src/hooks/usePlaceSpeech.ts`)**: Prioritizes `ar-EG` → `ar-SA` → `ar-*` voices and sets `utterance.rate = 0.9`.
 - **Verification**: Vitest (`tests/unit/arabic-speech-normalizer.test.ts` + full suite), `npm run build`.
+
+### 20. Resilient Google Maps `gm_authFailure` & OpenStreetMap Fallback
+- **Live Probe (`https://tareeq-rouge.vercel.app`)**: Verified zero console errors / `gm_authFailure` on `375×812` mobile map view.
+- **Resilient Fallback (`src/components/MapExplorer.tsx`)**: Registered `window.gm_authFailure` listener and replaced the static placeholder with an interactive OpenStreetMap embed (`openstreetmap.org/export/embed.html`) whenever `NEXT_PUBLIC_GOOGLE_MAPS_KEY` is absent or fails authentication.
+- **Verification**: `npm run build` passed; `tests/mobile-responsive.spec.ts` (4/4 passed).
