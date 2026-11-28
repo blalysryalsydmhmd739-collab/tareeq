@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { normalizeArabicForSpeech } from '@/lib/arabic-speech-normalizer';
 import { getDirectionSummary } from '@/lib/geo-directions';
 import type { PreferredLanguage } from '@/lib/i18n';
@@ -70,28 +70,48 @@ export function formatTransitNarration(transit: {
 
 export function usePlaceSpeech(preferredLanguage: PreferredLanguage = 'ar') {
   const [isSpeaking, setIsSpeaking] = useState(false);
+  const audioRef = useRef<HTMLAudioElement | null>(null);
+  const abortControllerRef = useRef<AbortController | null>(null);
 
   const stop = useCallback(() => {
-    if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
-    try {
-      window.speechSynthesis.cancel();
-    } catch {
-      // Ignore in restricted environments
+    if (abortControllerRef.current) {
+      abortControllerRef.current.abort();
+      abortControllerRef.current = null;
     }
+
+    if (audioRef.current) {
+      try {
+        audioRef.current.pause();
+        audioRef.current.currentTime = 0;
+      } catch {
+        // Ignore audio stop errors
+      }
+      audioRef.current = null;
+    }
+
+    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+      try {
+        window.speechSynthesis.cancel();
+      } catch {
+        // Ignore in restricted environments
+      }
+    }
+
     setIsSpeaking(false);
   }, []);
 
-  const speakText = useCallback(
-    (rawText: string) => {
-      if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
+  const fallbackToWebSpeech = useCallback(
+    (textToSpeak: string) => {
+      if (typeof window === 'undefined' || !('speechSynthesis' in window)) {
+        setIsSpeaking(false);
+        return;
+      }
       try {
         const synth = window.speechSynthesis;
         synth.cancel();
         synth.resume();
 
-        const text =
-          preferredLanguage === 'en' ? rawText : normalizeArabicForSpeech(rawText);
-        const utterance = new SpeechSynthesisUtterance(text);
+        const utterance = new SpeechSynthesisUtterance(textToSpeak);
         const targetLang = preferredLanguage === 'en' ? 'en-US' : 'ar-EG';
         utterance.lang = targetLang;
         utterance.rate = 0.9;
@@ -122,6 +142,67 @@ export function usePlaceSpeech(preferredLanguage: PreferredLanguage = 'ar') {
       }
     },
     [preferredLanguage]
+  );
+
+  const speakText = useCallback(
+    async (rawText: string) => {
+      stop();
+
+      const text =
+        preferredLanguage === 'en' ? rawText : normalizeArabicForSpeech(rawText);
+
+      if (typeof window === 'undefined') return;
+
+      const controller = new AbortController();
+      abortControllerRef.current = controller;
+      setIsSpeaking(true);
+
+      try {
+        const response = await fetch('/api/v1/tts', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ text, preferredLanguage }),
+          signal: controller.signal,
+        });
+
+        if (!response.ok) {
+          fallbackToWebSpeech(text);
+          return;
+        }
+
+        const data = await response.json();
+        if (data.fallback || !data.audioBase64) {
+          fallbackToWebSpeech(text);
+          return;
+        }
+
+        if (typeof Audio === 'undefined') {
+          fallbackToWebSpeech(text);
+          return;
+        }
+
+        const audio = new Audio(`data:${data.mimeType || 'audio/mpeg'};base64,${data.audioBase64}`);
+        audioRef.current = audio;
+
+        audio.onplay = () => setIsSpeaking(true);
+        audio.onended = () => {
+          setIsSpeaking(false);
+          audioRef.current = null;
+        };
+        audio.onerror = () => {
+          audioRef.current = null;
+          fallbackToWebSpeech(text);
+        };
+
+        await audio.play();
+      } catch (err: unknown) {
+        if (err instanceof Error && err.name === 'AbortError') {
+          return;
+        }
+        fallbackToWebSpeech(text);
+      }
+    },
+    [stop, preferredLanguage, fallbackToWebSpeech]
   );
 
   const speakPlace = useCallback(

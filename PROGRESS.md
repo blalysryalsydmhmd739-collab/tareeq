@@ -207,3 +207,22 @@
   - Updated `tests/map-zindex.spec.ts` asserting `elementFromPoint` remains strictly on the drawer on both mobile (`375×812`) and desktop (`1280×800`).
   - All test suites passed: Playwright (`tests/map-place-replacement.spec.ts` 3/3, `tests/map-zindex.spec.ts` 2/2, `tests/transit-drawer.spec.ts` 3/3, `tests/responsive-click-audit.spec.ts` 3/3) and Vitest (16 files, 58 tests).
   - Production build: `npm run build` passed (18/18 routes, 0 errors).
+
+### 28. Microsoft Edge Neural TTS with Zero Cloud Billing & Egyptian Arabic Voice
+- **Zero-Billing Architecture (`msedge-tts`)**: Installed `msedge-tts` to deliver high-fidelity neural text-to-speech with zero Google Cloud credentials, zero credit card, and zero cloud billing required.
+- **Server API Route (`src/app/api/v1/tts/route.ts`)**:
+  - Implemented `POST /api/v1/tts` with Zod schema validation.
+  - Dynamically selects Egyptian Arabic neural voice (`ar-EG-SalmaNeural`) for Arabic, and natural English neural voice (`en-US-JennyNeural`) for English.
+  - Caches synthesized MP3 audio in MongoDB collection `tts_cache` with a 30-day TTL index (`expireAfterSeconds: 2592000`) and in-memory LRU cache for lightning-fast repeated queries.
+  - Returns structured JSON `{ audioBase64, mimeType: 'audio/mpeg', source: 'edge-neural-tts' }`.
+  - Responds with `{ fallback: true }` gracefully on synthesis or network failure.
+- **MongoDB Singleton Helper (`src/lib/mongodb.ts`)**:
+  - Added serverless-safe singleton with a short connection timeout (`serverSelectionTimeoutMS: 2000`) and TTL indexing on `tts_cache.createdAt`.
+- **Client Speech Integration (`src/hooks/usePlaceSpeech.ts`)**:
+  - Updated `speakText()` to fetch neural audio from `/api/v1/tts` and stream playback using `new Audio()`.
+  - Seamlessly falls back to browser `window.speechSynthesis` if offline, fetch fails, or `{ fallback: true }` is returned.
+  - Updated `stop()` to cleanly halt both playing HTML5 Audio and `window.speechSynthesis`.
+- **Verification**:
+  - Vitest: 17 test files / 63 tests passed (`tests/unit/tts-route.test.ts` 5/5 passed).
+  - Production build: `npm run build` compiled 19 routes with 0 errors.
+  - Playwright: `tests/transit-drawer.spec.ts` (3/3 passed) and `tests/map-place-replacement.spec.ts` (3/3 passed).

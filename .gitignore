@@ -43,3 +43,5 @@ next-env.d.ts
 
 # OpenCode local session tooling
 .opencode/
+.agents/
+skills-lock.json
