@@ -37,6 +37,21 @@ export function KidsBadgeDrawer({ unlockedBadges }: KidsBadgeDrawerProps) {
           <span>
             نجوم الاستكشاف ({unlockedBadges.length} / {KIDS_BADGE_DEFINITIONS.length})
           </span>
+          <AnimatePresence>
+            {unlockedBadges.length > 0 && !shouldReduce && (
+              <motion.span
+                key={unlockedBadges.length}
+                aria-hidden="true"
+                initial={{ scale: 0.6, opacity: 0 }}
+                animate={{ scale: [1.3, 1], opacity: 1 }}
+                exit={{ opacity: 0 }}
+                transition={{ duration: 0.35 }}
+                className="text-xl"
+              >
+                ✨
+              </motion.span>
+            )}
+          </AnimatePresence>
         </span>
         {isOpen ? (
           <ChevronUp className="h-6 w-6 shrink-0" aria-hidden="true" />

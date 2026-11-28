@@ -2,6 +2,12 @@
 
 > **Mandatory:** read this file first at the start of every session, and update it before finishing.
 
+### Brand Identity, Custom SVG Logo & Playful Framer Motion Animations
+- [x] Added theme CSS variables (`standard` `#0B4F4A` / `#1E3A8A`, `kids` Sky/Mint/Amber, `high_contrast` `#000000` / `#FFFFFF` / `#FACC15`) in `src/app/globals.css`.
+- [x] Created custom inline SVG logo `src/components/ui/TareeqLogo.tsx` (with optional `pathLength` animation) + `src/app/icon.svg` favicon, wired into `src/components/Navbar.tsx`.
+- [x] Created vestibular-safe `src/components/ui/TareeqWheelchairLoader.tsx` (rotating spokes, gentle bobbing, scrolling road dashes, `useReducedMotion()` support, `role="status"`), wired into `MapExplorer` and `KidsExplorer`.
+- [x] Added celebratory `AnimatePresence` star bursts in `KidsBadgeDrawer` & `ReportPlaceForm`, and smooth `motion.aside` slide-over drawer in `MapExplorer`.
+
 ## 1. Current Phase / Week
 - **Week 6.1 — Post-MVP Hardening & Production Deployment.** Supabase live data is now restored and verified end-to-end; only Vercel deployment + MongoDB remain.
 

@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useEffect, useRef, useState } from 'react';
+import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { Flag, Upload, X } from 'lucide-react';
 import { AuthButton } from '@/components/AuthButton';
 import { useAccessibility } from '@/context/AccessibilityContext';
@@ -299,7 +300,19 @@ export function ReportPlaceForm({ placeId, placeName }: ReportPlaceFormProps) {
 
             <div aria-live="polite" className="text-sm font-bold">
               {errorMsg && <p className="text-red-700">{errorMsg}</p>}
-              {successMsg && <p className="text-emerald-800">{successMsg}</p>}
+              <AnimatePresence>
+                {successMsg && (
+                  <motion.p
+                    initial={{ opacity: 0, scale: 0.95 }}
+                    animate={{ opacity: 1, scale: 1 }}
+                    exit={{ opacity: 0 }}
+                    className="flex items-center gap-1.5 text-emerald-800"
+                  >
+                    <span aria-hidden="true">✨</span>
+                    <span>{successMsg}</span>
+                  </motion.p>
+                )}
+              </AnimatePresence>
             </div>
 
             <button

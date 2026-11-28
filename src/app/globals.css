@@ -4,6 +4,33 @@
   --font-sans: var(--font-cairo), var(--font-ibm-plex-arabic), sans-serif;
 }
 
+:root,
+html[data-theme="standard"] {
+  --tareeq-primary: #0b4f4a;
+  --tareeq-primary-accent: #0d9488;
+  --tareeq-secondary: #1e3a8a;
+  --tareeq-secondary-accent: #2563eb;
+  --tareeq-surface: #ffffff;
+  --tareeq-surface-alt: #f8fafc;
+  --tareeq-text: #0f172a;
+}
+
+html[data-theme="kids"] {
+  --tareeq-kids-sky: #e0f2fe;
+  --tareeq-kids-mint: #d1fae5;
+  --tareeq-kids-amber: #fef3c7;
+  --tareeq-kids-text: #0f172a;
+}
+
+html[data-theme="high_contrast"],
+html[data-theme="high_contrast"] body {
+  --tareeq-hc-bg: #000000;
+  --tareeq-hc-text: #ffffff;
+  --tareeq-hc-focus: #facc15;
+  background-color: #000000;
+  color: #ffffff;
+}
+
 html {
   scroll-behavior: smooth;
 }
@@ -18,21 +45,14 @@ body {
   font-family: var(--font-cairo), var(--font-ibm-plex-arabic), system-ui, sans-serif;
 }
 
-/* Enforce >= 7:1 AAA contrast in high_contrast theme */
-html[data-theme="high_contrast"],
-html[data-theme="high_contrast"] body {
-  background-color: #000000;
-  color: #ffffff;
-}
-
 /* Enforce high-visibility keyboard focus indicators */
 :focus-visible {
-  outline: 3px solid #047857;
+  outline: 3px solid #0b4f4a;
   outline-offset: 3px;
 }
 
 html[data-theme="high_contrast"] :focus-visible,
 [data-accessibility-mode="high_contrast"] :focus-visible {
-  outline: 4px solid #fde047;
+  outline: 4px solid #facc15;
   outline-offset: 3px;
 }

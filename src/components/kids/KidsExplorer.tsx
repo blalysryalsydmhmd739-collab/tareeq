@@ -6,6 +6,7 @@ import type { ExplorerPlace } from '@/components/MapExplorer';
 import { KidsBadgeDrawer } from '@/components/kids/KidsBadgeDrawer';
 import { KidsPlaceCard } from '@/components/kids/KidsPlaceCard';
 import { TareeqMascot } from '@/components/kids/TareeqMascot';
+import { TareeqWheelchairLoader } from '@/components/ui/TareeqWheelchairLoader';
 import {
   evaluateUnlockedBadges,
   filterKidsFriendlyPlaces,
@@ -18,9 +19,10 @@ import {
 interface KidsExplorerProps {
   places: ExplorerPlace[];
   parkingLots?: unknown[];
+  isLoading?: boolean;
 }
 
-export function KidsExplorer({ places }: KidsExplorerProps) {
+export function KidsExplorer({ places, isLoading = false }: KidsExplorerProps) {
   const [selectedPlaceId, setSelectedPlaceId] = useState<string | null>(null);
   const [unlockedBadges, setUnlockedBadges] = useState<KidsBadgeCode[]>([]);
   const [mascotMessage, setMascotMessage] = useState(
@@ -92,18 +94,22 @@ export function KidsExplorer({ places }: KidsExplorerProps) {
 
       <KidsBadgeDrawer unlockedBadges={unlockedBadges} />
 
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-        {prioritizedPlaces.map((place, index) => (
-          <KidsPlaceCard
-            key={place.id}
-            place={place}
-            index={index}
-            isSelected={selectedPlaceId === place.id}
-            hasNearbyParking={false}
-            onSelect={handleSelectPlace}
-          />
-        ))}
-      </div>
+      {isLoading ? (
+        <TareeqWheelchairLoader />
+      ) : (
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+          {prioritizedPlaces.map((place, index) => (
+            <KidsPlaceCard
+              key={place.id}
+              place={place}
+              index={index}
+              isSelected={selectedPlaceId === place.id}
+              hasNearbyParking={false}
+              onSelect={handleSelectPlace}
+            />
+          ))}
+        </div>
+      )}
     </section>
   );
 }

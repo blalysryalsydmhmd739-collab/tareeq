@@ -2,8 +2,9 @@
 
 import React, { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
-import { Accessibility, MapPin } from 'lucide-react';
+import { Accessibility } from 'lucide-react';
 import { AuthButton } from '@/components/AuthButton';
+import { TareeqLogo } from '@/components/ui/TareeqLogo';
 import {
   useAccessibility,
   type ReducedMotionPref,
@@ -180,13 +181,11 @@ export function Navbar() {
         >
           <span
             aria-hidden="true"
-            className={`inline-flex h-9 w-9 items-center justify-center rounded-xl ${
-              isHighContrast
-                ? 'bg-yellow-300 text-black'
-                : 'bg-emerald-800 text-white'
+            className={`inline-flex h-10 w-10 items-center justify-center rounded-xl ${
+              isHighContrast ? 'bg-white' : 'bg-slate-50'
             }`}
           >
-            <MapPin className="h-5 w-5" />
+            <TareeqLogo className="h-9 w-9" animatePath />
           </span>
           <span className="text-xl tracking-tight">طريق</span>
         </Link>

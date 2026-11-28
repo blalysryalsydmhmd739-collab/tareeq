@@ -2,6 +2,7 @@
 
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { APIProvider, Map as GoogleMap, Marker } from '@vis.gl/react-google-maps';
+import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import {
   Accessibility,
   AlertTriangle,
@@ -20,6 +21,7 @@ import {
   type CityKey,
   type ExplorerFilter,
 } from '@/components/SearchFilterBar';
+import { TareeqWheelchairLoader } from '@/components/ui/TareeqWheelchairLoader';
 import { useAccessibility } from '@/context/AccessibilityContext';
 import type { AccessibilityTier } from '@/types/database';
 
@@ -164,7 +166,9 @@ function StatusPill({ kind }: { kind: 'accessible' | 'partial' | 'parking' }) {
 }
 
 export function MapExplorer() {
-  const { themeMode } = useAccessibility();
+  const { themeMode, reducedMotion } = useAccessibility();
+  const osReducedMotion = useReducedMotion();
+  const shouldReduce = reducedMotion === 'always' || osReducedMotion === true;
   const isHighContrast = themeMode === 'high_contrast';
   const isKids = themeMode === 'kids';
 
@@ -278,7 +282,7 @@ export function MapExplorer() {
   if (isKids) {
     return (
       <div className="mx-auto max-w-5xl p-4 sm:p-6">
-        <KidsExplorer places={places} parkingLots={parkingLots} />
+        <KidsExplorer places={places} isLoading={isLoading} />
       </div>
     );
   }
@@ -322,7 +326,10 @@ export function MapExplorer() {
               : 'border-slate-200 bg-white text-slate-900'
           }`}
         >
-          {filteredPlaces.map((place) => {
+          {isLoading && <TareeqWheelchairLoader />}
+
+          {!isLoading &&
+            filteredPlaces.map((place) => {
             const isSelected = selectedId === place.id;
             return (
               <article
@@ -519,72 +526,83 @@ export function MapExplorer() {
         </div>
 
         {/* Slide-Over Place Detail & Report Drawer */}
-        {drawerPlace && (
-          <aside
-            aria-label={`تفاصيل ${drawerPlace.name_ar}`}
-            className={`fixed inset-y-16 right-0 z-40 w-full max-w-md overflow-y-auto border-l p-5 shadow-2xl ${
-              isHighContrast
-                ? 'border-yellow-300 bg-black text-white'
-                : 'border-slate-200 bg-white text-slate-900'
-            }`}
-          >
-            <div className="flex items-start justify-between gap-3 border-b border-slate-200 pb-3">
-              <div>
-                <h3 className="text-xl font-extrabold">{drawerPlace.name_ar}</h3>
-                {drawerPlace.formatted_address && (
-                  <p className="mt-1 text-sm opacity-80">
-                    {drawerPlace.formatted_address}
-                  </p>
-                )}
+        <AnimatePresence>
+          {drawerPlace && (
+            <motion.aside
+              key={drawerPlace.id}
+              initial={shouldReduce ? { opacity: 0 } : { opacity: 0, x: 40 }}
+              animate={shouldReduce ? { opacity: 1 } : { opacity: 1, x: 0 }}
+              exit={shouldReduce ? { opacity: 0 } : { opacity: 0, x: 40 }}
+              transition={
+                shouldReduce
+                  ? { duration: 0.08 }
+                  : { type: 'spring', stiffness: 260, damping: 26 }
+              }
+              aria-label={`تفاصيل ${drawerPlace.name_ar}`}
+              className={`fixed inset-y-16 right-0 z-40 w-full max-w-md overflow-y-auto border-l p-5 shadow-2xl ${
+                isHighContrast
+                  ? 'border-yellow-300 bg-black text-white'
+                  : 'border-slate-200 bg-white text-slate-900'
+              }`}
+            >
+              <div className="flex items-start justify-between gap-3 border-b border-slate-200 pb-3">
+                <div>
+                  <h3 className="text-xl font-extrabold">{drawerPlace.name_ar}</h3>
+                  {drawerPlace.formatted_address && (
+                    <p className="mt-1 text-sm opacity-80">
+                      {drawerPlace.formatted_address}
+                    </p>
+                  )}
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setDrawerPlace(null)}
+                  aria-label="إغلاق لوحة التفاصيل"
+                  className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full border border-slate-300"
+                >
+                  <X className="h-5 w-5" aria-hidden="true" />
+                </button>
               </div>
-              <button
-                type="button"
-                onClick={() => setDrawerPlace(null)}
-                aria-label="إغلاق لوحة التفاصيل"
-                className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full border border-slate-300"
-              >
-                <X className="h-5 w-5" aria-hidden="true" />
-              </button>
-            </div>
 
-            <div className="mt-4 space-y-3 text-sm">
-              <StatusPill
-                kind={
-                  drawerPlace.accessibility_tier === 'accessible'
-                    ? 'accessible'
-                    : 'partial'
-                }
-              />
-              <p className="font-bold">
-                المسافة: {drawerPlace.distance_m} متر
-              </p>
-              <div className="flex flex-wrap gap-2">
-                {drawerPlace.has_ramp && (
-                  <span className="rounded-lg border border-current px-2.5 py-1 text-xs font-bold">
-                    منحدر متاح
-                  </span>
-                )}
-                {drawerPlace.has_restroom && (
-                  <span className="rounded-lg border border-current px-2.5 py-1 text-xs font-bold">
-                    حمام مجهز
-                  </span>
-                )}
-                {drawerPlace.has_parking && (
-                  <span className="rounded-lg border border-current px-2.5 py-1 text-xs font-bold">
-                    موقف سيارات
-                  </span>
-                )}
+              <div className="mt-4 space-y-3 text-sm">
+                <StatusPill
+                  kind={
+                    drawerPlace.accessibility_tier === 'accessible'
+                      ? 'accessible'
+                      : 'partial'
+                  }
+                />
+                <p className="font-bold">
+                  المسافة: {drawerPlace.distance_m} متر
+                </p>
+                <div className="flex flex-wrap gap-2">
+                  {drawerPlace.has_ramp && (
+                    <span className="rounded-lg border border-current px-2.5 py-1 text-xs font-bold">
+                      منحدر متاح
+                    </span>
+                  )}
+                  {drawerPlace.has_restroom && (
+                    <span className="rounded-lg border border-current px-2.5 py-1 text-xs font-bold">
+                      حمام مجهز
+                    </span>
+                  )}
+                  {drawerPlace.has_parking && (
+                    <span className="rounded-lg border border-current px-2.5 py-1 text-xs font-bold">
+                      موقف سيارات
+                    </span>
+                  )}
+                </div>
               </div>
-            </div>
 
-            <div className="mt-6">
-              <ReportPlaceForm
-                placeId={drawerPlace.id}
-                placeName={drawerPlace.name_ar}
-              />
-            </div>
-          </aside>
-        )}
+              <div className="mt-6">
+                <ReportPlaceForm
+                  placeId={drawerPlace.id}
+                  placeName={drawerPlace.name_ar}
+                />
+              </div>
+            </motion.aside>
+          )}
+        </AnimatePresence>
       </div>
 
       {/* Mobile Floating Toggle Button */}
