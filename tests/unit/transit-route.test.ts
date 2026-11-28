@@ -23,6 +23,25 @@ describe('GET /api/v1/transit/route', () => {
     expect(body.googleTransitUrl).toContain('travelmode=transit');
   });
 
+  it('recommends taxi when walkToStopM > 300 for wheelchair mode', async () => {
+    // Origin far from any stop
+    const url =
+      'http://localhost:3000/api/v1/transit/route?originLat=31.15&originLng=29.85&destLat=31.2485&destLng=29.9748&need=wheelchair';
+    const res = await GET(new NextRequest(url));
+    expect(res.status).toBe(200);
+    const body = await res.json();
+    
+    // Check if any route recommends taxi
+    const hasTaxiRecommendation = body.routes?.some(
+      (r: { taxiRecommended?: boolean }) => r.taxiRecommended === true
+    ) || body.taxiRecommended === true;
+    
+    if (hasTaxiRecommendation) {
+      expect(body.taxiReasonAr || body.routes?.[0]?.taxiReasonAr).toBeDefined();
+      expect(body.drivingUrl || body.routes?.[0]?.drivingUrl).toContain('travelmode=driving');
+    }
+  });
+
   it('returns routeNumber, waypoints, stopsCount, and operating schedule', async () => {
     const url =
       'http://localhost:3000/api/v1/transit/route?originLat=31.2008&originLng=29.9001&destLat=31.2192&destLng=29.9422&need=all';

@@ -59,6 +59,10 @@ export interface TransitRouteOption {
   walkFromStopM: number;
   totalDurationMin: number;
   accessibilityWarnings: string[];
+  taxiRecommended?: boolean;
+  taxiReasonAr?: string;
+  estimatedTaxiDistanceKm?: number;
+  drivingUrl?: string;
 }
 
 export const FALLBACK_LINES: TransitLineSchedule[] = [
@@ -371,7 +375,11 @@ function buildRouteOption(
   boardingStop: TransitStopItem,
   alightingStop: TransitStopItem,
   line: TransitLineSchedule,
-  need: string
+  need: string,
+  originLat: number,
+  originLng: number,
+  destLat: number,
+  destLng: number
 ): TransitRouteOption {
   const allWaypoints = line.waypoints;
   const startIdx = allWaypoints.indexOf(boardingStop.name_ar);
@@ -412,6 +420,24 @@ function buildRouteOption(
     accessibilityWarnings.push('بعض المحطات لا تحتوي على شاشات عرض إلكترونية؛ اعتمد على اسم المحطة.');
   }
 
+  // Taxi recommendation logic
+  const maxComfortableWalkM = (need === 'wheelchair' || need === 'sensory') ? 300 : 450;
+  const directDistanceM = haversineM(originLat, originLng, destLat, destLng);
+  const directDistanceKm = (directDistanceM / 1000).toFixed(1);
+  
+  let taxiRecommended = false;
+  let taxiReasonAr = '';
+  
+  if (boardingStop.distance_m > maxComfortableWalkM) {
+    taxiRecommended = true;
+    taxiReasonAr = `مسافة المشي للمحطة طويلة (${boardingStop.distance_m} متر) — نقترح ركوب تاكسي أو سيارة توصيل مباشرة إلى الوجهة لراحتك وأمانك.`;
+  } else if (alightingStop.distance_m > maxComfortableWalkM) {
+    taxiRecommended = true;
+    taxiReasonAr = `مسافة المشي من المحطة للوجهة طويلة (${alightingStop.distance_m} متر) — نقترح ركوب تاكسي أو سيارة توصيل مباشرة لراحتك وأمانك.`;
+  }
+
+  const drivingUrl = `https://www.google.com/maps/dir/?api=1&origin=${originLat},${originLng}&destination=${destLat},${destLng}&travelmode=driving`;
+
   return {
     id,
     title,
@@ -437,6 +463,12 @@ function buildRouteOption(
     walkFromStopM: alightingStop.distance_m,
     totalDurationMin,
     accessibilityWarnings,
+    ...(taxiRecommended && {
+      taxiRecommended: true,
+      taxiReasonAr,
+      estimatedTaxiDistanceKm: Number.parseFloat(directDistanceKm),
+      drivingUrl,
+    }),
   };
 }
 
@@ -477,7 +509,11 @@ export async function GET(request: NextRequest) {
     boardingStop,
     alightingStop,
     easiestLine,
-    need
+    need,
+    originLat,
+    originLng,
+    destLat,
+    destLng
   );
 
   // Construct Option 2: Fastest
@@ -495,7 +531,11 @@ export async function GET(request: NextRequest) {
     boardingStop,
     alightingStop,
     fastestLine,
-    need
+    need,
+    originLat,
+    originLng,
+    destLat,
+    destLng
   );
 
   const routes: TransitRouteOption[] = [easiestRoute, fastestRoute];

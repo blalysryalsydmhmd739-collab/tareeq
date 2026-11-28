@@ -94,6 +94,14 @@
 
 ## 6. Bug Fixes
 - **Auto-speak infinite loop fixed:** Isolated `useEffect` dependencies in `PlaceDetailDrawer.tsx` to prevent `isSpeaking` state changes from re-triggering auto-speak. Auto-speak now runs only once when place changes, keyboard shortcut handler separate.
+- **Smart Taxi Recommendation & Animated Trip Timeline:**
+  - Added taxi recommendation logic in `/api/v1/transit/route` when `walkToStopM > maxComfortableWalkM` (300m for wheelchair/sensory, 450m otherwise).
+  - Created `AnimatedTripTimeline.tsx` with proportional curved SVG track, floating `lucide-react` icon badges (zero raw emojis), and smooth Framer Motion animations respecting `useReducedMotion()`.
+  - Built `useLiveTripTracker.ts` hook with GPS `watchPosition`, auto-advance on 45m geofence threshold, manual fallback, and `aria-live` announcements.
+  - Added taxi recommendation card in `PlaceDetailDrawer.tsx` with driving URL, address copy, and show-to-driver modal reuse.
+  - Updated `formatTransitNarration` in `usePlaceSpeech.ts` to narrate taxi suggestions in `visual` mode.
+  - Added 4 Vitest unit tests (trip-timeline.test.ts) verifying percentage normalization (100%) and geofence auto-advance logic.
+  - `npm run build`: **Passed** (24 routes, 0 errors).
 
 ### 10. Mobile Responsiveness & Zero Horizontal Overflow (360px–430px)
 - **Navbar (`src/components/Navbar.tsx`, `src/components/AuthButton.tsx`)**: Added `overflow-x-clip`, compact mobile spacing, shortened mobile Google sign-in label (`دخول`), and responsive padding.

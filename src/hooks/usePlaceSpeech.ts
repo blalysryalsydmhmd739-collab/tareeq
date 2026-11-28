@@ -57,7 +57,18 @@ export function formatTransitNarration(transit: {
   estimatedFareEgp?: number;
   lastDepartureAlert?: string | null;
   routeTitle?: string;
+  taxiRecommended?: boolean;
+  taxiReasonAr?: string;
+  estimatedTaxiDistanceKm?: number;
 }): string {
+  // Taxi recommendation takes priority
+  if (transit.taxiRecommended && transit.taxiReasonAr) {
+    const distancePart = transit.estimatedTaxiDistanceKm 
+      ? ` المسافة حوالي ${transit.estimatedTaxiDistanceKm} كيلومتر.` 
+      : '';
+    return `${transit.taxiReasonAr}${distancePart} يُفضل ركوب تاكسي أو سيارة توصيل مباشرة للوصول بأمان وراحة.`;
+  }
+
   const lineDetails = transit.routeNumber ? `خط ${transit.routeNumber}` : transit.lineName;
   const routePrefix = transit.routeTitle ? `المسار الموصى به: ${transit.routeTitle}. ` : '';
   const stopsPart = transit.stopsCount ? `لمسافة ${transit.stopsCount} محطات` : '';

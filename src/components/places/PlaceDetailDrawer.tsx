@@ -7,6 +7,7 @@ import {
   AlertTriangle,
   ArrowRight,
   Bus,
+  Car,
   CheckCircle2,
   ChevronDown,
   ChevronUp,
@@ -118,6 +119,10 @@ export function PlaceDetailDrawer({
     walkFromStopM: number;
     totalDurationMin?: number;
     accessibilityWarnings: string[];
+    taxiRecommended?: boolean;
+    taxiReasonAr?: string;
+    estimatedTaxiDistanceKm?: number;
+    drivingUrl?: string;
   }
 
   interface TransitApiResponse extends TransitRouteItem {
@@ -530,6 +535,71 @@ export function PlaceDetailDrawer({
             aria-label="الوصول بالمواصلات العامة"
             className="space-y-3 rounded-2xl border border-slate-200 bg-slate-50/70 p-4"
           >
+            {/* Taxi Recommendation Card */}
+            {currentRoute.taxiRecommended && currentRoute.taxiReasonAr && (
+              <div
+                role="alert"
+                data-testid="taxi-recommendation-card"
+                className="space-y-3 rounded-xl border-2 border-amber-500 bg-amber-50 p-4 text-xs font-extrabold"
+              >
+                <div className="flex items-start gap-2">
+                  <Car className="h-5 w-5 shrink-0 text-amber-700" aria-hidden="true" />
+                  <div className="flex-1 space-y-2">
+                    <p className="text-amber-950">{currentRoute.taxiReasonAr}</p>
+                    {currentRoute.estimatedTaxiDistanceKm && (
+                      <p className="text-xs text-amber-800">
+                        المسافة المباشرة: {currentRoute.estimatedTaxiDistanceKm} كم
+                      </p>
+                    )}
+                  </div>
+                </div>
+
+                <div className="flex flex-col gap-2">
+                  {/* Open Driving Route */}
+                  {currentRoute.drivingUrl && (
+                    <a
+                      href={currentRoute.drivingUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="flex min-h-[48px] items-center justify-center gap-2 rounded-xl bg-amber-500 px-4 py-2 text-xs font-black text-white shadow-sm hover:bg-amber-600 transition-colors"
+                    >
+                      <Navigation className="h-4 w-4 shrink-0" aria-hidden="true" />
+                      <span>فتح المسار بالتاكسي في خرائط جوجل</span>
+                    </a>
+                  )}
+
+                  {/* Copy Address for Ride Apps */}
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      const addressText = `${place.name_ar}\n${place.formatted_address ?? ''}\nإحداثيات: ${place.lat}, ${place.lng}`;
+                      try {
+                        await navigator.clipboard.writeText(addressText);
+                        setShareMsg('تم نسخ العنوان! الصقه في تطبيق التوصيل (أوبر / كريم / إنديدرايف)');
+                        setTimeout(() => setShareMsg(null), 3000);
+                      } catch {
+                        setShareMsg('فشل النسخ — قم بنسخ العنوان يدوياً');
+                      }
+                    }}
+                    className="flex min-h-[48px] items-center justify-center gap-2 rounded-xl bg-white border-2 border-amber-500 px-4 py-2 text-xs font-black text-amber-900 shadow-sm hover:bg-amber-50 transition-colors"
+                  >
+                    <Share2 className="h-4 w-4 shrink-0" aria-hidden="true" />
+                    <span>نسخ العنوان لتطبيقات التوصيل</span>
+                  </button>
+
+                  {/* Show to Taxi Driver */}
+                  <button
+                    type="button"
+                    onClick={() => setShowDriverCard(true)}
+                    className="flex min-h-[48px] items-center justify-center gap-2 rounded-xl bg-slate-800 px-4 py-2 text-xs font-black text-white shadow-sm hover:bg-slate-700 transition-colors"
+                  >
+                    <Smartphone className="h-4 w-4 shrink-0" aria-hidden="true" />
+                    <span>أرِ الوجهة لسائق التاكسي</span>
+                  </button>
+                </div>
+              </div>
+            )}
+
             {/* Header with Route Number Badge */}
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2">
