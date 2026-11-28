@@ -2,21 +2,19 @@
 
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { APIProvider, Map as GoogleMap, Marker } from '@vis.gl/react-google-maps';
-import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
+import { AnimatePresence } from 'framer-motion';
 import {
   Accessibility,
   AlertTriangle,
   CheckCircle2,
-  ExternalLink,
   List,
   Map as MapIcon,
   MapPin,
   ParkingSquare,
-  X,
 } from 'lucide-react';
 import { KidsExplorer } from '@/components/kids/KidsExplorer';
 import { ParkingOccupancyControl } from '@/components/parking/ParkingOccupancyControl';
-import { ReportPlaceForm } from '@/components/reports/ReportPlaceForm';
+import { PlaceDetailDrawer } from '@/components/places/PlaceDetailDrawer';
 import {
   SearchFilterBar,
   type CityKey,
@@ -167,9 +165,7 @@ function StatusPill({ kind }: { kind: 'accessible' | 'partial' | 'parking' }) {
 }
 
 export function MapExplorer() {
-  const { themeMode, reducedMotion } = useAccessibility();
-  const osReducedMotion = useReducedMotion();
-  const shouldReduce = reducedMotion === 'always' || osReducedMotion === true;
+  const { themeMode } = useAccessibility();
   const isHighContrast = themeMode === 'high_contrast';
   const isKids = themeMode === 'kids';
 
@@ -529,89 +525,16 @@ export function MapExplorer() {
         {/* Slide-Over Place Detail & Report Drawer */}
         <AnimatePresence>
           {drawerPlace && (
-            <motion.aside
-              key={drawerPlace.id}
-              initial={shouldReduce ? { opacity: 0 } : { opacity: 0, x: 40 }}
-              animate={shouldReduce ? { opacity: 1 } : { opacity: 1, x: 0 }}
-              exit={shouldReduce ? { opacity: 0 } : { opacity: 0, x: 40 }}
-              transition={
-                shouldReduce
-                  ? { duration: 0.08 }
-                  : { type: 'spring', stiffness: 260, damping: 26 }
-              }
-              aria-label={`تفاصيل ${drawerPlace.name_ar}`}
-              className={`fixed inset-y-16 right-0 z-40 w-full max-w-md overflow-y-auto border-l p-5 shadow-2xl ${
-                isHighContrast
-                  ? 'border-yellow-300 bg-black text-white'
-                  : 'border-slate-200 bg-white text-slate-900'
-              }`}
-            >
-              <div className="flex items-start justify-between gap-3 border-b border-slate-200 pb-3">
-                <div>
-                  <h3 className="text-xl font-extrabold">{drawerPlace.name_ar}</h3>
-                  {drawerPlace.formatted_address && (
-                    <p className="mt-1 text-sm opacity-80">
-                      {drawerPlace.formatted_address}
-                    </p>
-                  )}
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setDrawerPlace(null)}
-                  aria-label="إغلاق لوحة التفاصيل"
-                  className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full border border-slate-300"
-                >
-                  <X className="h-5 w-5" aria-hidden="true" />
-                </button>
-              </div>
-
-              <div className="mt-4 space-y-3 text-sm">
-                <StatusPill
-                  kind={
-                    drawerPlace.accessibility_tier === 'accessible'
-                      ? 'accessible'
-                      : 'partial'
-                  }
-                />
-                <p className="font-bold">
-                  المسافة: {drawerPlace.distance_m} متر
-                </p>
-                <div className="flex flex-wrap gap-2">
-                  {drawerPlace.has_ramp && (
-                    <span className="rounded-lg border border-current px-2.5 py-1 text-xs font-bold">
-                      منحدر متاح
-                    </span>
-                  )}
-                  {drawerPlace.has_restroom && (
-                    <span className="rounded-lg border border-current px-2.5 py-1 text-xs font-bold">
-                      حمام مجهز
-                    </span>
-                  )}
-                  {drawerPlace.has_parking && (
-                    <span className="rounded-lg border border-current px-2.5 py-1 text-xs font-bold">
-                      موقف سيارات
-                    </span>
-                  )}
-                </div>
-              </div>
-
-              <div className="mt-6 flex flex-col gap-3">
-                <a
-                  href={`https://www.google.com/maps/search/?api=1&query=${drawerPlace.lat},${drawerPlace.lng}`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  aria-label={`فتح ${drawerPlace.name_ar} في خرائط Google`}
-                  className="inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl border-2 border-emerald-800 bg-emerald-800 px-4 text-sm font-bold text-white hover:bg-emerald-900"
-                >
-                  <ExternalLink className="h-4 w-4 shrink-0" aria-hidden="true" />
-                  <span>فتح في خرائط Google</span>
-                </a>
-                <ReportPlaceForm
-                  placeId={drawerPlace.id}
-                  placeName={drawerPlace.name_ar}
-                />
-              </div>
-            </motion.aside>
+            <PlaceDetailDrawer
+              place={drawerPlace}
+              userCenter={center}
+              onClose={() => setDrawerPlace(null)}
+              onExpandMap={(p) => {
+                setCenter({ lat: p.lat, lng: p.lng });
+                setMobileView('map');
+                setDrawerPlace(null);
+              }}
+            />
           )}
         </AnimatePresence>
       </div>

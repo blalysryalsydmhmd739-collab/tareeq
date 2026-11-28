@@ -1,0 +1,250 @@
+'use client';
+
+import React, { useState } from 'react';
+import { motion, useReducedMotion } from 'framer-motion';
+import {
+  AlertTriangle,
+  CheckCircle2,
+  ExternalLink,
+  Maximize2,
+  MessageSquare,
+  Navigation,
+  ShieldCheck,
+  X,
+} from 'lucide-react';
+import type { ExplorerPlace } from '@/components/MapExplorer';
+import { ReportPlaceForm } from '@/components/reports/ReportPlaceForm';
+import { useAccessibility } from '@/context/AccessibilityContext';
+
+interface PlaceDetailDrawerProps {
+  place: ExplorerPlace;
+  userCenter: { lat: number; lng: number };
+  onClose: () => void;
+  onExpandMap: (place: ExplorerPlace) => void;
+}
+
+interface LocalReview {
+  id: string;
+  author: string;
+  text: string;
+  date: string;
+}
+
+export function PlaceDetailDrawer({
+  place,
+  userCenter,
+  onClose,
+  onExpandMap,
+}: PlaceDetailDrawerProps) {
+  const { themeMode, reducedMotion } = useAccessibility();
+  const osReducedMotion = useReducedMotion();
+  const shouldReduce = reducedMotion === 'always' || osReducedMotion === true;
+  const isHighContrast = themeMode === 'high_contrast';
+
+  const [reviews, setReviews] = useState<LocalReview[]>([
+    {
+      id: 'rev-1',
+      author: 'أحمد محمود',
+      text: 'المدخل واضح والمنحدر مريح، والتعامل من الموظفين ممتاز.',
+      date: 'منذ يومين',
+    },
+  ]);
+  const [newReview, setNewReview] = useState('');
+
+  const handleAddReview = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newReview.trim()) return;
+    setReviews((prev) => [
+      {
+        id: `rev-${Date.now()}`,
+        author: 'زائر طريق',
+        text: newReview.trim(),
+        date: 'الآن',
+      },
+      ...prev,
+    ]);
+    setNewReview('');
+  };
+
+  const directionsUrl = `https://www.google.com/maps/dir/?api=1&origin=${userCenter.lat},${userCenter.lng}&destination=${place.lat},${place.lng}&travelmode=walking`;
+  const embedMapUrl = `https://maps.google.com/maps?q=${place.lat},${place.lng}&z=16&output=embed`;
+
+  return (
+    <motion.aside
+      key={place.id}
+      initial={shouldReduce ? { opacity: 0 } : { opacity: 0, x: 40 }}
+      animate={shouldReduce ? { opacity: 1 } : { opacity: 1, x: 0 }}
+      exit={shouldReduce ? { opacity: 0 } : { opacity: 0, x: 40 }}
+      transition={
+        shouldReduce
+          ? { duration: 0.08 }
+          : { type: 'spring', stiffness: 260, damping: 26 }
+      }
+      aria-label={`تفاصيل ${place.name_ar}`}
+      className={`fixed inset-y-16 right-0 z-40 flex w-full max-w-md flex-col overflow-y-auto border-l shadow-2xl ${
+        isHighContrast
+          ? 'border-yellow-300 bg-black text-white'
+          : 'border-slate-200 bg-white text-slate-900'
+      }`}
+    >
+      {/* Header */}
+      <div className="sticky top-0 z-10 flex items-start justify-between gap-3 border-b border-slate-200 bg-inherit p-5">
+        <div>
+          <h3 className="text-xl font-extrabold leading-snug">{place.name_ar}</h3>
+          <p className="mt-1 text-xs opacity-75">
+            {place.formatted_address ?? 'الإسكندرية، مصر'} • على بُعد{' '}
+            {place.distance_m} متر
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={onClose}
+          aria-label="إغلاق لوحة التفاصيل"
+          className="inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-full border border-slate-300 hover:bg-slate-100"
+        >
+          <X className="h-5 w-5" aria-hidden="true" />
+        </button>
+      </div>
+
+      <div className="flex flex-1 flex-col gap-5 p-5">
+        {/* Status & Metadata */}
+        <div className="rounded-2xl border border-slate-200 bg-slate-50/70 p-4 text-slate-900">
+          <div className="flex items-center justify-between gap-2">
+            {place.accessibility_tier === 'accessible' ? (
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-100 px-3 py-1 text-xs font-bold text-emerald-900">
+                <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
+                <span>مجهز بالكامل</span>
+              </span>
+            ) : (
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-100 px-3 py-1 text-xs font-bold text-amber-950">
+                <AlertTriangle className="h-4 w-4" aria-hidden="true" />
+                <span>شبه مجهز</span>
+              </span>
+            )}
+            <span className="text-xs font-semibold text-slate-600">
+              {place.lat.toFixed(4)}, {place.lng.toFixed(4)}
+            </span>
+          </div>
+
+          <div className="mt-3 flex flex-wrap gap-2 text-xs font-bold">
+            <span className="rounded-lg bg-white px-2.5 py-1 shadow-xs">
+              {place.has_ramp ? '✓ منحدر متاح' : '✗ لا يوجد منحدر مؤكد'}
+            </span>
+            <span className="rounded-lg bg-white px-2.5 py-1 shadow-xs">
+              {place.has_restroom ? '✓ حمام مجهز' : '• حمام غير مؤكد'}
+            </span>
+            <span className="rounded-lg bg-white px-2.5 py-1 shadow-xs">
+              {place.has_parking ? '✓ موقف مخصص' : '• موقف غير مؤكد'}
+            </span>
+          </div>
+        </div>
+
+        {/* Mini Map + Route + Expand */}
+        <div className="overflow-hidden rounded-2xl border border-slate-200">
+          <div className="relative h-44 w-full bg-slate-100">
+            <iframe
+              title={`خريطة ${place.name_ar}`}
+              src={embedMapUrl}
+              className="h-full w-full border-0"
+              loading="lazy"
+            />
+            <button
+              type="button"
+              onClick={() => onExpandMap(place)}
+              aria-label="تكبير الخريطة"
+              className="absolute top-2 left-2 inline-flex min-h-[40px] items-center gap-1.5 rounded-xl bg-white/95 px-3 py-1.5 text-xs font-bold text-slate-900 shadow-md hover:bg-white"
+            >
+              <Maximize2 className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>تكبير الخريطة</span>
+            </button>
+          </div>
+
+          <div className="grid grid-cols-2 gap-2 bg-slate-50 p-2.5">
+            <a
+              href={directionsUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label={`عرض الطريق إلى ${place.name_ar} في خرائط Google`}
+              className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl bg-emerald-800 px-3 text-xs font-bold text-white hover:bg-emerald-900"
+            >
+              <Navigation className="h-4 w-4 shrink-0" aria-hidden="true" />
+              <span>الطريق للمكان</span>
+            </a>
+            <a
+              href={`https://www.google.com/maps/search/?api=1&query=${place.lat},${place.lng}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label={`فتح ${place.name_ar} في خرائط Google`}
+              className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3 text-xs font-bold text-slate-900 hover:bg-slate-100"
+            >
+              <ExternalLink className="h-4 w-4 shrink-0" aria-hidden="true" />
+              <span>فتح في خرائط Google</span>
+            </a>
+          </div>
+        </div>
+
+        {/* Field Report Button */}
+        <ReportPlaceForm placeId={place.id} placeName={place.name_ar} />
+
+        {/* Reviews & Comments Section */}
+        <section aria-labelledby="reviews-heading" className="space-y-3">
+          <h4
+            id="reviews-heading"
+            className="flex items-center gap-2 text-base font-extrabold"
+          >
+            <MessageSquare className="h-4 w-4 text-emerald-800" aria-hidden="true" />
+            <span>التعليقات والمراجعات ({reviews.length})</span>
+          </h4>
+
+          <form onSubmit={handleAddReview} className="flex gap-2">
+            <label htmlFor="place-review-input" className="sr-only">
+              أضف تعليقاً أو مراجعة عن المكان
+            </label>
+            <input
+              id="place-review-input"
+              type="text"
+              value={newReview}
+              onChange={(e) => setNewReview(e.target.value)}
+              placeholder="شارك تجربتك عن سهولة الوصول..."
+              className="min-h-[44px] flex-1 rounded-xl border border-slate-300 px-3 text-sm"
+            />
+            <button
+              type="submit"
+              className="min-h-[44px] rounded-xl bg-emerald-800 px-4 text-xs font-bold text-white hover:bg-emerald-900"
+            >
+              إرسال
+            </button>
+          </form>
+
+          <div className="space-y-2">
+            {reviews.map((rev) => (
+              <div
+                key={rev.id}
+                className="rounded-xl border border-slate-200 p-3 text-sm"
+              >
+                <div className="flex items-center justify-between text-xs opacity-75">
+                  <span className="font-bold">{rev.author}</span>
+                  <span>{rev.date}</span>
+                </div>
+                <p className="mt-1 leading-relaxed">{rev.text}</p>
+              </div>
+            ))}
+          </div>
+        </section>
+
+        {/* Community Policy */}
+        <div className="rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs leading-relaxed text-slate-700">
+          <p className="flex items-center gap-1.5 font-bold text-slate-900">
+            <ShieldCheck className="h-4 w-4 text-emerald-800" aria-hidden="true" />
+            <span>سياسة التعليقات والمشاركة</span>
+          </p>
+          <p className="mt-1">
+            نلتزم بمشاركة معلومات دقيقة ومحترمة تساعد الأشخاص ذوي الإعاقة على
+            التنقل بأمان. يُمنع نشر أي محتوى مسيء أو مضلل، وتُراجع التقارير
+            الميدانية من قِبل فريق طريق.
+          </p>
+        </div>
+      </div>
+    </motion.aside>
+  );
+}
