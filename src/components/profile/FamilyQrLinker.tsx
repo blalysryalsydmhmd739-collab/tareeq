@@ -4,15 +4,11 @@ import React, { useState } from 'react';
 import jsQR from 'jsqr';
 import QRCode from 'qrcode';
 import { Download, MapPin, QrCode, RefreshCw, Upload } from 'lucide-react';
-
-const THREE_DAYS_MS = 3 * 24 * 60 * 60 * 1000;
-
-interface QrPayload {
-  token: string;
-  childName: string;
-  createdAt: number;
-  expiresAt: number;
-}
+import {
+  THREE_DAYS_MS,
+  validateFamilyQrPayload,
+  type QrPayload,
+} from '@/lib/family-qr';
 
 interface LinkedChild {
   token: string;
@@ -74,34 +70,27 @@ export function FamilyQrLinker({ currentUserName }: { currentUserName: string })
           return;
         }
 
-        try {
-          const parsed = JSON.parse(decoded.data) as QrPayload;
-          if (!parsed.token || !parsed.expiresAt) {
-            setScanStatus('رمز QR غير تابع لمنصة طريق.');
-            return;
-          }
-          if (Date.now() > parsed.expiresAt) {
-            setScanStatus('انتهت صلاحية رمز QR (الحد الأقصى 3 أيام). يرجى توليد رمز جديد.');
-            return;
-          }
-
-          setLinkedChildren((prev) => [
-            {
-              token: parsed.token,
-              childName: parsed.childName || 'طفل طريق',
-              lastPlace: 'مكتبة الإسكندرية (مجهز بالكامل)',
-              expiresAt: parsed.expiresAt,
-            },
-            ...prev.filter((c) => c.token !== parsed.token),
-          ]);
-          setScanStatus('تم ربط حساب الطفل بنجاح عبر رمز QR!');
-        } catch {
-          setScanStatus('صيغة رمز QR غير صالحة.');
+        const result = validateFamilyQrPayload(decoded.data);
+        if (!result.ok) {
+          setScanStatus(result.error);
+          return;
         }
+
+        setLinkedChildren((prev) => [
+          {
+            token: result.payload.token,
+            childName: result.payload.childName || 'طفل طريق',
+            lastPlace: 'مكتبة الإسكندرية (مجهز بالكامل)',
+            expiresAt: result.payload.expiresAt,
+          },
+          ...prev.filter((c) => c.token !== result.payload.token),
+        ]);
+        setScanStatus('تم ربط حساب الطفل بنجاح عبر رمز QR!');
       };
       img.src = reader.result as string;
     };
     reader.readAsDataURL(file);
+    e.target.value = '';
   };
 
   return (
