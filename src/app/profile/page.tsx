@@ -2,7 +2,8 @@
 
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { Award, FileText, Heart, MapPin, Save, Shield, UserCheck } from 'lucide-react';
+import { Award, FileText, Heart, Save, Shield, UserCheck } from 'lucide-react';
+import { FamilyQrLinker } from '@/components/profile/FamilyQrLinker';
 import { useAccessibility, type ThemeMode } from '@/context/AccessibilityContext';
 import {
   getFavorites,
@@ -45,10 +46,6 @@ export default function ProfilePage() {
     'reports' | 'badges' | 'favorites' | 'family'
   >('reports');
   const [favorites, setFavorites] = useState<FavoritePlaceItem[]>([]);
-  const [childEmail, setChildEmail] = useState('');
-  const [linkedChildren, setLinkedChildren] = useState<
-    Array<{ email: string; lastPlace: string; updatedAt: string }>
-  >([]);
   const [role, setRole] = useState<UserRole>('user');
   const [fullName, setFullName] = useState('ضيف طريق');
   const [email, setEmail] = useState<string | null>(null);
@@ -391,7 +388,7 @@ export default function ProfilePage() {
               }`}
             >
               <Shield className="h-5 w-5" aria-hidden="true" />
-              <span>متابعة الأبناء ({linkedChildren.length})</span>
+              <span>متابعة الأبناء (QR)</span>
             </button>
           </div>
 
@@ -472,63 +469,8 @@ export default function ProfilePage() {
           )}
 
           {activeTab === 'family' && (
-            <div role="tabpanel" className="space-y-4 rounded-2xl border-2 border-slate-300 p-5">
-              <div>
-                <h3 className="text-lg font-extrabold">متابعة أماكن الأبناء (للآباء)</h3>
-                <p className="mt-1 text-sm opacity-80">
-                  اربط حساب طفلك ببريده الإلكتروني لمتابعة آخر الأماكن المهيأة التي زارها بأمان.
-                </p>
-              </div>
-              <form
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  if (!childEmail.trim()) return;
-                  setLinkedChildren((prev) => [
-                    {
-                      email: childEmail.trim(),
-                      lastPlace: 'مكتبة الإسكندرية (مجهز بالكامل)',
-                      updatedAt: 'الآن',
-                    },
-                    ...prev,
-                  ]);
-                  setChildEmail('');
-                }}
-                className="flex flex-col gap-2 sm:flex-row"
-              >
-                <input
-                  type="email"
-                  required
-                  value={childEmail}
-                  onChange={(e) => setChildEmail(e.target.value)}
-                  placeholder="بريد الطفل الإلكتروني..."
-                  aria-label="بريد الطفل الإلكتروني"
-                  className="min-h-[48px] flex-1 rounded-xl border-2 border-slate-300 px-3 text-sm"
-                />
-                <button
-                  type="submit"
-                  className="min-h-[48px] rounded-xl bg-emerald-800 px-5 font-bold text-white"
-                >
-                  ربط الحساب
-                </button>
-              </form>
-
-              {linkedChildren.map((child, idx) => (
-                <div
-                  key={`${child.email}-${idx}`}
-                  className="flex items-center justify-between rounded-xl border border-slate-200 p-3 text-sm"
-                >
-                  <div>
-                    <p className="font-bold">{child.email}</p>
-                    <p className="flex items-center gap-1 text-xs opacity-80">
-                      <MapPin className="h-3.5 w-3.5" aria-hidden="true" />
-                      <span>آخر مكان: {child.lastPlace}</span>
-                    </p>
-                  </div>
-                  <span className="text-xs font-bold text-emerald-800">
-                    {child.updatedAt}
-                  </span>
-                </div>
-              ))}
+            <div role="tabpanel">
+              <FamilyQrLinker currentUserName={fullName} />
             </div>
           )}
         </section>
