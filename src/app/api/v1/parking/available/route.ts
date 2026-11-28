@@ -1,4 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
+import alexandriaParkingJson from '@/data/alexandria-parking.json';
+import { haversineDistanceMeters } from '@/lib/places-service';
 import { getSupabaseServerClient } from '@/lib/supabase';
 import { availableParkingQuerySchema } from '@/lib/validators';
 
@@ -40,23 +42,48 @@ export async function GET(request: NextRequest) {
       p_min_height_cm: vehicleHeight,
     });
 
-    if (error) {
-      console.error('[GET /api/v1/parking/available] RPC error:', error.message);
-      return NextResponse.json(
-        { error: 'تعذر جلب بيانات المواقف المخصصة' },
-        { status: 500 }
-      );
+    if (!error && data && data.length > 0) {
+      const parkingLots = data.map((lot) => ({
+        ...lot,
+        distance_m: Math.round(lot.distance_m),
+        coverage_label_ar: lot.is_covered ? 'موقف مغطى' : 'موقف مكشوف',
+      }));
+
+      return NextResponse.json({
+        parking_lots: parkingLots,
+        count: parkingLots.length,
+      });
     }
 
-    const parkingLots = (data ?? []).map((lot) => ({
-      ...lot,
-      distance_m: Math.round(lot.distance_m),
-      coverage_label_ar: lot.is_covered ? 'موقف مغطى' : 'موقف مكشوف',
-    }));
+    const fallbackLots = (
+      alexandriaParkingJson as Array<{
+        id: string;
+        name_ar: string;
+        lat: number;
+        lng: number;
+        total_accessible_spots: number;
+        available_spots_est: number;
+        max_height_cm: number | null;
+        is_covered: boolean;
+        distance_to_main_hub_m: number;
+      }>
+    )
+      .map((lot) => ({
+        ...lot,
+        distance_m: haversineDistanceMeters(lat, lng, lot.lat, lot.lng),
+        coverage_label_ar: lot.is_covered ? 'موقف مغطى' : 'موقف مكشوف',
+      }))
+      .filter(
+        (lot) =>
+          lot.distance_m <= radius &&
+          (vehicleHeight <= 0 ||
+            (lot.max_height_cm !== null && lot.max_height_cm >= vehicleHeight))
+      )
+      .sort((a, b) => a.distance_m - b.distance_m);
 
     return NextResponse.json({
-      parking_lots: parkingLots,
-      count: parkingLots.length,
+      parking_lots: fallbackLots,
+      count: fallbackLots.length,
     });
   } catch (error) {
     console.error('[GET /api/v1/parking/available] Unexpected error:', error);
