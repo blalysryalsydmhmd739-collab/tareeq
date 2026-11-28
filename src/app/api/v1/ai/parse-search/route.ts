@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { getGeminiClient, GEMINI_MODEL } from '@/lib/gemini';
+import { buildSearchParserPrompt, SEARCH_PARSER_SCHEMA } from '@/lib/ai-prompts';
 
 export const runtime = 'nodejs';
 
@@ -16,6 +17,18 @@ export interface ParsedSearchResponse {
   city: 'alexandria' | 'cairo' | 'all';
   need: 'wheelchair' | 'visual' | 'hearing' | 'sensory' | 'all';
   fallback?: boolean;
+}
+
+function normalizeCity(rawCity?: string): 'alexandria' | 'cairo' | 'all' {
+  if (!rawCity) return 'all';
+  const c = rawCity.toLowerCase().trim();
+  if (c === 'alexandria' || c.includes('إسكندرية') || c.includes('اسكندرية') || c.includes('alex')) {
+    return 'alexandria';
+  }
+  if (c === 'cairo' || c.includes('قاهرة') || c.includes('القاهرة')) {
+    return 'cairo';
+  }
+  return 'all';
 }
 
 function ruleBasedFallbackParse(rawQuery: string): ParsedSearchResponse {
@@ -35,7 +48,7 @@ function ruleBasedFallbackParse(rawQuery: string): ParsedSearchResponse {
   else if (q.includes('مدرسة') || q.includes('جامعة') || q.includes('معهد') || q.includes('مكتبة')) category = 'education';
 
   let city: ParsedSearchResponse['city'] = 'all';
-  if (q.includes('إسكندرية') || q.includes('اسكندرية') || q.includes('سموحة') || q.includes('الرمل') || q.includes('الشاطبي')) {
+  if (q.includes('إسكندرية') || q.includes('اسكندرية') || q.includes('سموحة') || q.includes('الرمل') || q.includes('الشاطبي') || q.includes('محرم بك')) {
     city = 'alexandria';
   } else if (q.includes('قاهرة') || q.includes('القاهرة') || q.includes('المعادي') || q.includes('مدينة نصر')) {
     city = 'cairo';
@@ -83,25 +96,16 @@ export async function POST(request: Request) {
       return NextResponse.json(ruleBasedFallbackParse(query));
     }
 
-    const prompt = `You are an expert natural language query parser for "طريق (Tareeq)", an accessible spatial map application in Egypt.
-Parse the following Arabic user search query into structured search parameters:
-User query: "${query}"
-
-Respond strictly with valid JSON with these keys:
-{
-  "searchQuery": string (cleaned keyword for place names or specific neighborhood, without generic filter words),
-  "category": "health" | "dining" | "services" | "shopping" | "parks" | "education" | "general" | "all",
-  "status": "accessible" | "partial" | "all",
-  "features": array of strings from ["ramp", "restroom", "parking", "kids"],
-  "city": "alexandria" | "cairo" | "all",
-  "need": "wheelchair" | "visual" | "hearing" | "sensory" | "all"
-}`;
+    const { systemInstruction, prompt } = buildSearchParserPrompt(query);
 
     const response = await gemini.models.generateContent({
       model: GEMINI_MODEL,
       contents: prompt,
       config: {
+        systemInstruction,
+        temperature: 0.1,
         responseMimeType: 'application/json',
+        responseSchema: SEARCH_PARSER_SCHEMA,
       },
     });
 
@@ -113,12 +117,12 @@ Respond strictly with valid JSON with these keys:
     try {
       const json = JSON.parse(responseText) as Partial<ParsedSearchResponse>;
       const result: ParsedSearchResponse = {
-        searchQuery: json.searchQuery || query,
-        category: json.category || 'all',
-        status: json.status || 'all',
+        searchQuery: json.searchQuery !== undefined ? json.searchQuery : query,
+        category: (json.category as ParsedSearchResponse['category']) || 'all',
+        status: (json.status as ParsedSearchResponse['status']) || 'all',
         features: Array.isArray(json.features) ? json.features : [],
-        city: json.city || 'all',
-        need: json.need || 'all',
+        city: normalizeCity(json.city),
+        need: (json.need as ParsedSearchResponse['need']) || 'all',
       };
       return NextResponse.json(result);
     } catch {

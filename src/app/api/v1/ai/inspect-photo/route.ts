@@ -1,6 +1,8 @@
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { getGeminiClient, GEMINI_MODEL } from '@/lib/gemini';
+import { buildPhotoInspectorPrompt, PHOTO_INSPECTOR_SCHEMA } from '@/lib/ai-prompts';
+import type { AccessibilityTier } from '@/types/database';
 
 export const runtime = 'nodejs';
 
@@ -13,7 +15,9 @@ export interface PhotoInspectResponse {
   altText: string;
   ramp_slope_ok?: boolean | null;
   door_width_ok?: boolean | null;
-  reported_tier?: 'accessible' | 'partial' | 'not_accessible';
+  suggested_tier?: AccessibilityTier;
+  reported_tier?: AccessibilityTier;
+  confidenceNote?: string;
   observations_ar?: string;
   fallback?: boolean;
 }
@@ -40,26 +44,19 @@ export async function POST(request: Request) {
     const gemini = getGeminiClient();
     if (!gemini) {
       const fallback: PhotoInspectResponse = {
-        altText: 'صورة توضيحية لمدخل المكان والمرافق المتاحة',
+        altText: 'صورة توضيحية لمدخل المكان والمرافق المتاحة للزوار',
         ramp_slope_ok: true,
         door_width_ok: true,
+        suggested_tier: 'partial',
         reported_tier: 'partial',
+        confidenceNote: 'تم ضبط القيم التقديرية (مفتاح الذكاء الاصطناعي غير مفعل).',
         observations_ar: 'تم ضبط القيم التقديرية (مفتاح الذكاء الاصطناعي غير مفعل).',
         fallback: true,
       };
       return NextResponse.json(fallback);
     }
 
-    const prompt = `You are an expert accessibility auditor for "طريق (Tareeq)", an accessible spatial map platform in Egypt.
-Analyze this photo of a venue entrance, sidewalk, ramp, or interior for accessibility by People of Determination.
-Provide:
-1. "altText": A detailed, objective Arabic description of physical accessibility elements (e.g. ramps, curb cuts, steps, doors, parking spaces, handrails) suitable for blind screen-reader users (WCAG 1.1.1 compliant).
-2. "ramp_slope_ok": boolean or null (true if ramp appears gentle <= 1:12 slope and safe, false if too steep/broken/hazardous, null if no ramp in photo).
-3. "door_width_ok": boolean or null (true if doorway/gate appears >= 85cm wide for wheelchairs, false if narrow/turnstile/blocked).
-4. "reported_tier": "accessible" | "partial" | "not_accessible".
-5. "observations_ar": A concise 1-sentence Arabic summary of the accessibility state.
-
-Respond strictly with valid JSON.`;
+    const { systemInstruction, prompt } = buildPhotoInspectorPrompt();
 
     const response = await gemini.models.generateContent({
       model: GEMINI_MODEL,
@@ -73,7 +70,10 @@ Respond strictly with valid JSON.`;
         prompt,
       ],
       config: {
+        systemInstruction,
+        temperature: 0.2,
         responseMimeType: 'application/json',
+        responseSchema: PHOTO_INSPECTOR_SCHEMA,
       },
     });
 
@@ -82,13 +82,18 @@ Respond strictly with valid JSON.`;
       throw new Error('Empty Gemini Vision response');
     }
 
-    const json = JSON.parse(responseText) as PhotoInspectResponse;
+    const json = JSON.parse(responseText) as Partial<PhotoInspectResponse>;
+    const tier = json.suggested_tier || json.reported_tier || 'partial';
+    const note = json.confidenceNote || json.observations_ar || 'تم فحص صورة المكان وتوليد الوصف بنجاح.';
+
     const result: PhotoInspectResponse = {
-      altText: json.altText || 'صورة توضيحية لمدخل المكان ومرافقه',
+      altText: json.altText || 'صورة توضيحية لمدخل ومرافق المكان',
       ramp_slope_ok: json.ramp_slope_ok !== undefined ? json.ramp_slope_ok : null,
       door_width_ok: json.door_width_ok !== undefined ? json.door_width_ok : null,
-      reported_tier: json.reported_tier || 'partial',
-      observations_ar: json.observations_ar || 'تم فحص صورة المكان وتوليد الوصف بنجاح.',
+      suggested_tier: tier,
+      reported_tier: tier,
+      confidenceNote: note,
+      observations_ar: note,
     };
 
     return NextResponse.json(result);
@@ -98,7 +103,10 @@ Respond strictly with valid JSON.`;
       altText: 'صورة توضيحية لمدخل ومرافق المكان',
       ramp_slope_ok: true,
       door_width_ok: true,
+      suggested_tier: 'partial',
       reported_tier: 'partial',
+      confidenceNote: 'تم استخدام التحليل التقديري بسبب تعذر الاتصال بالذكاء الاصطناعي.',
+      observations_ar: 'تم استخدام التحليل التقديري بسبب تعذر الاتصال بالذكاء الاصطناعي.',
       fallback: true,
     };
     return NextResponse.json(fallback);

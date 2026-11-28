@@ -21,7 +21,7 @@ export default function AdminDashboardPage() {
   const [usersList, setUsersList] = useState<UserRow[]>([]);
   const [feedback, setFeedback] = useState<string | null>(null);
   const [aiModeration, setAiModeration] = useState<
-    Record<string, { recommendation: string; confidenceScore: number; analysisAr: string }>
+    Record<string, { verdict?: string; reasonAr?: string; recommendation: string; confidenceScore: number; analysisAr: string }>
   >({});
   const [isAnalyzingId, setIsAnalyzingId] = useState<string | null>(null);
 
@@ -109,7 +109,7 @@ export default function AdminDashboardPage() {
   const handleAiModerate = async (report: AccessibilityReportRow) => {
     setIsAnalyzingId(report.id);
     try {
-      const res = await fetch('/api/v1/ai/moderate-report', {
+      const res = await fetch('/api/v1/ai/analyze-report', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -277,19 +277,19 @@ export default function AdminDashboardPage() {
                   {aiModeration[report.id] && (
                     <div
                       className={`rounded-xl border p-3 text-xs font-bold ${
-                        aiModeration[report.id].recommendation === 'flag'
-                          ? 'border-amber-300 bg-amber-50 text-amber-950'
-                          : 'border-emerald-300 bg-emerald-50 text-emerald-950'
+                        aiModeration[report.id].verdict === 'consistent' || aiModeration[report.id].recommendation === 'approve'
+                          ? 'border-emerald-300 bg-emerald-50 text-emerald-950'
+                          : 'border-amber-300 bg-amber-50 text-amber-950'
                       }`}
                     >
                       <div className="flex items-center gap-1.5 mb-1 font-extrabold text-sm">
                         <Sparkles className="h-4 w-4 shrink-0 text-emerald-700" aria-hidden="true" />
                         <span>
-                          تقييم المساعد الذكي ({aiModeration[report.id].recommendation === 'approve' ? 'موافقة متوقعة' : 'تنبيه تدقيق'} — ثقة {aiModeration[report.id].confidenceScore}%):
+                          تقييم المساعد الذكي ({aiModeration[report.id].verdict === 'consistent' ? 'تقرير متسق' : aiModeration[report.id].verdict === 'likely_spam' ? 'اشتباه سبام' : 'تنبيه تدقيق'} — ثقة {aiModeration[report.id].confidenceScore}%):
                         </span>
                       </div>
                       <p className="font-medium text-slate-800 leading-relaxed">
-                        {aiModeration[report.id].analysisAr}
+                        {aiModeration[report.id].reasonAr || aiModeration[report.id].analysisAr}
                       </p>
                     </div>
                   )}

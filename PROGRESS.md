@@ -70,8 +70,8 @@
 ## 5. Last Verified Build & Test Status
 - `npm run lint`: **Passed** (0 errors, 0 warnings).
 - `npx tsc --noEmit`: **Passed** (0 TypeScript errors).
-- `npx vitest run`: **Passed** (18 files, 71/71 tests passed).
-- `npm run build`: **Passed** (`next build --turbopack`, 23 routes compiled with 0 errors).
+- `npx vitest run`: **Passed** (19 files, 86/86 tests passed).
+- `npm run build`: **Passed** (`next build --turbopack`, 24 routes compiled with 0 errors).
 - `npx playwright test`: **Passed** (all E2E & WCAG 2.2 AA/AAA tests with `@axe-core/playwright`, 0 violations).
 - Live API probe: `/api/health` → supabase connected; `/api/v1/places/nearby` → real places; `/api/v1/parking/available` → real garages.
 
@@ -263,3 +263,36 @@
   - Updated Project Structure tree to reflect all 12 Supabase migrations, 16 REST API endpoints, and new component directories.
   - Expanded API Reference table to document all 16 endpoints with HTTP method, route, access level, and description.
   - Documented `GEMINI_API_KEY` configuration under Getting Started.
+
+### 31. Domain-Expert Gemini AI Prompts & Grounding Module (`src/lib/ai-prompts.ts`)
+- **Centralized System Grounding (`src/lib/ai-prompts.ts`)**:
+  - Grounded Gemini as an in-code Accessibility Specialist explaining Tareeq's exact enums:
+    - `accessibility_tier`: `'accessible' | 'partial' | 'not_accessible'`
+    - `category`: `'health' | 'dining' | 'services' | 'shopping' | 'parks' | 'education' | 'general' | 'all'`
+    - `features`: `'ramp' | 'restroom' | 'parking' | 'kids'`
+    - `accessibility_need`: `'all' | 'wheelchair' | 'visual' | 'hearing' | 'sensory'`
+    - All 8 database boolean fields: `has_ramp`, `has_elevator`, `has_restroom`, `has_parking`, `has_sign_language_or_written_support`, `has_visual_signage`, `is_sensory_quiet`, `kids_friendly`.
+  - Enforced strict anti-hallucination rules (zero invented facilities or distances, zero marketing fluff, natural Arabic tone, zero raw Unicode emojis).
+- **Upgraded Search Parser (`POST /api/v1/ai/parse-search`)**:
+  - Utilizes `SEARCH_PARSER_SCHEMA`, `temperature: 0.1`, and realistic Egyptian & Modern Standard Arabic few-shot examples (e.g. `"عايز مكان هادي في سموحة لابني بكرسي متحرك"` -> `{ city: "alexandria", searchQuery: "سموحة", features: ["ramp", "kids"], need: "sensory" }`).
+  - Added robust Arabic city normalization (`alexandria`, `cairo`, `all`).
+- **Upgraded Vision Alt-Text & Barrier Detector (`POST /api/v1/ai/inspect-photo`)**:
+  - Systematic visual inspection instructions analyzing entrance step-free status, ramp gradient (`<= 1:12`), doorway width (`>= 85cm`), handrail presence, and obstacles.
+  - Returns `altText` (WCAG 1.1.1 compliant 1-2 Arabic sentences for screen readers), `ramp_slope_ok`, `door_width_ok`, `suggested_tier`, and `confidenceNote`.
+- **Upgraded Disability-Tailored Place Summary (`POST /api/v1/ai/summarize-place`)**:
+  - Accepts full place object, approved reports, parking, and transit details (`temperature: 0.25`).
+  - Customizes 2-sentence Arabic summary strictly by `accessibility_need`:
+    - `visual`: Abbreviation-free spoken guidance (writes `"متر"` not `"م"`, `"كيلومتر"` not `"كم"`), leading with entrance safety and landmarks.
+    - `hearing`: Factual summary leading with visual signage and written/sign-language assistance.
+    - `wheelchair`: Leads with ramp gradient, elevator, accessible restroom, and parking distance.
+    - `sensory`: Leads with noise/crowd levels and calm seating availability.
+  - Integrates `normalizeArabicForSpeech` and caches per `(placeId, need)` in MongoDB `ai_summaries` (24h TTL).
+- **Upgraded Admin Report Analyzer (`POST /api/v1/ai/analyze-report` & `/moderate-report`)**:
+  - Compares incoming report fields against place attributes and recent approved reports.
+  - Returns `{ verdict: 'consistent' | 'needs_review' | 'likely_spam', reasonAr: string, confidenceScore: number }`.
+  - Updated `/admin` dashboard to surface the AI verdict and reasoning directly to moderators.
+- **Verification**:
+  - Added Vitest unit test suite `tests/unit/ai-prompts.test.ts` (13 tests) and updated `tests/unit/ai-routes.test.ts` (10 tests).
+  - All 19 Vitest test files (86/86 tests) passed.
+  - Next.js production build `npm run build` compiled 24 routes with 0 errors.
+  - Playwright E2E and WCAG 2.2 accessibility tests passed cleanly (6/6).
