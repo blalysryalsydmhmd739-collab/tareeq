@@ -48,10 +48,27 @@ export function speakPlaceReadout(text: string, lang: PreferredLanguage): void {
     return;
   }
   try {
-    window.speechSynthesis.cancel();
+    const synth = window.speechSynthesis;
+    synth.cancel();
+    synth.resume();
+
     const utterance = new SpeechSynthesisUtterance(text);
-    utterance.lang = lang === 'en' ? 'en-US' : 'ar-EG';
-    window.speechSynthesis.speak(utterance);
+    const targetLang = lang === 'en' ? 'en-US' : 'ar-EG';
+    utterance.lang = targetLang;
+
+    const voices = synth.getVoices();
+    if (voices.length > 0) {
+      const prefix = lang === 'en' ? 'en' : 'ar';
+      const matchedVoice =
+        voices.find((v) => v.lang.toLowerCase() === targetLang.toLowerCase()) ??
+        voices.find((v) => v.lang.toLowerCase().startsWith(prefix));
+      if (matchedVoice) {
+        utterance.voice = matchedVoice;
+        utterance.lang = matchedVoice.lang;
+      }
+    }
+
+    synth.speak(utterance);
   } catch {
     // Ignore speech synthesis errors in restricted environments
   }
