@@ -236,8 +236,18 @@ export function MapExplorer() {
         ? ((await parkingRes.json()) as { parking_lots?: ExplorerParking[] })
         : { parking_lots: [] };
 
-      const fetchedPlaces = placesJson.places ?? [];
-      const fetchedParking = parkingJson.parking_lots ?? [];
+      const fetchedPlaces = (placesJson.places ?? [])
+        .map((p) => ({
+          ...p,
+          distance_m: haversineMeters(center.lat, center.lng, p.lat, p.lng),
+        }))
+        .sort((a, b) => a.distance_m - b.distance_m);
+      const fetchedParking = (parkingJson.parking_lots ?? [])
+        .map((pk) => ({
+          ...pk,
+          distance_m: haversineMeters(center.lat, center.lng, pk.lat, pk.lng),
+        }))
+        .sort((a, b) => a.distance_m - b.distance_m);
 
       setPlaces(fetchedPlaces);
       setParkingLots(
