@@ -1,6 +1,8 @@
 import { getSupabaseServerClient } from '@/lib/supabase';
 import type { UserRole, UserRow } from '@/types/database';
 
+export const PRIMARY_ADMIN_EMAIL = 'blalysryalsydmhmd739@gmail.com';
+
 export interface AuthenticatedUserWithRole {
   id: string;
   email: string;
@@ -57,9 +59,14 @@ export async function getCurrentUserWithRole(
       .eq('id', authData.user.id)
       .maybeSingle();
 
+    const email = (authData.user.email ?? '').toLowerCase();
     const rawRole = profile?.role;
     const role: UserRole =
-      rawRole === 'admin' || rawRole === 'moderator' ? rawRole : 'user';
+      email === PRIMARY_ADMIN_EMAIL
+        ? 'admin'
+        : rawRole === 'moderator'
+          ? 'moderator'
+          : 'user';
 
     return {
       id: authData.user.id,

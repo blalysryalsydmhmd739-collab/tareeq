@@ -3,6 +3,7 @@
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { Check, ShieldAlert, ShieldCheck, X } from 'lucide-react';
+import { PRIMARY_ADMIN_EMAIL } from '@/lib/auth-guard';
 import { getSupabaseBrowserClient } from '@/lib/supabase';
 import type {
   AccessibilityReportRow,
@@ -46,10 +47,13 @@ export default function AdminDashboardPage() {
         .eq('id', session.user.id)
         .maybeSingle();
 
+      const userEmail = (session.user.email ?? '').toLowerCase();
       const resolvedRole: UserRole =
-        profile?.role === 'admin' || profile?.role === 'moderator'
-          ? profile.role
-          : 'user';
+        userEmail === PRIMARY_ADMIN_EMAIL
+          ? 'admin'
+          : profile?.role === 'moderator'
+            ? 'moderator'
+            : 'user';
       setRole(resolvedRole);
 
       if (resolvedRole === 'moderator' || resolvedRole === 'admin') {
