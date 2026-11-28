@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import dynamic from 'next/dynamic';
 import { APIProvider, Map as GoogleMap, Marker } from '@vis.gl/react-google-maps';
 import { AnimatePresence } from 'framer-motion';
 import {
@@ -83,6 +84,11 @@ const DEMO_PARKING_FALLBACK: ExplorerParking[] = [
     distance_m: 1380,
   },
 ];
+
+const LeafletFallbackMap = dynamic(
+  () => import('@/components/map/LeafletFallbackMap').then((m) => m.LeafletFallbackMap),
+  { ssr: false }
+);
 
 function haversineMeters(lat1: number, lng1: number, lat2: number, lng2: number): number {
   const R = 6371000;
@@ -192,6 +198,9 @@ export function MapExplorer() {
   useEffect(() => {
     const win = window as unknown as { gm_authFailure?: () => void };
     win.gm_authFailure = () => {
+      if (process.env.NODE_ENV !== 'production') {
+        console.warn('[MapExplorer] Google Maps auth failed, switching to Leaflet fallback.');
+      }
       setMapAuthFailed(true);
     };
     return () => {
@@ -602,11 +611,15 @@ export function MapExplorer() {
               </GoogleMap>
             </APIProvider>
           ) : (
-            <iframe
-              title={`خريطة تفاعلية بديلة (${CITIES[city].label})`}
-              src={`https://www.openstreetmap.org/export/embed.html?bbox=${center.lng - 0.02},${center.lat - 0.015},${center.lng + 0.02},${center.lat + 0.015}&layer=mapnik&marker=${center.lat},${center.lng}`}
-              className="h-full w-full border-0"
-              loading="lazy"
+            <LeafletFallbackMap
+              center={center}
+              places={filteredPlaces}
+              parkingLots={filteredParking}
+              onSelectPlace={handleSelectPlace}
+              onSelectParking={(lot) => {
+                setSelectedId(lot.id);
+                setCenter({ lat: lot.lat, lng: lot.lng });
+              }}
             />
           )}
 

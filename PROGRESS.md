@@ -141,3 +141,7 @@
 - **Live Probe (`https://tareeq-rouge.vercel.app`)**: Verified zero console errors / `gm_authFailure` on `375×812` mobile map view.
 - **Resilient Fallback (`src/components/MapExplorer.tsx`)**: Registered `window.gm_authFailure` listener and replaced the static placeholder with an interactive OpenStreetMap embed (`openstreetmap.org/export/embed.html`) whenever `NEXT_PUBLIC_GOOGLE_MAPS_KEY` is absent or fails authentication.
 - **Verification**: `npm run build` passed; `tests/mobile-responsive.spec.ts` (4/4 passed).
+
+### 21. Interactive Leaflet Map Fallback (Zero `<iframe>`)
+- **Leaflet Map (`src/components/map/LeafletFallbackMap.tsx`)**: Replaced the `<iframe>` embed with a real interactive `leaflet` map (`L.map` + OpenStreetMap tile layer) plotting all filtered places and parking lots with color-coded `L.divIcon` SVG markers (`#059669`, `#D97706`, `#2563EB`) that open `PlaceDetailDrawer` on click.
+- **Verification**: Confirmed zero `<iframe>` tags in `src/`; `npm run build` passed; `tests/map-markers.spec.ts` & `tests/mobile-responsive.spec.ts` passed.
