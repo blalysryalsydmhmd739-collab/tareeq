@@ -92,6 +92,9 @@
   - `/api/health` → `{"status":"ok","services":{"supabase":"connected"}}`.
   - Main page → RTL Arabic UI, map explorer, and place search working correctly.
 
+## 6. Bug Fixes
+- **Auto-speak infinite loop fixed:** Isolated `useEffect` dependencies in `PlaceDetailDrawer.tsx` to prevent `isSpeaking` state changes from re-triggering auto-speak. Auto-speak now runs only once when place changes, keyboard shortcut handler separate.
+
 ### 10. Mobile Responsiveness & Zero Horizontal Overflow (360px–430px)
 - **Navbar (`src/components/Navbar.tsx`, `src/components/AuthButton.tsx`)**: Added `overflow-x-clip`, compact mobile spacing, shortened mobile Google sign-in label (`دخول`), and responsive padding.
 - **Filter Rows (`src/components/SearchFilterBar.tsx`)**: Made filter strips horizontally scrollable on mobile (`flex-nowrap overflow-x-auto scrollbar-none`) with `shrink-0 whitespace-nowrap` pills.
