@@ -207,12 +207,6 @@ export function Navbar() {
           >
             الخريطة
           </Link>
-          <Link
-            href="/profile"
-            className="inline-flex min-h-[44px] items-center rounded-lg px-2.5 text-xs font-bold hover:underline sm:px-3 sm:text-sm"
-          >
-            ملفي
-          </Link>
           {(role === 'moderator' || role === 'admin') && (
             <Link
               href="/admin"
