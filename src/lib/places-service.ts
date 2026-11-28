@@ -1,3 +1,4 @@
+import alexandriaPlacesJson from '@/data/alexandria-places.json';
 import { getSupabaseServerClient } from '@/lib/supabase';
 import type { AccessibilityTier } from '@/types/database';
 
@@ -228,27 +229,48 @@ async function fetchFallbackSeededPlaces(
     p_tier: status ?? null,
   });
 
-  if (error || !data) {
-    console.warn('[places-service] Supabase fallback query failed:', error?.message);
-    return [];
+  if (!error && data && data.length > 0) {
+    return data.map((row) => ({
+      id: row.id,
+      google_place_id: row.google_place_id,
+      name_ar: row.name_ar,
+      lat: row.lat,
+      lng: row.lng,
+      distance_m: Math.round(row.distance_m),
+      accessibility_tier: row.accessibility_tier,
+      confidence: 0.85,
+      has_ramp: row.has_ramp,
+      has_restroom: row.has_restroom,
+      has_parking: row.accessibility_tier === 'accessible',
+      kids_friendly: row.kids_friendly,
+      reports_count: 0,
+      data_source: 'supabase_seed',
+    }));
   }
 
-  return data.map((row) => ({
-    id: row.id,
-    google_place_id: row.google_place_id,
-    name_ar: row.name_ar,
-    lat: row.lat,
-    lng: row.lng,
-    distance_m: Math.round(row.distance_m),
-    accessibility_tier: row.accessibility_tier,
-    confidence: 0.85,
-    has_ramp: row.has_ramp,
-    has_restroom: row.has_restroom,
-    has_parking: row.accessibility_tier === 'accessible',
-    kids_friendly: row.kids_friendly,
-    reports_count: 0,
-    data_source: 'supabase_seed',
-  }));
+  // Fallback to verified OpenStreetMap Alexandria dataset (286 real places)
+  return (alexandriaPlacesJson as Array<{
+    id: string;
+    google_place_id: string;
+    name_ar: string;
+    lat: number;
+    lng: number;
+    accessibility_tier: AccessibilityTier;
+    has_ramp: boolean;
+    has_restroom: boolean;
+    has_parking: boolean;
+    kids_friendly: boolean;
+    formatted_address?: string;
+  }>)
+    .map((p) => ({
+      ...p,
+      distance_m: haversineDistanceMeters(lat, lng, p.lat, p.lng),
+      confidence: 0.8,
+      reports_count: 0,
+      data_source: 'supabase_seed' as const,
+    }))
+    .filter((p) => p.distance_m <= radius && (!status || p.accessibility_tier === status))
+    .sort((a, b) => a.distance_m - b.distance_m);
 }
 
 /**
