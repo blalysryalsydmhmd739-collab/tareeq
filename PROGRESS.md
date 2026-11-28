@@ -101,3 +101,6 @@
 - Converted status filters (`الكل`, `مجهز بالكامل`, `شبه مجهز`, `الجراجات`) into a unified Segmented Control (`bg-slate-100 p-1` with active `bg-white shadow-sm text-[#0B4F4A]`).
 - Consolidated City, Radius, Category, and Accessibility Checkboxes inside one `"تصفية"` popover button with active count badge and single `<ChevronDown />` icons.
 - Verified with `npm run build`, `tests/mobile-responsive.spec.ts` (3/3 passed), and `tests/search-filters.spec.ts` (1/1 passed).
+
+### 14. Documentation (`README.md`)
+- Created a comprehensive, GitHub-ready `README.md` matching the exact `package.json` dependencies, `.env.example` variables, `supabase/migrations/` order, `src/` directory structure, `/api/v1/*` endpoints, and RBAC roles.
