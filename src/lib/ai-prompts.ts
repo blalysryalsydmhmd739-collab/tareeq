@@ -100,21 +100,36 @@ export function buildSearchParserPrompt(userQuery: string): {
 
 استعلام المستخدم: "${userQuery}"
 
-أمثلة توضيحية لتدريب النموذج (Few-Shot Examples):
-1. استعلام: "عايز مكان هادي في سموحة لابني بكرسي متحرك"
-النتيجة: { "city": "alexandria", "searchQuery": "سموحة", "category": "all", "status": "all", "features": ["ramp", "kids"], "need": "sensory" }
+**قواعد صارمة لحقل searchQuery:**
+- يجب أن يحتوي **فقط** على اسم تجاري محدد (مثل "سيتي سنتر"، "مكتبة الإسكندرية") أو اسم حي/شارع محدد (مثل "سموحة"، "محرم بك"، "المعادي").
+- **لا تضع أبداً** كلمات وصفية عامة أو أنواع أماكن مثل: "كافيه"، "مطعم"، "مستشفى"، "مريح"، "هادي"، "مجهز"، "قريب"، "عايز"، "مكان"، "فيه".
+- إذا كان الاستعلام يصف **فقط نوع أو صفة عامة** بدون اسم محدد، أرجع searchQuery فارغًا "".
 
-2. استعلام: "أقرب مستشفى فيها أسانسير وجراج"
-النتيجة: { "city": "all", "searchQuery": "مستشفى", "category": "health", "status": "all", "features": ["parking"], "need": "wheelchair" }
+أمثلة توضيحية (Few-Shot Examples):
 
-3. استعلام: "كافيه فيه حمام مجهز في المعادي"
-النتيجة: { "city": "cairo", "searchQuery": "المعادي", "category": "dining", "status": "all", "features": ["restroom"], "need": "all" }
+1. استعلام: "كافيه مريح"
+النتيجة: { "searchQuery": "", "category": "dining", "status": "all", "features": [], "city": "all", "need": "sensory" }
 
-4. استعلام: "مطعم مجهز بالكامل في محرم بك"
-النتيجة: { "city": "alexandria", "searchQuery": "محرم بك", "category": "dining", "status": "accessible", "features": [], "need": "wheelchair" }
+2. استعلام: "عايز مكان هادي في سموحة لابني بكرسي متحرك"
+النتيجة: { "searchQuery": "سموحة", "city": "alexandria", "category": "all", "status": "all", "features": ["ramp", "kids"], "need": "sensory" }
 
-5. استعلام: "مكان مناسب للصم وفيه لوحات واضحة"
-النتيجة: { "city": "all", "searchQuery": "", "category": "all", "status": "all", "features": [], "need": "hearing" }
+3. استعلام: "أقرب مستشفى فيها أسانسير وجراج"
+النتيجة: { "searchQuery": "", "category": "health", "status": "all", "features": ["parking"], "city": "all", "need": "wheelchair" }
+
+4. استعلام: "كافيه فيه حمام مجهز في المعادي"
+النتيجة: { "searchQuery": "المعادي", "city": "cairo", "category": "dining", "status": "all", "features": ["restroom"], "need": "all" }
+
+5. استعلام: "مطعم مجهز بالكامل في محرم بك"
+النتيجة: { "searchQuery": "محرم بك", "city": "alexandria", "category": "dining", "status": "accessible", "features": [], "need": "wheelchair" }
+
+6. استعلام: "مكتبة الإسكندرية"
+النتيجة: { "searchQuery": "مكتبة الإسكندرية", "city": "alexandria", "category": "education", "status": "all", "features": [], "need": "all" }
+
+7. استعلام: "سيتي سنتر"
+النتيجة: { "searchQuery": "سيتي سنتر", "city": "all", "category": "shopping", "status": "all", "features": [], "need": "all" }
+
+8. استعلام: "مطعم صديق للأطفال"
+النتيجة: { "searchQuery": "", "category": "dining", "status": "all", "features": ["kids"], "city": "all", "need": "all" }
 
 أخرج كائن JSON متوافقاً تماماً مع المخطط دون أي نص إضافي أو رموز تعبيرية.`;
 

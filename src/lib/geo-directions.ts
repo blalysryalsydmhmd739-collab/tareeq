@@ -51,9 +51,30 @@ export function getDirectionSummary(
 }
 
 export function buildGoogleMapsDirectionsUrl(
-  lat: number,
-  lng: number,
-  travelMode: 'walking' | 'driving' = 'walking'
+  destLat: number,
+  destLng: number,
+  travelMode: 'walking' | 'driving' = 'walking',
+  originLat?: number,
+  originLng?: number
 ): string {
-  return `https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}&travelmode=${travelMode}`;
+  // Only include origin if provided and at least 50m away from destination
+  let url = `https://www.google.com/maps/dir/?api=1&destination=${destLat},${destLng}&travelmode=${travelMode}`;
+  
+  if (originLat !== undefined && originLng !== undefined) {
+    const R = 6371000;
+    const toRad = (deg: number) => (deg * Math.PI) / 180;
+    const dLat = toRad(destLat - originLat);
+    const dLng = toRad(destLng - originLng);
+    const a =
+      Math.sin(dLat / 2) ** 2 +
+      Math.cos(toRad(originLat)) * Math.cos(toRad(destLat)) * Math.sin(dLng / 2) ** 2;
+    const distanceM = Math.round(2 * R * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a)));
+    
+    // Only add origin if at least 50m away
+    if (distanceM >= 50) {
+      url += `&origin=${originLat},${originLng}`;
+    }
+  }
+  
+  return url;
 }

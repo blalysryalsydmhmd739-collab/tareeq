@@ -81,8 +81,10 @@ export function formatTransitNarration(transit: {
 
 export function usePlaceSpeech(preferredLanguage: PreferredLanguage = 'ar') {
   const [isSpeaking, setIsSpeaking] = useState(false);
+  const [audioBlockedHint, setAudioBlockedHint] = useState(false);
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const abortControllerRef = useRef<AbortController | null>(null);
+  const isMountedRef = useRef(true);
 
   const stop = useCallback(() => {
     if (abortControllerRef.current) {
@@ -108,11 +110,14 @@ export function usePlaceSpeech(preferredLanguage: PreferredLanguage = 'ar') {
       }
     }
 
-    setIsSpeaking(false);
+    if (isMountedRef.current) {
+      setIsSpeaking(false);
+    }
   }, []);
 
   const fallbackToWebSpeech = useCallback(
     (textToSpeak: string) => {
+      if (!isMountedRef.current) return;
       if (typeof window === 'undefined' || !('speechSynthesis' in window)) {
         setIsSpeaking(false);
         return;
@@ -142,14 +147,20 @@ export function usePlaceSpeech(preferredLanguage: PreferredLanguage = 'ar') {
           }
         }
 
-        utterance.onstart = () => setIsSpeaking(true);
-        utterance.onend = () => setIsSpeaking(false);
-        utterance.onerror = () => setIsSpeaking(false);
+        utterance.onstart = () => {
+          if (isMountedRef.current) setIsSpeaking(true);
+        };
+        utterance.onend = () => {
+          if (isMountedRef.current) setIsSpeaking(false);
+        };
+        utterance.onerror = () => {
+          if (isMountedRef.current) setIsSpeaking(false);
+        };
 
         setIsSpeaking(true);
         synth.speak(utterance);
       } catch {
-        setIsSpeaking(false);
+        if (isMountedRef.current) setIsSpeaking(false);
       }
     },
     [preferredLanguage]
@@ -157,6 +168,7 @@ export function usePlaceSpeech(preferredLanguage: PreferredLanguage = 'ar') {
 
   const speakText = useCallback(
     async (rawText: string) => {
+      if (!isMountedRef.current) return;
       stop();
 
       const text =
@@ -167,14 +179,19 @@ export function usePlaceSpeech(preferredLanguage: PreferredLanguage = 'ar') {
       const controller = new AbortController();
       abortControllerRef.current = controller;
       setIsSpeaking(true);
+      setAudioBlockedHint(false);
 
       try {
+        const timeoutId = setTimeout(() => controller.abort(), 2000);
+        
         const response = await fetch('/api/v1/tts', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ text, preferredLanguage }),
           signal: controller.signal,
         });
+
+        clearTimeout(timeoutId);
 
         if (!response.ok) {
           fallbackToWebSpeech(text);
@@ -195,22 +212,43 @@ export function usePlaceSpeech(preferredLanguage: PreferredLanguage = 'ar') {
         const audio = new Audio(`data:${data.mimeType || 'audio/mpeg'};base64,${data.audioBase64}`);
         audioRef.current = audio;
 
-        audio.onplay = () => setIsSpeaking(true);
+        audio.onplay = () => {
+          if (isMountedRef.current) setIsSpeaking(true);
+        };
         audio.onended = () => {
-          setIsSpeaking(false);
-          audioRef.current = null;
+          if (isMountedRef.current) {
+            setIsSpeaking(false);
+            audioRef.current = null;
+          }
         };
         audio.onerror = () => {
           audioRef.current = null;
-          fallbackToWebSpeech(text);
+          if (isMountedRef.current) {
+            fallbackToWebSpeech(text);
+          }
         };
 
-        await audio.play();
+        try {
+          await audio.play();
+        } catch (playErr: unknown) {
+          // NotAllowedError on mobile - autoplay blocked
+          if (playErr instanceof Error && playErr.name === 'NotAllowedError') {
+            if (isMountedRef.current) {
+              setAudioBlockedHint(true);
+              setIsSpeaking(false);
+            }
+          } else {
+            fallbackToWebSpeech(text);
+          }
+        }
       } catch (err: unknown) {
         if (err instanceof Error && err.name === 'AbortError') {
+          fallbackToWebSpeech(text);
           return;
         }
-        fallbackToWebSpeech(text);
+        if (isMountedRef.current) {
+          fallbackToWebSpeech(text);
+        }
       }
     },
     [stop, preferredLanguage, fallbackToWebSpeech]
@@ -224,17 +262,21 @@ export function usePlaceSpeech(preferredLanguage: PreferredLanguage = 'ar') {
   );
 
   useEffect(() => {
+    isMountedRef.current = true;
+    
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         stop();
       }
     };
     window.addEventListener('keydown', handleKeyDown);
+    
     return () => {
+      isMountedRef.current = false;
       window.removeEventListener('keydown', handleKeyDown);
       stop();
     };
   }, [stop]);
 
-  return { speakPlace, speakText, stop, isSpeaking };
+  return { speakPlace, speakText, stop, isSpeaking, audioBlockedHint };
 }

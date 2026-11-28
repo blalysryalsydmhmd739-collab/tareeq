@@ -64,6 +64,15 @@ describe('Centralized AI Prompts & Grounding (ai-prompts.ts)', () => {
       expect(SEARCH_PARSER_SCHEMA.required).toContain('city');
       expect(SEARCH_PARSER_SCHEMA.required).toContain('need');
     });
+
+    it('includes examples that strip generic descriptive words from searchQuery', () => {
+      const { prompt } = buildSearchParserPrompt('كافيه مريح');
+      // Verify few-shot example for "كافيه مريح" shows searchQuery: ""
+      expect(prompt).toContain('كافيه مريح');
+      expect(prompt).toContain('"searchQuery": ""');
+      // Verify instructions mention returning empty searchQuery
+      expect(prompt).toContain('أرجع searchQuery فارغًا');
+    });
   });
 
   describe('buildPhotoInspectorPrompt', () => {

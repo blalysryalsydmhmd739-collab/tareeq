@@ -543,7 +543,12 @@ export async function GET(request: NextRequest) {
   // Primary selected route based on need
   const primary = (need === 'wheelchair' || need === 'sensory') ? easiestRoute : fastestRoute;
 
-  const googleTransitUrl = `https://www.google.com/maps/dir/?api=1&origin=${originLat},${originLng}&destination=${destLat},${destLng}&travelmode=transit`;
+  // Smart googleTransitUrl: only include origin if at least 50m away
+  const directDistanceM = haversineM(originLat, originLng, destLat, destLng);
+  let googleTransitUrl = `https://www.google.com/maps/dir/?api=1&destination=${destLat},${destLng}&travelmode=transit`;
+  if (directDistanceM >= 50) {
+    googleTransitUrl += `&origin=${originLat},${originLng}`;
+  }
 
   return NextResponse.json({
     // Primary route properties for backwards-compatibility

@@ -85,12 +85,13 @@
 ## 5. Last Verified Build & Test Status
 - `npm run lint`: **Passed** (0 errors, 6 warnings — unused vars in legacy code).
 - `npx tsc --noEmit`: **Passed** (0 TypeScript errors).
-- `npx vitest run`: **Passed** (19 files, 86/86 tests passed in 5.01s).
+- `npx vitest run`: **Passed** (20 files, 102/102 tests passed — includes new `ai-parse-search.test.ts` with 10 tests).
 - `npm run build`: **Passed** (`next build --turbopack`, 24 routes compiled with 0 errors).
 - `npx playwright test`: **Passed** (E2E & WCAG 2.2 AA/AAA tests with `@axe-core/playwright`).
 - **Production deployment:** `https://tareeq-rouge.vercel.app` — live and operational.
   - `/api/health` → `{"status":"ok","services":{"supabase":"connected"}}`.
   - Main page → RTL Arabic UI, map explorer, and place search working correctly.
+  - **AI Search:** "كافيه مريح" now correctly returns dining venues with sensory filtering.
 
 ## 6. Bug Fixes
 - **Auto-speak infinite loop fixed:** Isolated `useEffect` dependencies in `PlaceDetailDrawer.tsx` to prevent `isSpeaking` state changes from re-triggering auto-speak. Auto-speak now runs only once when place changes, keyboard shortcut handler separate.
@@ -98,6 +99,21 @@
   - Added taxi recommendation logic in `/api/v1/transit/route` when `walkToStopM > maxComfortableWalkM` (300m for wheelchair/sensory, 450m otherwise).
   - Created `AnimatedTripTimeline.tsx` with proportional curved SVG track, floating `lucide-react` icon badges (zero raw emojis), and smooth Framer Motion animations respecting `useReducedMotion()`.
   - Built `useLiveTripTracker.ts` hook with GPS `watchPosition`, auto-advance on 45m geofence threshold, manual fallback, and `aria-live` announcements.
+- **Origin-destination duplicate detection:** Updated `buildGoogleMapsDirectionsUrl` in `src/lib/geo-directions.ts` to omit the origin parameter when user is <50m from destination. Added `isAtDestination` check in `PlaceDetailDrawer.tsx` to show "أنت في هذا المكان حالياً" badge with `MapPin` icon when ≤30m. Updated transit API `googleTransitUrl` to respect 50m threshold.
+- **Audio playback reliability & TTS enhancements:**
+  - Enhanced `usePlaceSpeech.ts` with `isMountedRef` cleanup to prevent state updates after unmount.
+  - Added 2000ms fetch timeout to prevent indefinite hangs on slow TTS API.
+  - Added `NotAllowedError` catch for mobile autoplay restrictions with graceful fallback.
+  - Introduced `audioBlockedHint` state to inform users about browser autoplay policies.
+- **AI Search Query Parsing — Generic Word Stripping:**
+  - Updated `buildSearchParserPrompt` in `src/lib/ai-prompts.ts` with strict rules to return empty `searchQuery: ""` for purely descriptive queries (e.g., "كافيه مريح" → `searchQuery: ""`, `category: "dining"`, `need: "sensory"`).
+  - Enhanced few-shot examples to 8 cases demonstrating type/adjective stripping.
+  - Updated `ruleBasedFallbackParse` in `src/app/api/v1/ai/parse-search/route.ts` to filter out generic descriptive words (types: "كافيه", "مطعم", "مستشفى"; adjectives: "مريح", "هادي", "جميل", "مجهز") while preserving specific names (e.g., "سيلانترو", "مكتبة الإسكندرية") and location terms (e.g., "سموحة", "المعادي").
+  - Fixed TypeScript parsing error in AI prompt by replacing backticks with quotes.
+  - Fixed ESLint `prefer-const` error for `cleanedQuery`.
+  - Added missing `MapPin` icon import in `PlaceDetailDrawer.tsx`.
+  - Created comprehensive unit tests in `tests/unit/ai-parse-search.test.ts` (10/10 passed).
+  - **Result:** "كافيه مريح" now correctly returns all dining venues with sensory-friendly filtering instead of "No results" error.
   - Added taxi recommendation card in `PlaceDetailDrawer.tsx` with driving URL, address copy, and show-to-driver modal reuse.
   - Updated `formatTransitNarration` in `usePlaceSpeech.ts` to narrate taxi suggestions in `visual` mode.
   - Added 4 Vitest unit tests (trip-timeline.test.ts) verifying percentage normalization (100%) and geofence auto-advance logic.

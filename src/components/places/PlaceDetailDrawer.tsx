@@ -17,6 +17,7 @@ import {
   Footprints,
   Heart,
   Map as MapIcon,
+  MapPin,
   Maximize2,
   MessageSquare,
   Navigation,
@@ -361,6 +362,20 @@ export function PlaceDetailDrawer({
 
   const directionsUrl = `https://www.google.com/maps/dir/?api=1&destination=${place.lat},${place.lng}`;
 
+  // Check if user is already at destination (within 30m)
+  const distanceToPlace = React.useMemo(() => {
+    const R = 6371000;
+    const toRad = (deg: number) => (deg * Math.PI) / 180;
+    const dLat = toRad(place.lat - userCenter.lat);
+    const dLng = toRad(place.lng - userCenter.lng);
+    const a =
+      Math.sin(dLat / 2) ** 2 +
+      Math.cos(toRad(userCenter.lat)) * Math.cos(toRad(place.lat)) * Math.sin(dLng / 2) ** 2;
+    return Math.round(2 * R * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a)));
+  }, [place.lat, place.lng, userCenter.lat, userCenter.lng]);
+
+  const isAtDestination = distanceToPlace <= 30;
+
   return (
     <>
       {/* Drawer panel as clean in-flow card */}
@@ -467,34 +482,43 @@ export function PlaceDetailDrawer({
         )}
 
         {/* Turn-by-Turn Navigation & Companion Share */}
-        <div className="space-y-2">
-          <a
-            href={buildGoogleMapsDirectionsUrl(place.lat, place.lng, 'walking')}
-            target="_blank"
-            rel="noopener noreferrer"
-            aria-label={`ابدأ التوجيه الصوتي مشياً إلى ${place.name_ar} عبر خرائط جوجل`}
-            className="flex min-h-[56px] w-full items-center justify-center gap-2 rounded-2xl bg-[#0B4F4A] px-4 text-sm font-extrabold text-white shadow-sm hover:bg-[#083b37]"
+        {isAtDestination ? (
+          <div
+            role="status"
+            className="flex min-h-[56px] items-center justify-center gap-2 rounded-2xl bg-teal-50 border-2 border-teal-500 px-4 py-3 text-sm font-extrabold text-teal-900"
           >
-            <Navigation className="h-5 w-5 shrink-0" aria-hidden="true" />
-            <span>ابدأ التوجيه الصوتي مشياً (خرائط جوجل)</span>
-          </a>
-
-          <div className="grid grid-cols-2 gap-2">
+            <MapPin className="h-5 w-5 shrink-0 text-teal-700" aria-hidden="true" />
+            <span>أنت في هذا المكان حالياً</span>
+          </div>
+        ) : (
+          <div className="space-y-2">
             <a
-              href={buildGoogleMapsDirectionsUrl(place.lat, place.lng, 'driving')}
+              href={buildGoogleMapsDirectionsUrl(place.lat, place.lng, 'walking', userCenter.lat, userCenter.lng)}
               target="_blank"
               rel="noopener noreferrer"
-              aria-label={`توجيه بالسيارة أو للمرافق إلى ${place.name_ar}`}
-              className="flex min-h-[48px] items-center justify-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3 text-xs font-bold text-slate-900 hover:bg-slate-50"
+              aria-label={`ابدأ التوجيه الصوتي مشياً إلى ${place.name_ar} عبر خرائط جوجل`}
+              className="flex min-h-[56px] w-full items-center justify-center gap-2 rounded-2xl bg-[#0B4F4A] px-4 text-sm font-extrabold text-white shadow-sm hover:bg-[#083b37]"
             >
-              <Navigation className="h-4 w-4 shrink-0" aria-hidden="true" />
-              <span>توجيه بالسيارة / للمرافق</span>
+              <Navigation className="h-5 w-5 shrink-0" aria-hidden="true" />
+              <span>ابدأ التوجيه الصوتي مشياً (خرائط جوجل)</span>
             </a>
 
-            <button
-              type="button"
-              onClick={async () => {
-                const url = buildGoogleMapsDirectionsUrl(place.lat, place.lng, 'walking');
+            <div className="grid grid-cols-2 gap-2">
+              <a
+                href={buildGoogleMapsDirectionsUrl(place.lat, place.lng, 'driving', userCenter.lat, userCenter.lng)}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label={`توجيه بالسيارة أو للمرافق إلى ${place.name_ar}`}
+                className="flex min-h-[48px] items-center justify-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3 text-xs font-bold text-slate-900 hover:bg-slate-50"
+              >
+                <Navigation className="h-4 w-4 shrink-0" aria-hidden="true" />
+                <span>توجيه بالسيارة / للمرافق</span>
+              </a>
+
+              <button
+                type="button"
+                onClick={async () => {
+                  const url = buildGoogleMapsDirectionsUrl(place.lat, place.lng, 'walking', userCenter.lat, userCenter.lng);
                 if (navigator.share) {
                   try {
                     await navigator.share({
@@ -528,6 +552,7 @@ export function PlaceDetailDrawer({
             </p>
           )}
         </div>
+        )}
 
         {/* Adaptive Public Transit Guide */}
         {currentRoute && (

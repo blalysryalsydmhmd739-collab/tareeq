@@ -64,8 +64,30 @@ function ruleBasedFallbackParse(rawQuery: string): ParsedSearchResponse {
   if (q.includes('مجهز بالكامل') || q.includes('مجهز تماماً')) status = 'accessible';
   else if (q.includes('شبه مجهز')) status = 'partial';
 
+  // Generic type/adjective words to strip (keep in category/need/features only)
+  // We only strip descriptive words that don't add search value
+  const genericWords = [
+    'مطعم', 'كافيه', 'مقهى', 'مستشفى', 'عيادة', 'صيدلية', 
+    'بنك', 'مصلحة', 'بريد', 'مول', 'سوبرماركت', 'محل',
+    'حديقة', 'منتزه', 'شاطئ', 'نادي', 'مدرسة', 'جامعة', 'معهد', 'مكتبة',
+    'مريح', 'هادي', 'واسع', 'نظيف', 'جميل', 'رائع', 'ممتاز', 'قريب',
+    'مجهز', 'ميسر', 'سهل', 'بسيط', 'آمن', 'جيد', 'كويس',
+    'مجهز بالكامل', 'مجهز تماماً', 'شبه مجهز', 'جزئي',
+  ];
+
+  // Split by spaces and filter out only the generic descriptive words
+  const cleanedQuery = rawQuery.trim()
+    .split(/\s+/)
+    .filter(word => {
+      const lowerWord = word.toLowerCase();
+      // Exact match only, don't use includes() to avoid over-stripping
+      return !genericWords.includes(lowerWord);
+    })
+    .join(' ')
+    .trim();
+
   return {
-    searchQuery: rawQuery.trim(),
+    searchQuery: cleanedQuery,
     category,
     status,
     features,
