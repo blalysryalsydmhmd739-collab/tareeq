@@ -11,6 +11,7 @@ import {
   MessageSquare,
   Navigation,
   ShieldCheck,
+  Star,
   X,
 } from 'lucide-react';
 import type { ExplorerPlace } from '@/components/MapExplorer';
@@ -28,6 +29,7 @@ interface PlaceDetailDrawerProps {
 interface LocalReview {
   id: string;
   author: string;
+  rating: number;
   text: string;
   date: string;
 }
@@ -47,11 +49,13 @@ export function PlaceDetailDrawer({
     {
       id: 'rev-1',
       author: 'أحمد محمود',
+      rating: 5,
       text: 'المدخل واضح والمنحدر مريح، والتعامل من الموظفين ممتاز.',
       date: 'منذ يومين',
     },
   ]);
   const [newReview, setNewReview] = useState('');
+  const [rating, setRating] = useState<number>(5);
   const [favorited, setFavorited] = useState(false);
 
   useEffect(() => {
@@ -76,12 +80,14 @@ export function PlaceDetailDrawer({
       {
         id: `rev-${Date.now()}`,
         author: 'زائر طريق',
+        rating,
         text: newReview.trim(),
         date: 'الآن',
       },
       ...prev,
     ]);
     setNewReview('');
+    setRating(5);
   };
 
   const directionsUrl = `https://www.google.com/maps/dir/?api=1&destination=${place.lat},${place.lng}`;
@@ -249,24 +255,53 @@ export function PlaceDetailDrawer({
             <span>التعليقات والمراجعات ({reviews.length})</span>
           </h4>
 
-          <form onSubmit={handleAddReview} className="flex gap-2">
-            <label htmlFor="place-review-input" className="sr-only">
-              أضف تعليقاً أو مراجعة عن المكان
-            </label>
-            <input
-              id="place-review-input"
-              type="text"
-              value={newReview}
-              onChange={(e) => setNewReview(e.target.value)}
-              placeholder="شارك تجربتك عن سهولة الوصول..."
-              className="min-h-[44px] flex-1 rounded-xl border border-slate-300 px-3 text-sm"
-            />
-            <button
-              type="submit"
-              className="min-h-[44px] rounded-xl bg-emerald-800 px-4 text-xs font-bold text-white hover:bg-emerald-900"
+          <form onSubmit={handleAddReview} className="space-y-2">
+            <div
+              role="radiogroup"
+              aria-label="التقييم بالنجوم من 1 إلى 5"
+              className="flex items-center gap-1"
             >
-              إرسال
-            </button>
+              {[1, 2, 3, 4, 5].map((star) => (
+                <button
+                  key={star}
+                  type="button"
+                  role="radio"
+                  aria-checked={rating === star}
+                  aria-label={`${star} نجوم`}
+                  onClick={() => setRating(star)}
+                  className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg hover:bg-amber-50"
+                >
+                  <Star
+                    className={`h-5 w-5 ${
+                      star <= rating
+                        ? 'fill-amber-400 text-amber-500'
+                        : 'text-slate-300'
+                    }`}
+                    aria-hidden="true"
+                  />
+                </button>
+              ))}
+            </div>
+
+            <div className="flex gap-2">
+              <label htmlFor="place-review-input" className="sr-only">
+                أضف تعليقاً أو مراجعة عن المكان
+              </label>
+              <input
+                id="place-review-input"
+                type="text"
+                value={newReview}
+                onChange={(e) => setNewReview(e.target.value)}
+                placeholder="شارك تجربتك عن سهولة الوصول..."
+                className="min-h-[44px] flex-1 rounded-xl border border-slate-300 px-3 text-sm"
+              />
+              <button
+                type="submit"
+                className="min-h-[44px] rounded-xl bg-emerald-800 px-4 text-xs font-bold text-white hover:bg-emerald-900"
+              >
+                إرسال
+              </button>
+            </div>
           </form>
 
           <div className="space-y-2">
@@ -278,6 +313,19 @@ export function PlaceDetailDrawer({
                 <div className="flex items-center justify-between text-xs opacity-75">
                   <span className="font-bold">{rev.author}</span>
                   <span>{rev.date}</span>
+                </div>
+                <div className="mt-1 flex items-center gap-0.5" aria-label={`التقييم ${rev.rating} من 5`}>
+                  {[1, 2, 3, 4, 5].map((s) => (
+                    <Star
+                      key={s}
+                      className={`h-3.5 w-3.5 ${
+                        s <= rev.rating
+                          ? 'fill-amber-400 text-amber-500'
+                          : 'text-slate-300'
+                      }`}
+                      aria-hidden="true"
+                    />
+                  ))}
                 </div>
                 <p className="mt-1 leading-relaxed">{rev.text}</p>
               </div>
