@@ -4,8 +4,11 @@ import React, { useEffect, useState } from 'react';
 import { motion, useReducedMotion } from 'framer-motion';
 import {
   AlertTriangle,
+  Bus,
   CheckCircle2,
   ExternalLink,
+  Eye,
+  Footprints,
   Heart,
   Maximize2,
   MessageSquare,
@@ -13,6 +16,7 @@ import {
   Share2,
   ShieldCheck,
   Star,
+  TramFront,
   Volume2,
   VolumeX,
   X,
@@ -57,9 +61,39 @@ export function PlaceDetailDrawer({
     reducedMotion === 'always' ||
     osReducedMotion === true;
   const isHighContrast = themeMode === 'high_contrast';
-  const { speakPlace, stop, isSpeaking } = usePlaceSpeech(preferredLanguage);
+  const { speakPlace, speakText, stop, isSpeaking } = usePlaceSpeech(preferredLanguage);
 
   const [shareMsg, setShareMsg] = useState<string | null>(null);
+  const [transitData, setTransitData] = useState<{
+    boardingStop: { name_ar: string; is_wheelchair_accessible: boolean; has_visual_displays: boolean; is_quiet_friendly: boolean };
+    alightingStop: { name_ar: string; is_wheelchair_accessible: boolean; has_visual_displays: boolean; is_quiet_friendly: boolean };
+    transitMode: 'bus' | 'tram' | 'metro' | 'train';
+    lineName: string;
+    walkToStopM: number;
+    walkFromStopM: number;
+    accessibilityWarnings: string[];
+    googleTransitUrl: string;
+  } | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    const params = new URLSearchParams({
+      originLat: String(userCenter.lat),
+      originLng: String(userCenter.lng),
+      destLat: String(place.lat),
+      destLng: String(place.lng),
+      need: accessibilityNeed,
+    });
+    fetch(`/api/v1/transit/route?${params.toString()}`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((json) => {
+        if (active && json) setTransitData(json);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [place.lat, place.lng, userCenter.lat, userCenter.lng, accessibilityNeed]);
 
   useEffect(() => {
     if (accessibilityNeed === 'visual') {
@@ -274,6 +308,110 @@ export function PlaceDetailDrawer({
             </p>
           )}
         </div>
+
+        {/* Adaptive Public Transit Guide */}
+        {transitData && (
+          <section
+            aria-label="الوصول بالمواصلات العامة"
+            className="space-y-3 rounded-2xl border border-slate-200 bg-slate-50/70 p-4"
+          >
+            <div className="flex items-center justify-between gap-2">
+              <h3 className="flex items-center gap-2 text-sm font-extrabold text-slate-900">
+                {transitData.transitMode === 'tram' ? (
+                  <TramFront className="h-4 w-4 text-[#0B4F4A]" aria-hidden="true" />
+                ) : (
+                  <Bus className="h-4 w-4 text-[#0B4F4A]" aria-hidden="true" />
+                )}
+                <span>الوصول بالمواصلات العامة (أتوبيس / ترام)</span>
+              </h3>
+            </div>
+
+            {accessibilityNeed === 'visual' && (
+              <button
+                type="button"
+                onClick={() =>
+                  speakText(
+                    `امشِ ${transitData.walkToStopM} متر إلى محطة ${transitData.boardingStop.name_ar}، ثم اركب ${transitData.lineName} وانزل في ${transitData.alightingStop.name_ar}، ثم امشِ ${transitData.walkFromStopM} متر إلى وجهتك.`
+                  )
+                }
+                className="flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl bg-[#0B4F4A] px-3 text-xs font-extrabold text-white hover:bg-[#083b37]"
+              >
+                <Volume2 className="h-4 w-4 shrink-0" aria-hidden="true" />
+                <span>استمع لخطوات المواصلات</span>
+              </button>
+            )}
+
+            <ol className="space-y-2 text-xs font-bold text-slate-800">
+              <li className="flex items-center gap-2 rounded-xl bg-white p-2.5 shadow-xs">
+                <Footprints className="h-4 w-4 shrink-0 text-[#0B4F4A]" aria-hidden="true" />
+                <span>
+                  1. امشِ {transitData.walkToStopM} م إلى محطة{' '}
+                  <strong>{transitData.boardingStop.name_ar}</strong>
+                </span>
+                {accessibilityNeed === 'wheelchair' && (
+                  <span
+                    className={`mr-auto rounded-md px-2 py-0.5 text-[11px] ${
+                      transitData.boardingStop.is_wheelchair_accessible
+                        ? 'bg-emerald-100 text-emerald-900'
+                        : 'bg-amber-100 text-amber-900'
+                    }`}
+                  >
+                    {transitData.boardingStop.is_wheelchair_accessible
+                      ? 'محطة مجهزة بمنحدر'
+                      : 'بدون منحدر مؤكد'}
+                  </span>
+                )}
+                {accessibilityNeed === 'hearing' && transitData.boardingStop.has_visual_displays && (
+                  <span className="mr-auto inline-flex items-center gap-1 rounded-md bg-blue-50 px-2 py-0.5 text-[11px] text-blue-900">
+                    <Eye className="h-3 w-3" aria-hidden="true" />
+                    شاشة عرض
+                  </span>
+                )}
+              </li>
+
+              <li className="flex items-center gap-2 rounded-xl bg-white p-2.5 shadow-xs">
+                {transitData.transitMode === 'tram' ? (
+                  <TramFront className="h-4 w-4 shrink-0 text-[#0B4F4A]" aria-hidden="true" />
+                ) : (
+                  <Bus className="h-4 w-4 shrink-0 text-[#0B4F4A]" aria-hidden="true" />
+                )}
+                <span>2. اركب {transitData.lineName}</span>
+              </li>
+
+              <li className="flex items-center gap-2 rounded-xl bg-white p-2.5 shadow-xs">
+                <Footprints className="h-4 w-4 shrink-0 text-[#0B4F4A]" aria-hidden="true" />
+                <span>
+                  3. انزل في <strong>{transitData.alightingStop.name_ar}</strong> وامشِ{' '}
+                  {transitData.walkFromStopM} م
+                </span>
+              </li>
+            </ol>
+
+            {accessibilityNeed === 'sensory' &&
+              (transitData.boardingStop.is_quiet_friendly ||
+                transitData.alightingStop.is_quiet_friendly) && (
+                <p className="text-xs font-bold text-emerald-900">
+                  محطة هادئة نسبياً ومناسبة للراحة الحسية.
+                </p>
+              )}
+
+            {transitData.accessibilityWarnings.length > 0 && (
+              <p className="rounded-lg bg-amber-50 px-2.5 py-1.5 text-xs font-bold text-amber-950">
+                {transitData.accessibilityWarnings[0]}
+              </p>
+            )}
+
+            <a
+              href={transitData.googleTransitUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-3 text-xs font-extrabold text-slate-900 hover:bg-slate-100"
+            >
+              <ExternalLink className="h-4 w-4 shrink-0" aria-hidden="true" />
+              <span>افتح مسار المواصلات في خرائط جوجل</span>
+            </a>
+          </section>
+        )}
 
         {/* Adaptive Hearing Mode: High-Clarity Visual Checklist */}
         {accessibilityNeed === 'hearing' && (

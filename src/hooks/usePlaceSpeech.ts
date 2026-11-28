@@ -58,15 +58,14 @@ export function usePlaceSpeech(preferredLanguage: PreferredLanguage = 'ar') {
     setIsSpeaking(false);
   }, []);
 
-  const speakPlace = useCallback(
-    (place: SpeechPlaceInput, userLocation?: { lat: number; lng: number }) => {
+  const speakText = useCallback(
+    (rawText: string) => {
       if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
       try {
         const synth = window.speechSynthesis;
         synth.cancel();
         synth.resume();
 
-        const rawText = formatPlaceSpeechSummary(place, userLocation);
         const text =
           preferredLanguage === 'en' ? rawText : normalizeArabicForSpeech(rawText);
         const utterance = new SpeechSynthesisUtterance(text);
@@ -102,6 +101,13 @@ export function usePlaceSpeech(preferredLanguage: PreferredLanguage = 'ar') {
     [preferredLanguage]
   );
 
+  const speakPlace = useCallback(
+    (place: SpeechPlaceInput, userLocation?: { lat: number; lng: number }) => {
+      speakText(formatPlaceSpeechSummary(place, userLocation));
+    },
+    [speakText]
+  );
+
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
@@ -115,5 +121,5 @@ export function usePlaceSpeech(preferredLanguage: PreferredLanguage = 'ar') {
     };
   }, [stop]);
 
-  return { speakPlace, stop, isSpeaking };
+  return { speakPlace, speakText, stop, isSpeaking };
 }

@@ -177,6 +177,27 @@ export type Database = {
           distance_m: number;
         }[];
       };
+      find_nearby_transit_stops: {
+        Args: {
+          p_lat: number;
+          p_lng: number;
+          p_radius_m?: number;
+          p_wheelchair_only?: boolean;
+        };
+        Returns: {
+          id: string;
+          name_ar: string;
+          stop_type: 'bus' | 'tram' | 'metro' | 'train';
+          line_name_ar: string;
+          lat: number;
+          lng: number;
+          is_wheelchair_accessible: boolean;
+          has_visual_displays: boolean;
+          has_audio_announcements: boolean;
+          is_quiet_friendly: boolean;
+          distance_m: number;
+        }[];
+      };
     };
     Enums: {
       accessibility_tier: AccessibilityTier;

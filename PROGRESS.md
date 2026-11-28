@@ -149,3 +149,10 @@
 ### 22. Interactive Browser Responsiveness Audit (`responsive-click-audit.spec.ts`)
 - **Mobile Popover Positioning (`src/components/Navbar.tsx`, `src/components/SearchFilterBar.tsx`)**: Converted floating popovers (`إعدادات الوصول`, `تصفية`) to `fixed inset-x-3 top-20 max-h-[75dvh] overflow-y-auto z-50 sm:absolute ...` on mobile so they never clip on `360×800` viewports.
 - **Verification**: `npm run build` passed; `tests/responsive-click-audit.spec.ts` (3/3 passed across `360×800`, `375×812`, `1280×800`).
+
+### 23. Adaptive Public Transit & Accessible Stops Guide
+- **Database & RPC (`supabase/migrations/010_transit_stops.sql`)**: Created `public.transit_stops` with `GIST(location)`, public read RLS, `find_nearby_transit_stops` RPC, and seeded Alexandria tram & bus stops. Migration applied to live Supabase (`kmnbdcdkbxmtveugajbz`).
+- **Transit Route API (`src/app/api/v1/transit/route/route.ts`)**: Added Zod-validated `GET /api/v1/transit/route` returning `boardingStop`, `alightingStop`, `walkToStopM`, `walkFromStopM`, `accessibilityWarnings`, and `googleTransitUrl`.
+- **TypeScript Types (`src/types/database.ts`)**: Added `find_nearby_transit_stops` RPC definition to `Database.Functions` to satisfy the typed Supabase client.
+- **Adaptive Drawer UI (`src/components/places/PlaceDetailDrawer.tsx`, `src/hooks/usePlaceSpeech.ts`)**: Added **"الوصول بالمواصلات العامة (أتوبيس / ترام)"** with `visual` narration button, `hearing` visual step cards, `wheelchair` ramp badges/warnings, and `sensory` quiet-stop flags.
+- **Verification**: Vitest 16 files / 50 tests ✅, `npm run build` ✅ (17 routes, 0 type errors), Playwright 8/8 ✅ (`transit-drawer.spec.ts` 3/3, `adaptive-experience.spec.ts` 2/2, `responsive-click-audit.spec.ts` 3/3 across `360×800`, `375×812`, `1280×800`). Committed and pushed to `origin/main`.
