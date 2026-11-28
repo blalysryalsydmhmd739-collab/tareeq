@@ -2,7 +2,7 @@
 
 import React, { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
-import { Award, FileText, Heart, Lock, Save, Shield, UserCheck } from 'lucide-react';
+import { Award, FileText, Heart, Lock, Save, Shield, UserCheck, X } from 'lucide-react';
 import { FamilyQrLinker } from '@/components/profile/FamilyQrLinker';
 import { useAccessibility, type ThemeMode } from '@/context/AccessibilityContext';
 import {
@@ -491,11 +491,24 @@ export default function ProfilePage() {
                 role="alertdialog"
                 aria-labelledby="delete-account-title"
                 onClose={() => setIsDeleteDialogOpen(false)}
-                className="m-auto w-full max-w-md rounded-2xl border-2 border-red-700 bg-white p-6 text-slate-900 backdrop:bg-black/60"
+                onClick={(e) => {
+                  if (e.target === deleteDialogRef.current) setIsDeleteDialogOpen(false);
+                }}
+                className="m-auto w-full max-w-md rounded-2xl border-2 border-red-700 bg-white p-6 text-slate-900 backdrop:bg-slate-900/40"
               >
-                <h3 id="delete-account-title" className="text-lg font-extrabold text-red-800">
-                  تأكيد حذف الحساب نهائياً
-                </h3>
+                <div className="mb-3 flex items-center justify-between border-b border-red-200 pb-3">
+                  <h3 id="delete-account-title" className="text-lg font-extrabold text-red-800">
+                    تأكيد حذف الحساب نهائياً
+                  </h3>
+                  <button
+                    type="button"
+                    onClick={() => setIsDeleteDialogOpen(false)}
+                    aria-label="إغلاق النافذة"
+                    className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl border border-slate-300 hover:bg-slate-100"
+                  >
+                    <X className="h-5 w-5" aria-hidden="true" />
+                  </button>
+                </div>
                 <p className="mt-2 text-sm leading-relaxed">
                   هل أنت متأكد من رغبتك في حذف حسابك وجميع بياناتك؟ لا يمكن التراجع عن هذا الإجراء.
                 </p>

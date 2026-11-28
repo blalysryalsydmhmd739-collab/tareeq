@@ -2,7 +2,7 @@
 
 import React, { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
-import { Accessibility, User } from 'lucide-react';
+import { Accessibility, User, X } from 'lucide-react';
 import { AuthButton } from '@/components/AuthButton';
 import { TareeqLogo } from '@/components/ui/TareeqLogo';
 import {
@@ -83,6 +83,12 @@ export function Navbar() {
   const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
   const [isPopoverOpen, setIsPopoverOpen] = useState(false);
   const popoverContainerRef = useRef<HTMLDivElement | null>(null);
+  const popoverTriggerRef = useRef<HTMLButtonElement | null>(null);
+
+  const closePopover = () => {
+    setIsPopoverOpen(false);
+    popoverTriggerRef.current?.focus();
+  };
 
   useEffect(() => {
     if (
@@ -117,7 +123,7 @@ export function Navbar() {
 
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
-        setIsPopoverOpen(false);
+        closePopover();
       }
     };
 
@@ -126,7 +132,7 @@ export function Navbar() {
         popoverContainerRef.current &&
         !popoverContainerRef.current.contains(e.target as Node)
       ) {
-        setIsPopoverOpen(false);
+        closePopover();
       }
     };
 
@@ -243,6 +249,7 @@ export function Navbar() {
 
         <div ref={popoverContainerRef} className="relative">
           <button
+            ref={popoverTriggerRef}
             type="button"
             aria-label="إعدادات الوصول السريعة"
             aria-expanded={isPopoverOpen}
@@ -258,61 +265,91 @@ export function Navbar() {
           </button>
 
           {isPopoverOpen && (
-            <div
-              role="dialog"
-              aria-label="إعدادات الوصول"
-              className={`fixed inset-x-3 top-20 z-[2000] max-h-[75dvh] overflow-y-auto rounded-2xl border p-3 shadow-lg sm:absolute sm:inset-x-auto sm:top-auto sm:left-0 sm:mt-2 sm:w-64 ${
-                isHighContrast
-                  ? 'border-yellow-300 bg-black text-white'
-                  : 'border-slate-200 bg-white text-slate-900'
-              }`}
-            >
-              <p className="mb-2 border-b border-slate-200 pb-2 text-xs font-extrabold opacity-80">
-                إعدادات الوصول
-              </p>
-              <div className="flex flex-col gap-1">
-                <PillSwitch
-                  id="switch-high-contrast"
-                  label="تباين عالٍ"
-                  ariaLabel="تبديل وضع التباين العالي 7 إلى 1"
-                  checked={isHighContrast}
-                  onChange={() => {
-                    const nextMode: ThemeMode = isHighContrast
-                      ? 'standard'
-                      : 'high_contrast';
-                    toggleHighContrast();
-                    void syncPreferencesToProfile(nextMode, reducedMotion);
-                  }}
-                  isHighContrast={isHighContrast}
-                />
-                <PillSwitch
-                  id="switch-reduced-motion"
-                  label="تقليل الحركة"
-                  ariaLabel="تبديل تقليل الحركة"
-                  checked={isReducedMotion}
-                  onChange={() => {
-                    const nextMotion: ReducedMotionPref = isReducedMotion
-                      ? 'user'
-                      : 'always';
-                    toggleReducedMotion();
-                    void syncPreferencesToProfile(themeMode, nextMotion);
-                  }}
-                  isHighContrast={isHighContrast}
-                />
-                <PillSwitch
-                  id="switch-kids-mode"
-                  label="وضع الأطفال"
-                  ariaLabel="تبديل وضع الأطفال"
-                  checked={isKids}
-                  onChange={() => {
-                    const nextMode: ThemeMode = isKids ? 'standard' : 'kids';
-                    setThemeMode(nextMode);
-                    void syncPreferencesToProfile(nextMode, reducedMotion);
-                  }}
-                  isHighContrast={isHighContrast}
-                />
+            <>
+              {/* Clickable Backdrop */}
+              <div
+                className="fixed inset-0 z-[1990] bg-slate-900/30"
+                onClick={closePopover}
+                aria-hidden="true"
+              />
+
+              <div
+                role="dialog"
+                aria-label="إعدادات الوصول"
+                className={`fixed inset-x-3 top-20 z-[2000] max-h-[75dvh] overflow-y-auto rounded-2xl border p-3 shadow-lg sm:absolute sm:inset-x-auto sm:top-auto sm:left-0 sm:mt-2 sm:w-64 ${
+                  isHighContrast
+                    ? 'border-yellow-300 bg-black text-white'
+                    : 'border-slate-200 bg-white text-slate-900'
+                }`}
+              >
+                {/* Header Row with Title and Close Button */}
+                <div className="mb-2 flex items-center justify-between border-b border-slate-200 pb-2">
+                  <span className="text-xs font-extrabold opacity-80">إعدادات الوصول</span>
+                  <button
+                    type="button"
+                    onClick={closePopover}
+                    aria-label="إغلاق النافذة"
+                    className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg border border-slate-300 hover:bg-slate-100"
+                  >
+                    <X className="h-4 w-4" aria-hidden="true" />
+                  </button>
+                </div>
+
+                <div className="flex flex-col gap-1">
+                  <PillSwitch
+                    id="switch-high-contrast"
+                    label="تباين عالٍ"
+                    ariaLabel="تبديل وضع التباين العالي 7 إلى 1"
+                    checked={isHighContrast}
+                    onChange={() => {
+                      const nextMode: ThemeMode = isHighContrast
+                        ? 'standard'
+                        : 'high_contrast';
+                      toggleHighContrast();
+                      void syncPreferencesToProfile(nextMode, reducedMotion);
+                    }}
+                    isHighContrast={isHighContrast}
+                  />
+                  <PillSwitch
+                    id="switch-reduced-motion"
+                    label="تقليل الحركة"
+                    ariaLabel="تبديل تقليل الحركة"
+                    checked={isReducedMotion}
+                    onChange={() => {
+                      const nextMotion: ReducedMotionPref = isReducedMotion
+                        ? 'user'
+                        : 'always';
+                      toggleReducedMotion();
+                      void syncPreferencesToProfile(themeMode, nextMotion);
+                    }}
+                    isHighContrast={isHighContrast}
+                  />
+                  <PillSwitch
+                    id="switch-kids-mode"
+                    label="وضع الأطفال"
+                    ariaLabel="تبديل وضع الأطفال"
+                    checked={isKids}
+                    onChange={() => {
+                      const nextMode: ThemeMode = isKids ? 'standard' : 'kids';
+                      setThemeMode(nextMode);
+                      void syncPreferencesToProfile(nextMode, reducedMotion);
+                    }}
+                    isHighContrast={isHighContrast}
+                  />
+                </div>
+
+                {/* Bottom Done / Close Button */}
+                <div className="mt-3 border-t border-slate-200 pt-2">
+                  <button
+                    type="button"
+                    onClick={closePopover}
+                    className="inline-flex min-h-[48px] w-full items-center justify-center rounded-lg bg-[#0B4F4A] text-sm font-bold text-white shadow-sm hover:bg-[#083b37]"
+                  >
+                    تم / إغلاق
+                  </button>
+                </div>
               </div>
-            </div>
+            </>
           )}
         </div>
 

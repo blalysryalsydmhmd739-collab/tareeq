@@ -65,4 +65,29 @@ test.describe('Strict QA & Accessibility Audit', () => {
       }
     }
   });
+
+  test('zero iframes and multiple interactive map markers on desktop and mobile', async ({
+    page,
+  }) => {
+    // Desktop viewport
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto('/');
+    await page.waitForSelector('article');
+    await page.waitForSelector('.leaflet-marker-icon', { timeout: 10000 });
+
+    expect(await page.locator('iframe').count()).toBe(0);
+    const desktopMarkerCount = await page.locator('.leaflet-marker-icon').count();
+    expect(desktopMarkerCount).toBeGreaterThan(1);
+
+    // Mobile viewport: click "عرض الخريطة"
+    await page.setViewportSize({ width: 375, height: 812 });
+    await page.goto('/');
+    await page.waitForSelector('article');
+    await page.getByRole('button', { name: 'عرض الخريطة' }).click();
+    await page.waitForSelector('.leaflet-marker-icon', { timeout: 10000 });
+
+    expect(await page.locator('iframe').count()).toBe(0);
+    const mobileMarkerCount = await page.locator('.leaflet-marker-icon').count();
+    expect(mobileMarkerCount).toBeGreaterThan(1);
+  });
 });

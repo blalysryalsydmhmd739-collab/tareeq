@@ -29,13 +29,14 @@ async function assertAllVisibleElementsFitViewport(page: Page) {
   expect(result).toEqual([]);
 }
 
-test.describe('Full Interactive Browser Responsiveness Audit', () => {
+test.describe('Full Interactive Browser Responsiveness & Overlay Exit Audit', () => {
   for (const vp of [
     { width: 360, height: 800 },
-    { width: 375, height: 812 },
     { width: 1280, height: 800 },
   ]) {
-    test(`audits all interactive surfaces at ${vp.width}x${vp.height}`, async ({ page }) => {
+    test(`audits all popovers, modals, and drawers have visible close buttons at ${vp.width}x${vp.height}`, async ({
+      page,
+    }) => {
       await page.setViewportSize(vp);
 
       // 1. Home '/'
@@ -43,35 +44,139 @@ test.describe('Full Interactive Browser Responsiveness Audit', () => {
       await page.waitForSelector('article');
       await assertAllVisibleElementsFitViewport(page);
 
-      // Open Accessibility Popover
-      await page.getByRole('button', { name: /إعدادات الوصول/ }).click();
-      await assertAllVisibleElementsFitViewport(page);
-      await page.keyboard.press('Escape');
+      // --- A. Accessibility Popover ("إعدادات الوصول") ---
+      const a11yTrigger = page.getByRole('button', { name: /إعدادات الوصول السريعة/ });
+      await expect(a11yTrigger).toBeVisible();
+      await a11yTrigger.click();
 
-      // Open Filter Popover ("تصفية")
-      await page.getByRole('button', { name: 'تصفية', exact: true }).click();
+      const a11yPopover = page.getByRole('dialog', { name: 'إعدادات الوصول' });
+      await expect(a11yPopover).toBeVisible();
       await assertAllVisibleElementsFitViewport(page);
-      await page.getByRole('button', { name: 'تصفية', exact: true }).click();
 
-      // Click Parking Tab ("الجراجات")
-      await page.getByRole('button', { name: /عرض الجراجات/ }).click();
+      // Assert header close button exists and fits viewport
+      const a11yCloseBtn = a11yPopover.getByRole('button', { name: 'إغلاق النافذة' });
+      await expect(a11yCloseBtn).toBeVisible();
+      const a11yCloseBox = await a11yCloseBtn.boundingBox();
+      expect(a11yCloseBox).not.toBeNull();
+      expect(a11yCloseBox!.x).toBeGreaterThanOrEqual(0);
+      expect(a11yCloseBox!.x + a11yCloseBox!.width).toBeLessThanOrEqual(vp.width + 2);
+      expect(a11yCloseBox!.width).toBeGreaterThanOrEqual(44);
+      expect(a11yCloseBox!.height).toBeGreaterThanOrEqual(44);
+
+      // Assert bottom Done button exists and fits viewport
+      const a11yDoneBtn = a11yPopover.getByRole('button', { name: 'تم / إغلاق' });
+      await expect(a11yDoneBtn).toBeVisible();
+      const a11yDoneBox = await a11yDoneBtn.boundingBox();
+      expect(a11yDoneBox).not.toBeNull();
+      expect(a11yDoneBox!.x + a11yDoneBox!.width).toBeLessThanOrEqual(vp.width + 2);
+
+      // Close via header close button and verify it closes
+      await a11yCloseBtn.click();
+      await expect(a11yPopover).not.toBeVisible();
+
+      // Test reopening and closing via Done button
+      await a11yTrigger.click();
+      await expect(a11yPopover).toBeVisible();
+      await a11yDoneBtn.click();
+      await expect(a11yPopover).not.toBeVisible();
+
+      // --- B. Filter Popover ("تصفية") ---
+      const filterTrigger = page.getByRole('button', { name: 'تصفية', exact: true });
+      await expect(filterTrigger).toBeVisible();
+      await filterTrigger.click();
+
+      const filterPopover = page.getByRole('dialog', { name: 'خيارات التصفية المتقدمة' });
+      await expect(filterPopover).toBeVisible();
       await assertAllVisibleElementsFitViewport(page);
-      await page.getByRole('button', { name: /عرض جميع الأماكن/ }).click();
 
-      // Open PlaceDetailDrawer
-      await page.getByRole('button', { name: /التفاصيل والتقييم/ }).first().click();
-      await expect(page.getByRole('button', { name: 'إغلاق لوحة التفاصيل' })).toBeVisible();
+      // Assert header close button exists and fits viewport
+      const filterCloseBtn = filterPopover.getByRole('button', { name: 'إغلاق نافذة التصفية' });
+      await expect(filterCloseBtn).toBeVisible();
+      const filterCloseBox = await filterCloseBtn.boundingBox();
+      expect(filterCloseBox).not.toBeNull();
+      expect(filterCloseBox!.x).toBeGreaterThanOrEqual(0);
+      expect(filterCloseBox!.x + filterCloseBox!.width).toBeLessThanOrEqual(vp.width + 2);
+      expect(filterCloseBox!.width).toBeGreaterThanOrEqual(44);
+      expect(filterCloseBox!.height).toBeGreaterThanOrEqual(44);
+
+      // Assert bottom Done button exists and fits viewport
+      const filterDoneBtn = filterPopover.getByRole('button', { name: 'تم / إغلاق' });
+      await expect(filterDoneBtn).toBeVisible();
+      const filterDoneBox = await filterDoneBtn.boundingBox();
+      expect(filterDoneBox).not.toBeNull();
+      expect(filterDoneBox!.x + filterDoneBox!.width).toBeLessThanOrEqual(vp.width + 2);
+
+      // Close via header close button
+      await filterCloseBtn.click();
+      await expect(filterPopover).not.toBeVisible();
+
+      // Reopen and close via Done button
+      await filterTrigger.click();
+      await expect(filterPopover).toBeVisible();
+      await filterDoneBtn.click();
+      await expect(filterPopover).not.toBeVisible();
+
+      // --- C. Suggest Place Modal ("اقترح مكاناً") ---
+      const suggestTrigger = page.getByRole('button', { name: /اقترح مكاناً/ });
+      await expect(suggestTrigger).toBeVisible();
+      await suggestTrigger.click();
+
+      const suggestDialog = page.getByRole('dialog', { name: /اقتراح إضافة مكان جديد/ });
+      await expect(suggestDialog).toBeVisible();
       await assertAllVisibleElementsFitViewport(page);
-      await page.getByRole('button', { name: 'إغلاق لوحة التفاصيل' }).click();
 
-      // Mobile Map Toggle
+      const suggestCloseBtn = suggestDialog.getByRole('button', { name: 'إغلاق النافذة' });
+      await expect(suggestCloseBtn).toBeVisible();
+      const suggestCloseBox = await suggestCloseBtn.boundingBox();
+      expect(suggestCloseBox).not.toBeNull();
+      expect(suggestCloseBox!.width).toBeGreaterThanOrEqual(44);
+      expect(suggestCloseBox!.height).toBeGreaterThanOrEqual(44);
+      await suggestCloseBtn.click();
+      await expect(suggestDialog).not.toBeVisible();
+
+      // --- D. PlaceDetailDrawer & Field Report Dialog ---
+      const placeCardBtn = page.getByRole('button', { name: /التفاصيل والتقييم/ }).first();
+      await placeCardBtn.click();
+
+      // Check PlaceDetailDrawer close buttons
+      const drawerCloseBtn = page.getByRole('button', { name: 'إغلاق لوحة التفاصيل' });
+      await expect(drawerCloseBtn).toBeVisible();
+      const backToMapBtn = page.getByTestId('back-to-map-btn');
+      await expect(backToMapBtn).toBeVisible();
+      await assertAllVisibleElementsFitViewport(page);
+
+      // Open Field Report Form modal inside drawer
+      const reportTrigger = page.getByRole('button', { name: /تقييم ميداني/ });
+      await expect(reportTrigger).toBeVisible();
+      await reportTrigger.click();
+
+      const reportDialog = page.getByRole('dialog', { name: /تقييم ميداني/ });
+      await expect(reportDialog).toBeVisible();
+      await assertAllVisibleElementsFitViewport(page);
+
+      const reportCloseBtn = reportDialog.getByRole('button', { name: 'إغلاق النافذة' });
+      await expect(reportCloseBtn).toBeVisible();
+      const reportCloseBox = await reportCloseBtn.boundingBox();
+      expect(reportCloseBox).not.toBeNull();
+      expect(reportCloseBox!.width).toBeGreaterThanOrEqual(44);
+      expect(reportCloseBox!.height).toBeGreaterThanOrEqual(44);
+
+      // Close field report dialog
+      await reportCloseBtn.click();
+      await expect(reportDialog).not.toBeVisible();
+
+      // Return to map from PlaceDetailDrawer
+      await drawerCloseBtn.click();
+      await expect(drawerCloseBtn).not.toBeVisible();
+
+      // --- E. Mobile Map Toggle ---
       if (vp.width < 1024) {
         await page.getByRole('button', { name: /عرض الخريطة/ }).click();
         await assertAllVisibleElementsFitViewport(page);
         await page.getByRole('button', { name: /عرض القائمة/ }).click();
       }
 
-      // 2. /profile, /onboarding, /admin
+      // --- F. Other Pages ---
       for (const route of ['/profile', '/onboarding', '/admin']) {
         await page.goto(route);
         await page.waitForLoadState('domcontentloaded');

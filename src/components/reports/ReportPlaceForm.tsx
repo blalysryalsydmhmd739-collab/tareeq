@@ -202,8 +202,11 @@ export function ReportPlaceForm({ placeId, placeName }: ReportPlaceFormProps) {
       <dialog
         ref={dialogRef}
         onClose={() => setIsOpen(false)}
+        onClick={(e) => {
+          if (e.target === dialogRef.current) setIsOpen(false);
+        }}
         aria-labelledby={`report-title-${placeId}`}
-        className={`m-auto w-full max-w-lg rounded-2xl border-2 p-6 backdrop:bg-black/60 z-[2000] ${
+        className={`m-auto w-full max-w-lg rounded-2xl border-2 p-6 backdrop:bg-slate-900/40 z-[2000] ${
           isHighContrast
             ? 'border-yellow-300 bg-black text-white'
             : 'border-slate-300 bg-white text-slate-900'
@@ -216,8 +219,8 @@ export function ReportPlaceForm({ placeId, placeName }: ReportPlaceFormProps) {
           <button
             type="button"
             onClick={() => setIsOpen(false)}
-            aria-label="إغلاق نافذة التقييم الميداني"
-            className="inline-flex min-h-[48px] min-w-[48px] items-center justify-center rounded-xl border-2 border-slate-400"
+            aria-label="إغلاق النافذة"
+            className="inline-flex min-h-[48px] min-w-[48px] items-center justify-center rounded-xl border-2 border-slate-400 hover:bg-slate-100"
           >
             <X className="h-5 w-5" aria-hidden="true" />
           </button>

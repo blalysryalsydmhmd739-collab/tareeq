@@ -29,6 +29,16 @@
 
 ## 2. Completed Tasks
 
+### Agent Skills Installation
+- [x] Installed 4 high-value developer Agent Skills via `npx skills add`:
+  - `vercel-react-best-practices` — React/Next.js patterns and best practices
+  - `web-design-guidelines` — UI/UX design principles
+  - `supabase-postgres-best-practices` — PostgreSQL and Supabase patterns
+  - `frontend-design` — Frontend architecture and design
+- [x] Registered skills in `.antigravity/rules.md` Section 0 with consultation instruction.
+- [x] Fixed pre-existing type errors: added `has_elevator` to `ExplorerPlace` interface, added missing `formatPlaceSpeechSummary` import.
+- [x] Verified `npm run build` passes (24 routes, 0 errors).
+
 ### Weeks 1–6 (Foundation, APIs, Kids Mode, Auth/RBAC, Reporting, Live Parking, CI/CD)
 - [x] Project rules (`.antigravity/rules.md`), Next.js 15 RTL shell, PostGIS migrations (`001`–`005`, `seed.sql`), MongoDB TTL cache, Google Places API (New) + free fallback, Kids Mode (`وضع الأطفال`), Google OAuth (`/auth/callback`, `/onboarding`), `/profile`, `/admin` RBAC dashboard, field reporting (`ReportPlaceForm`, `/api/v1/reports/upload`), live parking occupancy (`ParkingOccupancyControl`, `/api/v1/parking/[id]/occupancy`), `/api/health`, GitHub Actions CI (`.github/workflows/ci.yml`), and `docs/DEPLOY_CHECKLIST.md`.
 

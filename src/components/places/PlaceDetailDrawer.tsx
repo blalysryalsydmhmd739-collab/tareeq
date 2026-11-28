@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
+import dynamic from 'next/dynamic';
 import { motion, useReducedMotion } from 'framer-motion';
 import {
   AlertTriangle,
@@ -34,6 +35,11 @@ import { useAccessibility } from '@/context/AccessibilityContext';
 import { formatPlaceSpeechSummary, formatTransitNarration, usePlaceSpeech } from '@/hooks/usePlaceSpeech';
 import { isFavoritePlace, toggleFavoritePlace } from '@/lib/favorites';
 import { buildGoogleMapsDirectionsUrl } from '@/lib/geo-directions';
+
+const LeafletFallbackMap = dynamic(
+  () => import('@/components/map/LeafletFallbackMap').then((m) => m.LeafletFallbackMap),
+  { ssr: false }
+);
 
 interface PlaceDetailDrawerProps {
   place: ExplorerPlace;
@@ -339,7 +345,6 @@ export function PlaceDetailDrawer({
   };
 
   const directionsUrl = `https://www.google.com/maps/dir/?api=1&destination=${place.lat},${place.lng}`;
-  const embedMapUrl = `https://maps.google.com/maps?q=${place.lat},${place.lng}&z=16&output=embed`;
 
   return (
     <>
@@ -923,18 +928,19 @@ export function PlaceDetailDrawer({
 
         {/* Mini Map + Route + Expand */}
         <div className="overflow-hidden rounded-2xl border border-slate-200">
-          <div className="relative h-44 w-full bg-slate-100">
-            <iframe
-              title={`خريطة ${place.name_ar}`}
-              src={embedMapUrl}
-              className="h-full w-full border-0"
-              loading="lazy"
+          <div className="relative isolate z-0 h-44 w-full bg-slate-100">
+            <LeafletFallbackMap
+              center={{ lat: place.lat, lng: place.lng }}
+              places={[place]}
+              parkingLots={[]}
+              onSelectPlace={() => {}}
+              onSelectParking={() => {}}
             />
             <button
               type="button"
               onClick={() => onExpandMap(place)}
               aria-label="تكبير الخريطة"
-              className="absolute top-2 left-2 inline-flex min-h-[40px] items-center gap-1.5 rounded-xl bg-white/95 px-3 py-1.5 text-xs font-bold text-slate-900 shadow-md hover:bg-white"
+              className="absolute top-2 left-2 z-10 inline-flex min-h-[40px] items-center gap-1.5 rounded-xl bg-white/95 px-3 py-1.5 text-xs font-bold text-slate-900 shadow-md hover:bg-white"
             >
               <Maximize2 className="h-3.5 w-3.5" aria-hidden="true" />
               <span>تكبير الخريطة</span>

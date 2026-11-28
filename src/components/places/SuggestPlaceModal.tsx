@@ -44,7 +44,7 @@ export function SuggestPlaceModal() {
           setSubmittedMsg(null);
           setIsOpen(true);
         }}
-        aria-label="اقتراح إضافة مكان جديد"
+        aria-label="اقترح مكاناً جديداً"
         className={`inline-flex h-11 min-h-[44px] shrink-0 items-center justify-center gap-1.5 rounded-full border px-4 text-xs font-bold leading-none transition-colors sm:text-sm ${
           isHighContrast
             ? 'border-yellow-300 bg-black text-yellow-300 hover:bg-yellow-300 hover:text-black'
@@ -58,8 +58,11 @@ export function SuggestPlaceModal() {
       <dialog
         ref={dialogRef}
         onClose={() => setIsOpen(false)}
+        onClick={(e) => {
+          if (e.target === dialogRef.current) setIsOpen(false);
+        }}
         aria-labelledby="suggest-place-title"
-        className={`m-auto w-full max-w-lg rounded-2xl border-2 p-6 backdrop:bg-black/60 ${
+        className={`m-auto w-full max-w-lg rounded-2xl border-2 p-6 backdrop:bg-slate-900/40 ${
           isHighContrast
             ? 'border-yellow-300 bg-black text-white'
             : 'border-slate-200 bg-white text-slate-900'
@@ -72,8 +75,8 @@ export function SuggestPlaceModal() {
           <button
             type="button"
             onClick={() => setIsOpen(false)}
-            aria-label="إغلاق نافذة اقتراح مكان"
-            className="inline-flex h-11 w-11 items-center justify-center rounded-xl border border-slate-300"
+            aria-label="إغلاق النافذة"
+            className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl border border-slate-300 hover:bg-slate-100"
           >
             <X className="h-5 w-5" aria-hidden="true" />
           </button>

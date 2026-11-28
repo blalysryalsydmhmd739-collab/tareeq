@@ -4,10 +4,13 @@
 - **Read `PROGRESS.md` first** at the start of any coding session to understand the current phase, completed work, pending tasks, and known issues.
 - **Update `PROGRESS.md` before finishing** every coding session with completed tasks, next immediate steps, manual actions required, and the latest verified build/test status.
 - **Consult Project Skills**: When modifying React/Next.js components, UI layouts, or Supabase SQL migrations, consult the installed project skills in `.agents/skills/`:
+  - `graphify` — Codebase knowledge graph (`graphify-out/graph.json`)
+  - `token-efficiency` — Minimal-token workflow (Graphify first, targeted reads, scoped tests)
   - `vercel-react-best-practices` — React/Next.js patterns and best practices
   - `web-design-guidelines` — UI/UX design principles
   - `supabase-postgres-best-practices` — PostgreSQL and Supabase patterns
   - `frontend-design` — Frontend architecture and design
+- **Mandatory Graphify & Token-Efficiency Rule**: Every future session MUST use `graphify` (querying `graphify-out/graph.json` before reading files, and updating it incrementally after major structural changes) and `token-efficiency` to minimize token consumption.
 
 ## 1. Brand & Localization
 - **UI Brand Name**: **طريق**
@@ -20,6 +23,7 @@
 - **Contrast**: Minimum `7:1` contrast ratio in High-Contrast Mode (`تباين عالٍ`), and at least `4.5:1` (`3:1` large text) in Standard/Kids modes.
 - **ARIA & Semantics**: Every interactive element (buttons, links, inputs, toggles, custom controls) must have a descriptive Arabic `aria-label` (or visible Arabic label). Use semantic landmarks (`<header>`, `<nav>`, `<main>`, `<footer>`) and a "Skip to main content" link (`تخطي إلى المحتوى الرئيسي`).
 - **Keyboard Navigability**: 100% keyboard-only navigable with clear, high-contrast `:focus-visible` outlines. Never trap focus outside modal dialogs.
+- **Overlay Exit Mechanisms**: Every popover, dropdown panel, drawer, and modal MUST have a visible `min-h-[44px]` close button, clickable outside-dismiss backdrop, and `Escape` key handler.
 
 ## 3. Motion & Animation
 - **Reduced Motion**: Wrap the entire application in Framer Motion's `<MotionConfig reducedMotion="user">`.
