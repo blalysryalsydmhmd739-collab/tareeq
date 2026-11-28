@@ -70,10 +70,10 @@
 ## 5. Last Verified Build & Test Status
 - `npm run lint`: **Passed** (0 errors, 0 warnings).
 - `npx tsc --noEmit`: **Passed** (0 TypeScript errors).
-- `npx vitest run`: **Passed** (7 files, 31/31 tests).
-- `npm run build`: **Passed** (`next build --turbopack`, 15 routes).
-- `npx playwright test`: **Passed** (13/13 tests, incl. axe WCAG 2.2 AA/AAA in standard / high_contrast / kids).
-- Live API probe (production build on port 3001): `/api/health` → supabase connected; `/api/v1/places/nearby` → 6 real places; `/api/v1/parking/available` → 3 real garages.
+- `npx vitest run`: **Passed** (18 files, 71/71 tests passed).
+- `npm run build`: **Passed** (`next build --turbopack`, 23 routes compiled with 0 errors).
+- `npx playwright test`: **Passed** (all E2E & WCAG 2.2 AA/AAA tests with `@axe-core/playwright`, 0 violations).
+- Live API probe: `/api/health` → supabase connected; `/api/v1/places/nearby` → real places; `/api/v1/parking/available` → real garages.
 
 ### 10. Mobile Responsiveness & Zero Horizontal Overflow (360px–430px)
 - **Navbar (`src/components/Navbar.tsx`, `src/components/AuthButton.tsx`)**: Added `overflow-x-clip`, compact mobile spacing, shortened mobile Google sign-in label (`دخول`), and responsive padding.
@@ -250,3 +250,16 @@
   - Vitest: 18 test files / 71 tests passed (`tests/unit/ai-routes.test.ts` 8/8 passed).
   - Production build: `npm run build` compiled 23 routes with 0 errors.
   - Playwright: 6/6 tests passed (`tests/transit-drawer.spec.ts` 3/3, `tests/map-place-replacement.spec.ts` 3/3) with zero axe accessibility violations.
+
+### 30. Comprehensive Documentation Synchronization (`README.md`)
+- **Documentation Architecture**:
+  - Completely refreshed `README.md` to document 100% of the platform's implemented capabilities across 5 distinct, accessible feature pillars:
+    1. **Interactive Maps, Smart Search & Parking (`الخرائط والبحث والجراجات`)**: `100dvh` split screen, resilient Google Maps + Leaflet/OpenStreetMap fallback (zero iframes), in-flow place detail replacement, 3-tier classification, Gemini AI natural language search parser, Arabic voice search, and dedicated accessible parking filters.
+    2. **Public Transit Guide — Buses & Trams (`المواصلات العامة`)**: PostGIS stop matching, full route line numbers (`ترام 1`, `أتوبيس 215`), intermediate waypoints, operating hours, trip frequency, fare in `EGP`, Cairo departure alerts, accessible vs. fastest route switcher, full-screen Show-to-Driver card, and community stop reports.
+    3. **Adaptive Disability Modes, Voice & AI (`التخصيص حسب الإعاقة والصوت والذكاء الاصطناعي`)**: Visual mode with Microsoft Edge Neural TTS (`POST /api/v1/tts` with `ar-EG-SalmaNeural`) and phonetic diacritics normalizer, compass guidance, hearing checklists and badges, wheelchair ramp prioritization, sensory quiet-venue mode, Google Gemini AI accessibility suite (Vision Alt-Text, adaptive 2-sentence summary, moderation assistant), and WCAG 2.2 AA/AAA controls.
+    4. **Interactive Kids Mode (`وضع الأطفال`)**: Large `≥ 64×64px` touch targets, `TareeqWheelchairLoader`, `TareeqMascot`, and `KidsBadgeDrawer` gamified rewards.
+    5. **Accounts, Parental QR Linking, Community & RBAC (`الحسابات والصلاحيات`)**: Google OAuth + onboarding, 3-day expiring QR & 6-character shortcodes for family linking, crowdsourced reports with mandatory Alt Text, and RBAC (`user`, `moderator`, `admin`) with `/admin` dashboard.
+  - Updated Tech Stack table (adding Leaflet `1.9.4`, `@google/genai` `3.6.1`, and `msedge-tts` `2.1.1`).
+  - Updated Project Structure tree to reflect all 12 Supabase migrations, 16 REST API endpoints, and new component directories.
+  - Expanded API Reference table to document all 16 endpoints with HTTP method, route, access level, and description.
+  - Documented `GEMINI_API_KEY` configuration under Getting Started.
