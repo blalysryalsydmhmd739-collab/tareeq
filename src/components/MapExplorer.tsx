@@ -152,6 +152,19 @@ export function MapExplorer() {
   useEffect(() => {
     setRadiusMeters(defaultRadiusM);
   }, [defaultRadiusM]);
+
+  useEffect(() => {
+    if (typeof window === 'undefined' || !navigator.geolocation) return;
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        setCenter({ lat: pos.coords.latitude, lng: pos.coords.longitude });
+      },
+      () => {
+        // Keep default city center if geolocation is denied or unavailable
+      },
+      { enableHighAccuracy: true, timeout: 8000, maximumAge: 60000 }
+    );
+  }, []);
   // Vehicle-height UI filter was removed; keep the query param supported for API compatibility.
   const vehicleHeightCm = '';
   const [onlyAvailable, setOnlyAvailable] = useState(false);
