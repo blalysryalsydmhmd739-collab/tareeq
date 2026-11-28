@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
+import { normalizeArabicForSpeech } from '@/lib/arabic-speech-normalizer';
 import { getDirectionSummary } from '@/lib/geo-directions';
 import type { PreferredLanguage } from '@/lib/i18n';
 
@@ -65,17 +66,23 @@ export function usePlaceSpeech(preferredLanguage: PreferredLanguage = 'ar') {
         synth.cancel();
         synth.resume();
 
-        const text = formatPlaceSpeechSummary(place, userLocation);
+        const rawText = formatPlaceSpeechSummary(place, userLocation);
+        const text =
+          preferredLanguage === 'en' ? rawText : normalizeArabicForSpeech(rawText);
         const utterance = new SpeechSynthesisUtterance(text);
         const targetLang = preferredLanguage === 'en' ? 'en-US' : 'ar-EG';
         utterance.lang = targetLang;
+        utterance.rate = 0.9;
 
         const voices = synth.getVoices();
         if (voices.length > 0) {
-          const prefix = preferredLanguage === 'en' ? 'en' : 'ar';
           const matched =
-            voices.find((v) => v.lang.toLowerCase() === targetLang.toLowerCase()) ??
-            voices.find((v) => v.lang.toLowerCase().startsWith(prefix));
+            preferredLanguage === 'en'
+              ? voices.find((v) => v.lang.toLowerCase() === 'en-us') ??
+                voices.find((v) => v.lang.toLowerCase().startsWith('en'))
+              : voices.find((v) => v.lang.toLowerCase() === 'ar-eg') ??
+                voices.find((v) => v.lang.toLowerCase() === 'ar-sa') ??
+                voices.find((v) => v.lang.toLowerCase().startsWith('ar'));
           if (matched) {
             utterance.voice = matched;
             utterance.lang = matched.lang;

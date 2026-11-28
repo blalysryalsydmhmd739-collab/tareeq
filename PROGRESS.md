@@ -131,3 +131,8 @@
 - **Explicit Mobile Map Height (`src/components/MapExplorer.tsx`)**: Set `h-[calc(100dvh-230px)] min-h-[420px] lg:h-full lg:min-h-0` on mobile map view and dispatched `window.dispatchEvent(new Event('resize'))` when toggling `mobileView === 'map'`.
 - **Floating Legend Positioning**: Anchored `data-testid="map-legend"` at `bottom-20 right-3 lg:bottom-4 lg:right-4 z-10` so it never overlaps the live status region or mobile toggle button.
 - **Verification**: `npm run build` passed; `tests/mobile-responsive.spec.ts` (4/4 passed at `375×812`).
+
+### 19. Arabic Phonetic & Diacritics Normalizer (`arabic-speech-normalizer.ts`)
+- **Normalizer (`src/lib/arabic-speech-normalizer.ts`)**: Expands `م` / `كم` / `سم` abbreviations to `متر` / `كيلومتر` / `سنتيمتر`, applies targeted Tashkeel to common Egyptian neighborhoods/landmarks, and adds brief pauses (`، `) around Latin brand names.
+- **Voice & Pace (`src/hooks/usePlaceSpeech.ts`)**: Prioritizes `ar-EG` → `ar-SA` → `ar-*` voices and sets `utterance.rate = 0.9`.
+- **Verification**: Vitest (`tests/unit/arabic-speech-normalizer.test.ts` + full suite), `npm run build`.
