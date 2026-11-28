@@ -29,6 +29,16 @@ export const availableParkingQuerySchema = z.object({
   lng: z.coerce.number().finite().min(-180).max(180),
   radius: z.coerce.number().int().min(50).max(50000).default(3000),
   vehicleHeight: z.coerce.number().int().min(0).max(500).default(0),
+  minHeightCm: z.coerce.number().int().min(0).max(500).optional(),
+  onlyAvailable: z
+    .enum(['true', 'false'])
+    .transform((v) => v === 'true')
+    .optional(),
+  coveredOnly: z
+    .enum(['true', 'false'])
+    .transform((v) => v === 'true')
+    .optional(),
+  maxHubDistanceM: z.coerce.number().int().min(10).max(5000).optional(),
 });
 
 export type AvailableParkingQuery = z.infer<typeof availableParkingQuerySchema>;

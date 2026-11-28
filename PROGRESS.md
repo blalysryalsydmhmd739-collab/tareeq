@@ -74,3 +74,15 @@
 - `npm run build`: **Passed** (`next build --turbopack`, 15 routes).
 - `npx playwright test`: **Passed** (13/13 tests, incl. axe WCAG 2.2 AA/AAA in standard / high_contrast / kids).
 - Live API probe (production build on port 3001): `/api/health` → supabase connected; `/api/v1/places/nearby` → 6 real places; `/api/v1/parking/available` → 3 real garages.
+
+### 10. Mobile Responsiveness & Zero Horizontal Overflow (360px–430px)
+- **Navbar (`src/components/Navbar.tsx`, `src/components/AuthButton.tsx`)**: Added `overflow-x-clip`, compact mobile spacing, shortened mobile Google sign-in label (`دخول`), and responsive padding.
+- **Filter Rows (`src/components/SearchFilterBar.tsx`)**: Made filter strips horizontally scrollable on mobile (`flex-nowrap overflow-x-auto scrollbar-none`) with `shrink-0 whitespace-nowrap` pills.
+- **Explorer Layout (`src/components/MapExplorer.tsx`, `src/app/globals.css`)**: Added `overflow-x-hidden` on `html, body`, `pb-24 lg:pb-4` on mobile list container, and `h-[calc(100dvh-180px)]` for mobile map view.
+- **Playwright Verification (`tests/mobile-responsive.spec.ts`)**: 3/3 tests passed at `375×812` on `/`, `/profile`, and `/onboarding`.
+
+### 11. Dedicated Accessible Parking Filters
+- **PostGIS RPC & API (`supabase/migrations/008_parking_filters.sql`, `src/lib/validators.ts`, `src/app/api/v1/parking/available/route.ts`)**: Added Zod-validated `onlyAvailable`, `coveredOnly`, `minHeightCm`, and `maxHubDistanceM` filters to `find_nearby_parking` and `GET /api/v1/parking/available`, sorted by availability then distance.
+- **Contextual Sub-Bar (`src/components/SearchFilterBar.tsx`)**: Added contextual parking filter chips (`متاح حالياً فقط`, `مواقف مغطاة / مظللة`, `مناسب لسيارة برفع (≥ 220 سم)`, `قريب جداً من المدخل (≤ 150 م)`) visible when `activeFilter === 'parking'`, plus updated `aria-live="polite"` announcement.
+- **Enhanced Parking Cards (`src/components/MapExplorer.tsx`)**: Added badges for available spots (`متاح X من Y موقف`), `مغطى`, clearance height (`ارتفاع حتى X سم`), and distance.
+- **Verification**: Vitest (`tests/unit/parking-filters.test.ts` 1/1 passed), `npm run build` passed, Playwright (`tests/mobile-responsive.spec.ts` 3/3 passed).

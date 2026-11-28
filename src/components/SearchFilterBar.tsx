@@ -26,6 +26,14 @@ interface SearchFilterBarProps {
   placesCount: number;
   parkingCount: number;
   isLoading: boolean;
+  onlyAvailable?: boolean;
+  onOnlyAvailableChange?: (v: boolean) => void;
+  coveredOnly?: boolean;
+  onCoveredOnlyChange?: (v: boolean) => void;
+  minHeight220?: boolean;
+  onMinHeight220Change?: (v: boolean) => void;
+  maxHub150?: boolean;
+  onMaxHub150Change?: (v: boolean) => void;
 }
 
 const FILTER_CHIPS: Array<{
@@ -78,6 +86,14 @@ export function SearchFilterBar({
   placesCount,
   parkingCount,
   isLoading,
+  onlyAvailable = false,
+  onOnlyAvailableChange,
+  coveredOnly = false,
+  onCoveredOnlyChange,
+  minHeight220 = false,
+  onMinHeight220Change,
+  maxHub150 = false,
+  onMaxHub150Change,
 }: SearchFilterBarProps) {
   const { themeMode } = useAccessibility();
   const isHighContrast = themeMode === 'high_contrast';
@@ -140,7 +156,9 @@ export function SearchFilterBar({
 
   const liveAnnouncement = isLoading
     ? 'جاري التحميل...'
-    : `تم العثور على ${placesCount} أماكن و${parkingCount} جراجات قريبة`;
+    : activeFilter === 'parking'
+      ? `تم العثور على ${parkingCount} مواقف متاحة تطابق اختياراتك`
+      : `تم العثور على ${placesCount} أماكن و${parkingCount} جراجات قريبة`;
 
   return (
     <section
@@ -195,7 +213,7 @@ export function SearchFilterBar({
         <div
           role="group"
           aria-label="تصنيف النتائج"
-          className="flex max-w-full items-center gap-1.5 overflow-x-auto"
+          className="flex max-w-full flex-nowrap items-center gap-2 overflow-x-auto pb-1 sm:flex-wrap sm:pb-0"
         >
           {FILTER_CHIPS.map((chip) => {
             const isActive = activeFilter === chip.id;
@@ -223,7 +241,7 @@ export function SearchFilterBar({
         </div>
 
         {/* Compact City & Locate */}
-        <div className="flex items-center gap-2">
+        <div className="flex max-w-full flex-nowrap items-center gap-2 overflow-x-auto pb-1 sm:flex-wrap sm:overflow-visible sm:pb-0">
           <div className="relative inline-flex items-center">
             <select
               aria-label="اختيار المدينة"
@@ -390,6 +408,55 @@ export function SearchFilterBar({
           {voiceMessage ?? liveAnnouncement}
         </div>
       </div>
+
+      {activeFilter === 'parking' && (
+        <div
+          role="group"
+          aria-label="فلاتر المواقف المتاحة"
+          className="mt-2 flex flex-nowrap items-center gap-2 overflow-x-auto pt-1 scrollbar-none sm:flex-wrap"
+        >
+          {[
+            {
+              label: 'متاح حالياً فقط',
+              active: onlyAvailable,
+              onToggle: () => onOnlyAvailableChange?.(!onlyAvailable),
+            },
+            {
+              label: 'مواقف مغطاة / مظللة',
+              active: coveredOnly,
+              onToggle: () => onCoveredOnlyChange?.(!coveredOnly),
+            },
+            {
+              label: 'مناسب لسيارة برفع (≥ 220 سم)',
+              active: minHeight220,
+              onToggle: () => onMinHeight220Change?.(!minHeight220),
+            },
+            {
+              label: 'قريب جداً من المدخل (≤ 150 م)',
+              active: maxHub150,
+              onToggle: () => onMaxHub150Change?.(!maxHub150),
+            },
+          ].map((chip) => (
+            <button
+              key={chip.label}
+              type="button"
+              aria-pressed={chip.active}
+              onClick={chip.onToggle}
+              className={`min-h-[44px] shrink-0 whitespace-nowrap rounded-full border px-3.5 text-xs font-bold transition-colors ${
+                chip.active
+                  ? isHighContrast
+                    ? 'border-yellow-300 bg-yellow-300 text-black'
+                    : 'border-blue-800 bg-blue-800 text-white'
+                  : isHighContrast
+                    ? 'border-white bg-black text-white hover:border-yellow-300'
+                    : 'border-slate-300 bg-white text-slate-800 hover:bg-slate-100'
+              }`}
+            >
+              {chip.label}
+            </button>
+          ))}
+        </div>
+      )}
     </section>
   );
 }

@@ -11,6 +11,10 @@ export async function GET(request: NextRequest) {
     lng: searchParams.get('lng'),
     radius: searchParams.get('radius') ?? undefined,
     vehicleHeight: searchParams.get('vehicleHeight') ?? undefined,
+    minHeightCm: searchParams.get('minHeightCm') ?? undefined,
+    onlyAvailable: searchParams.get('onlyAvailable') ?? undefined,
+    coveredOnly: searchParams.get('coveredOnly') ?? undefined,
+    maxHubDistanceM: searchParams.get('maxHubDistanceM') ?? undefined,
   });
 
   if (!parsed.success) {
@@ -31,7 +35,17 @@ export async function GET(request: NextRequest) {
     });
   }
 
-  const { lat, lng, radius, vehicleHeight } = parsed.data;
+  const {
+    lat,
+    lng,
+    radius,
+    vehicleHeight,
+    minHeightCm,
+    onlyAvailable,
+    coveredOnly,
+    maxHubDistanceM,
+  } = parsed.data;
+  const effectiveMinHeight = minHeightCm ?? vehicleHeight;
 
   try {
     const supabase = getSupabaseServerClient();
@@ -39,15 +53,34 @@ export async function GET(request: NextRequest) {
       p_lat: lat,
       p_lng: lng,
       p_radius_m: radius,
-      p_min_height_cm: vehicleHeight,
+      p_min_height_cm: effectiveMinHeight,
     });
 
     if (!error && data && data.length > 0) {
-      const parkingLots = data.map((lot) => ({
-        ...lot,
-        distance_m: Math.round(lot.distance_m),
-        coverage_label_ar: lot.is_covered ? 'موقف مغطى' : 'موقف مكشوف',
-      }));
+      const parkingLots = data
+        .filter((lot) => {
+          if (onlyAvailable && lot.available_spots_est <= 0) return false;
+          if (coveredOnly && !lot.is_covered) return false;
+          if (
+            maxHubDistanceM !== undefined &&
+            (lot.distance_to_main_hub_m === null ||
+              lot.distance_to_main_hub_m > maxHubDistanceM)
+          ) {
+            return false;
+          }
+          return true;
+        })
+        .map((lot) => ({
+          ...lot,
+          distance_m: Math.round(lot.distance_m),
+          coverage_label_ar: lot.is_covered ? 'موقف مغطى' : 'موقف مكشوف',
+        }))
+        .sort((a, b) => {
+          const aAvail = a.available_spots_est > 0 ? 1 : 0;
+          const bAvail = b.available_spots_est > 0 ? 1 : 0;
+          if (aAvail !== bAvail) return bAvail - aAvail;
+          return a.distance_m - b.distance_m;
+        });
 
       return NextResponse.json({
         parking_lots: parkingLots,
@@ -76,10 +109,20 @@ export async function GET(request: NextRequest) {
       .filter(
         (lot) =>
           lot.distance_m <= radius &&
-          (vehicleHeight <= 0 ||
-            (lot.max_height_cm !== null && lot.max_height_cm >= vehicleHeight))
+          (effectiveMinHeight <= 0 ||
+            (lot.max_height_cm !== null &&
+              lot.max_height_cm >= effectiveMinHeight)) &&
+          (!onlyAvailable || lot.available_spots_est > 0) &&
+          (!coveredOnly || lot.is_covered) &&
+          (maxHubDistanceM === undefined ||
+            lot.distance_to_main_hub_m <= maxHubDistanceM)
       )
-      .sort((a, b) => a.distance_m - b.distance_m);
+      .sort((a, b) => {
+        const aAvail = a.available_spots_est > 0 ? 1 : 0;
+        const bAvail = b.available_spots_est > 0 ? 1 : 0;
+        if (aAvail !== bAvail) return bAvail - aAvail;
+        return a.distance_m - b.distance_m;
+      });
 
     return NextResponse.json({
       parking_lots: fallbackLots,

@@ -154,6 +154,10 @@ export function MapExplorer() {
   }, [defaultRadiusM]);
   // Vehicle-height UI filter was removed; keep the query param supported for API compatibility.
   const vehicleHeightCm = '';
+  const [onlyAvailable, setOnlyAvailable] = useState(false);
+  const [coveredOnly, setCoveredOnly] = useState(false);
+  const [minHeight220, setMinHeight220] = useState(false);
+  const [maxHub150, setMaxHub150] = useState(false);
   const [places, setPlaces] = useState<ExplorerPlace[]>([]);
   const [parkingLots, setParkingLots] = useState<ExplorerParking[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -167,13 +171,22 @@ export function MapExplorer() {
     setIsLoading(true);
     try {
       const heightNum = Number.parseInt(vehicleHeightCm || '0', 10) || 0;
+      const parkingParams = new URLSearchParams({
+        lat: String(center.lat),
+        lng: String(center.lng),
+        radius: String(radiusMeters),
+        vehicleHeight: String(heightNum),
+      });
+      if (onlyAvailable) parkingParams.set('onlyAvailable', 'true');
+      if (coveredOnly) parkingParams.set('coveredOnly', 'true');
+      if (minHeight220) parkingParams.set('minHeightCm', '220');
+      if (maxHub150) parkingParams.set('maxHubDistanceM', '150');
+
       const [placesRes, parkingRes] = await Promise.all([
         fetch(
           `/api/v1/places/nearby?lat=${center.lat}&lng=${center.lng}&radius=${radiusMeters}`
         ),
-        fetch(
-          `/api/v1/parking/available?lat=${center.lat}&lng=${center.lng}&radius=${radiusMeters}&vehicleHeight=${heightNum}`
-        ),
+        fetch(`/api/v1/parking/available?${parkingParams.toString()}`),
       ]);
 
       const placesJson = placesRes.ok
@@ -298,6 +311,14 @@ export function MapExplorer() {
         placesCount={filteredPlaces.length}
         parkingCount={filteredParking.length}
         isLoading={isLoading}
+        onlyAvailable={onlyAvailable}
+        onOnlyAvailableChange={setOnlyAvailable}
+        coveredOnly={coveredOnly}
+        onCoveredOnlyChange={setCoveredOnly}
+        minHeight220={minHeight220}
+        onMinHeight220Change={setMinHeight220}
+        maxHub150={maxHub150}
+        onMaxHub150Change={setMaxHub150}
       />
 
       {/* Full-Height Split-Screen Explorer */}
@@ -310,7 +331,7 @@ export function MapExplorer() {
           aria-label="قائمة الأماكن والجراجات"
           className={`${
             mobileView === 'list' ? 'block' : 'hidden'
-          } lg:block overflow-y-auto border-l p-4 space-y-3 focus:outline-none ${
+          } lg:block overflow-y-auto border-l p-4 pb-24 space-y-3 focus:outline-none lg:pb-4 ${
             isHighContrast
               ? 'border-yellow-300 bg-black text-white'
               : 'border-slate-200 bg-white text-slate-900'
@@ -417,12 +438,20 @@ export function MapExplorer() {
                   <StatusPill kind="parking" />
                 </div>
 
-                <div className="mt-1 flex flex-wrap gap-3 text-xs opacity-80">
-                  <span>
-                    المتاح: {lot.available_spots_est} / {lot.total_accessible_spots}
+                <div className="mt-2 flex flex-wrap gap-1.5 text-xs font-semibold">
+                  <span className="rounded-md bg-blue-50 px-2 py-0.5 text-blue-900">
+                    متاح {lot.available_spots_est} من {lot.total_accessible_spots} موقف
                   </span>
-                  <span>
-                    الارتفاع: {lot.max_height_cm ? `${lot.max_height_cm} سم` : 'مفتوح'}
+                  {lot.is_covered && (
+                    <span className="rounded-md bg-emerald-50 px-2 py-0.5 text-emerald-900">
+                      مغطى
+                    </span>
+                  )}
+                  <span className="rounded-md bg-slate-100 px-2 py-0.5 text-slate-800">
+                    {lot.max_height_cm ? `ارتفاع حتى ${lot.max_height_cm} سم` : 'مفتوح'}
+                  </span>
+                  <span className="rounded-md bg-slate-100 px-2 py-0.5 text-slate-800">
+                    {lot.distance_m} م
                   </span>
                 </div>
 
@@ -450,7 +479,7 @@ export function MapExplorer() {
           role="region"
           aria-label="خريطة الأماكن والمواقف"
           className={`${
-            mobileView === 'map' ? 'block h-[calc(100dvh-160px)]' : 'hidden'
+            mobileView === 'map' ? 'block h-[calc(100dvh-180px)]' : 'hidden'
           } lg:block relative h-full w-full`}
         >
           {mapsApiKey ? (

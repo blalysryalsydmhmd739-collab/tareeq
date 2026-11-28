@@ -173,7 +173,7 @@ export function Navbar() {
 
   return (
     <header
-      className={`sticky top-0 z-50 flex h-16 items-center justify-between gap-3 border-b px-4 backdrop-blur-md lg:px-6 ${
+      className={`sticky top-0 z-50 flex h-16 w-full max-w-full items-center justify-between gap-2 overflow-x-clip border-b px-3 backdrop-blur-md sm:px-6 ${
         isHighContrast
           ? 'border-yellow-300 bg-black/95 text-white'
           : 'border-slate-200 bg-white/95 text-slate-900'
@@ -203,7 +203,7 @@ export function Navbar() {
         >
           <Link
             href="/"
-            className="inline-flex min-h-[44px] items-center rounded-lg px-2.5 text-xs font-bold hover:underline sm:px-3 sm:text-sm"
+            className="hidden min-h-[44px] items-center rounded-lg px-2.5 text-xs font-bold hover:underline sm:inline-flex sm:px-3 sm:text-sm"
           >
             الخريطة
           </Link>
@@ -219,7 +219,7 @@ export function Navbar() {
       </div>
 
       {/* Left (RTL end): Profile Icon + Accessibility Popover Button + Auth Button */}
-      <div className="flex items-center gap-2">
+      <div className="flex shrink-0 items-center gap-1.5 sm:gap-3">
         <Link
           href="/profile"
           aria-label="الملف الشخصي والإعدادات"
