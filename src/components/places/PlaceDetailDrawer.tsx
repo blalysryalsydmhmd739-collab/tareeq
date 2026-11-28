@@ -256,13 +256,23 @@ export function PlaceDetailDrawer({
     speakText(`${aiPrefix}${baseSummary}`);
   }, [aiSummary, isSpeaking, place, speakText, stop, userCenter]);
 
+  // Auto-speak once when drawer opens (visual mode only)
   useEffect(() => {
-    if (accessibilityNeed === 'visual') {
-      const timer = setTimeout(() => {
-        handleSpeakPlaceDetails();
-      }, 600);
-      return () => clearTimeout(timer);
-    }
+    if (accessibilityNeed !== 'visual') return;
+    
+    const timer = setTimeout(() => {
+      const aiPrefix = aiSummary ? `${aiSummary} ` : '';
+      const baseSummary = formatPlaceSpeechSummary(place, userCenter);
+      speakText(`${aiPrefix}${baseSummary}`);
+    }, 600);
+    
+    return () => clearTimeout(timer);
+    // Only run once when place changes, not on speech state changes
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [place.id, accessibilityNeed]);
+
+  // Keyboard shortcut handler (separate from auto-speak)
+  useEffect(() => {
     const handleKey = (e: KeyboardEvent) => {
       if (e.key === 'r' || e.key === 'R') {
         handleSpeakPlaceDetails();
@@ -272,7 +282,7 @@ export function PlaceDetailDrawer({
     return () => {
       window.removeEventListener('keydown', handleKey);
     };
-  }, [accessibilityNeed, handleSpeakPlaceDetails]);
+  }, [handleSpeakPlaceDetails]);
 
   const DEFAULT_REVIEWS: LocalReview[] = [
     {
