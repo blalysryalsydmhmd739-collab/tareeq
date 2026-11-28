@@ -177,6 +177,7 @@ export default function ProfilePage() {
               Authorization: `Bearer ${session.access_token}`,
             },
             body: JSON.stringify({
+              full_name: fullName.trim() || null,
               age: age ? Number.parseInt(age, 10) : null,
               gender,
               city,
@@ -283,6 +284,20 @@ export default function ProfilePage() {
           <h2 className="text-xl font-extrabold">تفضيلات الحساب وإمكانية الوصول</h2>
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <div className="sm:col-span-2">
+              <label htmlFor="profile-full-name" className="block text-sm font-bold">
+                الاسم الكامل
+              </label>
+              <input
+                id="profile-full-name"
+                type="text"
+                value={fullName}
+                onChange={(e) => setFullName(e.target.value)}
+                placeholder="أدخل اسمك..."
+                className="mt-1 min-h-[48px] w-full rounded-xl border-2 border-slate-400 px-3 font-bold"
+              />
+            </div>
+
             <div>
               <label htmlFor="profile-age" className="block text-sm font-bold">
                 العمر

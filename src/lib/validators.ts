@@ -102,6 +102,7 @@ export function resolvePreferredModeForAge(
 }
 
 export const profileUpdateSchema = z.object({
+  full_name: z.string().trim().min(2).max(100).nullable().optional(),
   age: z.coerce.number().int().min(1).max(120).nullable().optional(),
   gender: z.enum(['male', 'female', 'prefer_not_to_say']).nullable().optional(),
   city: z.string().trim().min(2).max(100).nullable().optional(),
