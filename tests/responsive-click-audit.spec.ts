@@ -171,9 +171,12 @@ test.describe('Full Interactive Browser Responsiveness & Overlay Exit Audit', ()
 
       // --- E. Mobile Map Toggle ---
       if (vp.width < 1024) {
-        await page.getByRole('button', { name: /عرض الخريطة/ }).click();
+        const toggleBtn = page.getByRole('button', { name: /عرض (القائمة|الخريطة)/ });
+        await expect(toggleBtn).toBeVisible();
+        await toggleBtn.click();
         await assertAllVisibleElementsFitViewport(page);
-        await page.getByRole('button', { name: /عرض القائمة/ }).click();
+        await toggleBtn.click();
+        await assertAllVisibleElementsFitViewport(page);
       }
 
       // --- F. Other Pages ---

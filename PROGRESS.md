@@ -306,3 +306,18 @@
   - All 19 Vitest test files (86/86 tests) passed.
   - Next.js production build `npm run build` compiled 24 routes with 0 errors.
   - Playwright E2E and WCAG 2.2 accessibility tests passed cleanly (6/6).
+
+### 32. Graphify Knowledge Graph, Token-Efficiency Skill & Zero-`<iframe>` Enforcement
+- **Graphify & Token-Efficiency Skill**:
+  - Installed `graphify` skill to `.agents/skills/graphify/SKILL.md` (`graphify 0.9.91`).
+  - Built codebase knowledge graph (`graphify-out/graph.json`, `graphify-out/GRAPH_REPORT.md` — 547 nodes, 1,204 edges, 22 communities) and configured `.gitignore` to ignore local `graphify-out/*` while keeping `graphify-out/GRAPH_REPORT.md` tracked.
+  - Created `.agents/skills/token-efficiency/SKILL.md` (Graphify first, `PROGRESS.md` index first, targeted reads only, surgical edits & scoped tests).
+  - Registered both `graphify` and `token-efficiency` as mandatory session workflow rules in `.antigravity/rules.md` Section 0.
+- **Zero `<iframe>` Enforcement & Strict Playwright Test**:
+  - Replaced the last remaining `<iframe>` mini-map in `src/components/places/PlaceDetailDrawer.tsx` with `LeafletFallbackMap` (`L.map` + OpenStreetMap tiles + custom color-coded `L.divIcon` SVG pins inside `isolate z-0`).
+  - Verified zero `<iframe>` tags remain anywhere under `src/`.
+  - Added `zero iframes and multiple interactive map markers on desktop and mobile` assertion to `tests/qa-strict-e2e.spec.ts` (verifying `iframe` count `0` and multiple `.leaflet-marker-icon` markers on desktop `1280×800` and mobile `375×812` after clicking **"عرض الخريطة"**).
+- **Verification**:
+  - `npm run build`: **Passed** (`next build --turbopack`, 24 routes, 0 errors).
+  - `npx playwright test tests/qa-strict-e2e.spec.ts tests/map-markers.spec.ts`: **Passed** (6/6).
+  - Full `npx playwright test`: 32 passed, 10 pre-existing failures (`accessibility.spec.ts`, `adaptive-experience.spec.ts`, `e2e-full-flow.spec.ts` mobile, `kids-mode.spec.ts`, `map-place-replacement.spec.ts`, `responsive.spec.ts` mobile).
