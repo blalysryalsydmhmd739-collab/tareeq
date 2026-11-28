@@ -1,5 +1,4 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { getMongoDb } from '@/lib/mongodb';
 import { getSupabaseServerClient } from '@/lib/supabase';
 import { createReportBodySchema } from '@/lib/validators';
 
@@ -110,36 +109,10 @@ export async function POST(request: NextRequest) {
     }
   }
 
-  let mongoStored = false;
-  if (process.env.MONGODB_URI) {
-    try {
-      const db = await getMongoDb();
-      await db.collection('report_details').insertOne({
-        supabaseReportId,
-        place_id,
-        user_id: userId,
-        reported_tier,
-        ramp_slope_ok: ramp_slope_ok ?? null,
-        door_width_ok: door_width_ok ?? null,
-        has_restroom: has_restroom ?? null,
-        kids_friendly: kids_friendly ?? null,
-        notes: notes ?? null,
-        photo_url: photo_url ?? null,
-        alt_text: alt_text ?? null,
-        metadata: metadata ?? {},
-        createdAt: new Date(),
-      });
-      mongoStored = true;
-    } catch (error) {
-      console.warn('[POST /api/v1/reports] MongoDB metadata insert failed:', error);
-    }
-  }
-
   return NextResponse.json(
     {
       message: 'تم استلام تقرير إمكانية الوصول بنجاح',
       report_id: supabaseReportId,
-      mongo_metadata_stored: mongoStored,
     },
     { status: 201 }
   );

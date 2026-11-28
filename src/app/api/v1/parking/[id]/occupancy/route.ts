@@ -1,13 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { extractBearerToken, requireRole } from '@/lib/auth-guard';
-import { getMongoDb } from '@/lib/mongodb';
 import { getSupabaseServerClient } from '@/lib/supabase';
 import {
   clampParkingSpots,
   parkingOccupancyBodySchema,
 } from '@/lib/validators';
-
-const SEVEN_DAYS_SECONDS = 7 * 24 * 60 * 60;
 
 export async function PATCH(
   request: NextRequest,
@@ -79,27 +76,6 @@ export async function PATCH(
       { error: 'تعذر تحديث حالة إشغال الموقف' },
       { status: 500 }
     );
-  }
-
-  if (process.env.MONGODB_URI) {
-    try {
-      const db = await getMongoDb();
-      const logs = db.collection('parking_occupancy_logs');
-      await logs.createIndex(
-        { createdAt: 1 },
-        { name: 'parking_logs_ttl', expireAfterSeconds: SEVEN_DAYS_SECONDS }
-      );
-      await logs.insertOne({
-        parking_lot_id: id,
-        user_id: guard.user.id,
-        available_spots_est: clampedSpots,
-        total_accessible_spots: total,
-        status: parsed.data.status ?? null,
-        createdAt: new Date(),
-      });
-    } catch {
-      // Non-fatal if MongoDB is unreachable in local dev
-    }
   }
 
   return NextResponse.json({
