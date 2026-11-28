@@ -78,6 +78,33 @@ export type KidsBadgeRow = {
   unlocked_at: string;
 };
 
+export type TransitLineRow = {
+  id: string;
+  route_number: string;
+  mode: 'bus' | 'tram' | 'metro';
+  line_name_ar: string;
+  waypoints_ar: string[];
+  first_departure: string;
+  last_departure: string;
+  frequency_minutes: number;
+  is_wheelchair_accessible: boolean;
+  created_at: string;
+};
+
+export type TransitStopRow = {
+  id: string;
+  name_ar: string;
+  stop_type: 'bus' | 'tram' | 'metro' | 'train';
+  line_name_ar: string;
+  location: unknown;
+  is_wheelchair_accessible: boolean;
+  has_visual_displays: boolean;
+  has_audio_announcements: boolean;
+  is_quiet_friendly: boolean;
+  line_ids?: string[];
+  created_at: string;
+};
+
 export type Database = {
   public: {
     Tables: {
@@ -131,6 +158,24 @@ export type Database = {
           unlocked_at?: string;
         };
         Update: Partial<Omit<KidsBadgeRow, 'id'>>;
+        Relationships: [];
+      };
+      transit_lines: {
+        Row: TransitLineRow;
+        Insert: Omit<TransitLineRow, 'id' | 'created_at'> & {
+          id?: string;
+          created_at?: string;
+        };
+        Update: Partial<Omit<TransitLineRow, 'id'>>;
+        Relationships: [];
+      };
+      transit_stops: {
+        Row: TransitStopRow;
+        Insert: Omit<TransitStopRow, 'id' | 'created_at'> & {
+          id?: string;
+          created_at?: string;
+        };
+        Update: Partial<Omit<TransitStopRow, 'id'>>;
         Relationships: [];
       };
     };

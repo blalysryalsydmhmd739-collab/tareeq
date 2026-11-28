@@ -6,6 +6,9 @@ import {
   AlertTriangle,
   Bus,
   CheckCircle2,
+  ChevronDown,
+  ChevronUp,
+  Clock,
   ExternalLink,
   Eye,
   Footprints,
@@ -24,7 +27,7 @@ import {
 import type { ExplorerPlace } from '@/components/MapExplorer';
 import { ReportPlaceForm } from '@/components/reports/ReportPlaceForm';
 import { useAccessibility } from '@/context/AccessibilityContext';
-import { usePlaceSpeech } from '@/hooks/usePlaceSpeech';
+import { formatTransitNarration, usePlaceSpeech } from '@/hooks/usePlaceSpeech';
 import { isFavoritePlace, toggleFavoritePlace } from '@/lib/favorites';
 import { buildGoogleMapsDirectionsUrl } from '@/lib/geo-directions';
 
@@ -64,11 +67,18 @@ export function PlaceDetailDrawer({
   const { speakPlace, speakText, stop, isSpeaking } = usePlaceSpeech(preferredLanguage);
 
   const [shareMsg, setShareMsg] = useState<string | null>(null);
+  const [showWaypoints, setShowWaypoints] = useState(false);
   const [transitData, setTransitData] = useState<{
     boardingStop: { name_ar: string; is_wheelchair_accessible: boolean; has_visual_displays: boolean; is_quiet_friendly: boolean };
     alightingStop: { name_ar: string; is_wheelchair_accessible: boolean; has_visual_displays: boolean; is_quiet_friendly: boolean };
     transitMode: 'bus' | 'tram' | 'metro' | 'train';
+    routeNumber?: string;
     lineName: string;
+    waypoints?: string[];
+    stopsCount?: number;
+    operatingHours?: { firstDeparture: string; lastDeparture: string };
+    frequencyMinutes?: number;
+    scheduleSource?: 'live' | 'estimated';
     walkToStopM: number;
     walkFromStopM: number;
     accessibilityWarnings: string[];
@@ -332,22 +342,80 @@ export function PlaceDetailDrawer({
             className="space-y-3 rounded-2xl border border-slate-200 bg-slate-50/70 p-4"
           >
             <div className="flex items-center justify-between gap-2">
-              <h3 className="flex items-center gap-2 text-sm font-extrabold text-slate-900">
+              <div className="flex items-center gap-2">
                 {transitData.transitMode === 'tram' ? (
                   <TramFront className="h-4 w-4 text-[#0B4F4A]" aria-hidden="true" />
                 ) : (
                   <Bus className="h-4 w-4 text-[#0B4F4A]" aria-hidden="true" />
                 )}
-                <span>الوصول بالمواصلات العامة (أتوبيس / ترام)</span>
-              </h3>
+                <h3 className="text-sm font-extrabold text-slate-900">
+                  الوصول بالمواصلات العامة (أتوبيس / ترام)
+                </h3>
+              </div>
+              {transitData.routeNumber && (
+                <span
+                  data-testid="transit-route-number-badge"
+                  className="inline-flex items-center gap-1 rounded-full bg-[#0B4F4A] px-2.5 py-0.5 text-xs font-extrabold text-white shadow-xs"
+                >
+                  {transitData.routeNumber}
+                </span>
+              )}
             </div>
+
+            {/* Operating Schedule & Frequency */}
+            {transitData.operatingHours && (
+              <div
+                data-testid="transit-operating-schedule"
+                className="flex items-center gap-2 rounded-xl bg-white p-2.5 text-xs font-bold text-slate-700 shadow-xs"
+              >
+                <Clock className="h-4 w-4 shrink-0 text-[#0B4F4A]" aria-hidden="true" />
+                <span>
+                  يعمل من {transitData.operatingHours.firstDeparture} إلى {transitData.operatingHours.lastDeparture} · كل {transitData.frequencyMinutes ?? 10} دقائق ({transitData.scheduleSource === 'live' ? 'مباشر' : 'تقديري'})
+                </span>
+              </div>
+            )}
+
+            {/* Hearing Mode: High-contrast on-board stop tracking pill */}
+            {accessibilityNeed === 'hearing' && (
+              <div
+                data-testid="transit-hearing-pill"
+                role="status"
+                className="rounded-xl border-2 border-[#0B4F4A] bg-emerald-50/90 p-3 text-slate-900"
+              >
+                <p className="text-xs font-extrabold text-[#0B4F4A]">
+                  تتبع الركوب والنزول البصري على متن المركبة:
+                </p>
+                <div className="mt-2 flex flex-wrap items-center gap-2">
+                  <span className="inline-flex items-center gap-1 rounded-lg bg-[#0B4F4A] px-2.5 py-1 text-xs font-extrabold text-white">
+                    المركبة: {transitData.routeNumber ?? transitData.lineName}
+                  </span>
+                  <span className="inline-flex items-center gap-1 rounded-lg bg-slate-950 px-2.5 py-1 text-xs font-extrabold text-yellow-300">
+                    محطة النزول: {transitData.alightingStop.name_ar}
+                  </span>
+                  {transitData.stopsCount && (
+                    <span className="inline-flex items-center rounded-lg border border-slate-300 bg-white px-2 py-1 text-xs font-bold text-slate-800">
+                      عدد المحطات: {transitData.stopsCount}
+                    </span>
+                  )}
+                </div>
+              </div>
+            )}
 
             {accessibilityNeed === 'visual' && (
               <button
                 type="button"
                 onClick={() =>
                   speakText(
-                    `امشِ ${transitData.walkToStopM} متر إلى محطة ${transitData.boardingStop.name_ar}، ثم اركب ${transitData.lineName} وانزل في ${transitData.alightingStop.name_ar}، ثم امشِ ${transitData.walkFromStopM} متر إلى وجهتك.`
+                    formatTransitNarration({
+                      walkToStopM: transitData.walkToStopM,
+                      boardingStopName: transitData.boardingStop.name_ar,
+                      routeNumber: transitData.routeNumber,
+                      lineName: transitData.lineName,
+                      stopsCount: transitData.stopsCount,
+                      frequencyMinutes: transitData.frequencyMinutes,
+                      alightingStopName: transitData.alightingStop.name_ar,
+                      walkFromStopM: transitData.walkFromStopM,
+                    })
                   )
                 }
                 className="flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl bg-[#0B4F4A] px-3 text-xs font-extrabold text-white hover:bg-[#083b37]"
@@ -391,7 +459,9 @@ export function PlaceDetailDrawer({
                 ) : (
                   <Bus className="h-4 w-4 shrink-0 text-[#0B4F4A]" aria-hidden="true" />
                 )}
-                <span>2. اركب {transitData.lineName}</span>
+                <span>
+                  2. اركب {transitData.routeNumber ? `${transitData.routeNumber} — ` : ''}{transitData.lineName}
+                </span>
               </li>
 
               <li className="flex items-center gap-2 rounded-xl bg-white p-2.5 shadow-xs">
@@ -402,6 +472,55 @@ export function PlaceDetailDrawer({
                 </span>
               </li>
             </ol>
+
+            {/* Expandable Route Stops Sequence */}
+            {transitData.waypoints && transitData.waypoints.length > 2 && (
+              <div className="space-y-1.5 rounded-xl border border-slate-200 bg-white p-3 text-xs">
+                <div className="flex items-center justify-between">
+                  <span className="font-extrabold text-slate-800">
+                    تسلسل المحطات ({transitData.stopsCount ?? transitData.waypoints.length - 1} محطات):
+                  </span>
+                  <button
+                    type="button"
+                    data-testid="transit-waypoints-toggle"
+                    onClick={() => setShowWaypoints((p) => !p)}
+                    className="inline-flex min-h-[44px] items-center gap-1 font-extrabold text-[#0B4F4A] hover:underline"
+                    aria-expanded={showWaypoints}
+                    aria-label="عرض أو إخفاء المحطات الوسيطة"
+                  >
+                    <span>{showWaypoints ? 'إخفاء المحطات' : 'عرض المحطات الوسيطة'}</span>
+                    {showWaypoints ? (
+                      <ChevronUp className="h-3.5 w-3.5" aria-hidden="true" />
+                    ) : (
+                      <ChevronDown className="h-3.5 w-3.5" aria-hidden="true" />
+                    )}
+                  </button>
+                </div>
+
+                <div className="flex items-center gap-2 font-bold text-emerald-900">
+                  <span className="h-2 w-2 rounded-full bg-emerald-600 shrink-0" aria-hidden="true" />
+                  <span>محطة الركوب: {transitData.boardingStop.name_ar}</span>
+                </div>
+
+                {showWaypoints && (
+                  <div
+                    data-testid="transit-intermediate-waypoints"
+                    className="my-1.5 border-r-2 border-dashed border-slate-300 pr-3 mr-1 space-y-1 font-semibold text-slate-600"
+                  >
+                    {transitData.waypoints.slice(1, -1).map((wp, i) => (
+                      <p key={`${wp}-${i}`} className="text-[11px]">
+                        • {wp}
+                      </p>
+                    ))}
+                  </div>
+                )}
+
+                <div className="flex items-center gap-2 font-bold text-blue-900">
+                  <span className="h-2 w-2 rounded-full bg-blue-600 shrink-0" aria-hidden="true" />
+                  <span>محطة النزول: {transitData.alightingStop.name_ar}</span>
+                </div>
+              </div>
+            )}
 
             {accessibilityNeed === 'sensory' &&
               (transitData.boardingStop.is_quiet_friendly ||

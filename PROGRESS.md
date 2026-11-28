@@ -166,3 +166,12 @@
 - **Verification (`tests/map-zindex.spec.ts`)**:
   - Verified on mobile (`375×812`) and desktop (`1280×800`) via `elementFromPoint` assertions that `PlaceDetailDrawer` is strictly on top of the Leaflet map canvas at center and bottom coordinates.
   - Vitest: 16 files / 50 tests passed; `npm run build`: 17 routes, 0 errors; Playwright: all test suites passed cleanly.
+
+### 25. Transit Route Lines, Operating Schedules & Waypoint Sequences
+- **Database & Migration (`supabase/migrations/011_transit_lines_schedules.sql`)**: Created `public.transit_lines` (`route_number`, `mode`, `line_name_ar`, `waypoints_ar`, `first_departure`, `last_departure`, `frequency_minutes`, `is_wheelchair_accessible`), added `line_ids` link to `transit_stops`, and seeded Alexandria lines (`ترام 1`, `ترام 2`, `أتوبيس 15`, `أتوبيس 215`). Applied to live Supabase (`kmnbdcdkbxmtveugajbz`).
+- **Transit Route API (`src/app/api/v1/transit/route/route.ts`)**: Added `routeNumber`, `waypoints`, `stopsCount`, `operatingHours` (`firstDeparture` – `lastDeparture`), `frequencyMinutes`, and `scheduleSource`.
+- **UI & Narration (`PlaceDetailDrawer.tsx`, `usePlaceSpeech.ts`)**:
+  - Added line number badge (`transit-route-number-badge`), operating schedule banner (`transit-operating-schedule`), and collapsible waypoint sequence (`transit-waypoints-toggle` / `transit-intermediate-waypoints`).
+  - `visual` mode: Spoken narration via `formatTransitNarration` includes route number, stops count, and frequency.
+  - `hearing` mode: High-contrast tracking pills (`transit-hearing-pill`) highlighting line number and exact alighting stop.
+- **Verification**: Vitest (16 files / 51 tests passed); `npm run build` (17 routes, 0 errors); Playwright (`transit-drawer.spec.ts`, `map-zindex.spec.ts`, `map-markers.spec.ts` all passed). Committed and pushed to `origin/main`.

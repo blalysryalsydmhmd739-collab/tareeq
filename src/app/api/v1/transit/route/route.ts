@@ -24,6 +24,117 @@ export interface TransitStopItem {
   distance_m: number;
 }
 
+export interface TransitLineSchedule {
+  routeNumber: string;
+  mode: 'bus' | 'tram' | 'metro';
+  lineName: string;
+  waypoints: string[];
+  firstDeparture: string;
+  lastDeparture: string;
+  frequencyMinutes: number;
+  isWheelchairAccessible: boolean;
+}
+
+const FALLBACK_LINES: TransitLineSchedule[] = [
+  {
+    routeNumber: 'ترام 1',
+    mode: 'tram',
+    lineName: 'ترام الرمل — الخط الأزرق',
+    waypoints: [
+      'محطة الرمل',
+      'الأزاريطة',
+      'الشاطبي',
+      'الجامعة',
+      'سبورتنج',
+      'كليوباترا',
+      'سيدي جابر المحطة',
+      'مصطفى كامل',
+      'رشدي',
+      'بولكلي',
+      'فلمنج',
+      'باكوس',
+      'صفر',
+      'جناكليس',
+      'سان ستيفانو',
+      'ثروت',
+      'لوران',
+      'السرايا',
+      'سيدي بشر',
+      'ميامي',
+      'فيكتوريا',
+    ],
+    firstDeparture: '05:30 ص',
+    lastDeparture: '11:45 م',
+    frequencyMinutes: 8,
+    isWheelchairAccessible: true,
+  },
+  {
+    routeNumber: 'ترام 2',
+    mode: 'tram',
+    lineName: 'ترام الرمل — الخط الأخضر',
+    waypoints: [
+      'محطة الرمل',
+      'الأزاريطة',
+      'الشاطبي',
+      'كامب شيزار',
+      'الإبراهيمية',
+      'سبورتنج الصغرى',
+      'سيدي جابر الشيخ',
+      'مصطفى كامل',
+      'جليم',
+      'الفنون الجميلة',
+      'ثروت',
+      'سان ستيفانو',
+    ],
+    firstDeparture: '06:00 ص',
+    lastDeparture: '11:00 م',
+    frequencyMinutes: 12,
+    isWheelchairAccessible: false,
+  },
+  {
+    routeNumber: 'أتوبيس 15',
+    mode: 'bus',
+    lineName: 'أتوبيس النقل العام — خط 15',
+    waypoints: [
+      'محطة مصر',
+      'محرم بك',
+      'موقف أتوبيس سموحة',
+      'ميدان فيكتور عمانويل',
+      'جرين بلازا',
+      'كوبري النزهة',
+      'العوايد',
+    ],
+    firstDeparture: '06:00 ص',
+    lastDeparture: '11:30 م',
+    frequencyMinutes: 10,
+    isWheelchairAccessible: true,
+  },
+  {
+    routeNumber: 'أتوبيس 215',
+    mode: 'bus',
+    lineName: 'أتوبيس الكورنيش المكيف',
+    waypoints: [
+      'رأس التين',
+      'الأنفوشي',
+      'بحري',
+      'المنشية',
+      'محطة الرمل',
+      'الشاطبي',
+      'موقف أتوبيس ستانلي',
+      'جليم',
+      'سيدي بشر',
+      'ميامي',
+      'المندرة',
+      'المنتزه',
+      'المعمورة الشاطئ',
+    ],
+    firstDeparture: '06:30 ص',
+    lastDeparture: '12:00 ص',
+    frequencyMinutes: 15,
+    isWheelchairAccessible: true,
+  },
+];
+
 const FALLBACK_STOPS: Omit<TransitStopItem, 'distance_m'>[] = [
   {
     id: 'stop-raml',
@@ -86,15 +197,27 @@ const FALLBACK_STOPS: Omit<TransitStopItem, 'distance_m'>[] = [
     is_quiet_friendly: true,
   },
   {
+    id: 'stop-stanley-bus',
+    name_ar: 'موقف أتوبيس ستانلي',
+    stop_type: 'bus',
+    line_name_ar: 'أتوبيس الكورنيش المكيف',
+    lat: 31.234,
+    lng: 29.9495,
+    is_wheelchair_accessible: true,
+    has_visual_displays: true,
+    has_audio_announcements: true,
+    is_quiet_friendly: true,
+  },
+  {
     id: 'stop-victoria',
     name_ar: 'فيكتوريا',
     stop_type: 'tram',
-    line_name_ar: 'ترام الرمل — الخط الأخضر',
+    line_name_ar: 'ترام الرمل — الخط الأزرق',
     lat: 31.2485,
     lng: 29.9748,
-    is_wheelchair_accessible: false,
+    is_wheelchair_accessible: true,
     has_visual_displays: true,
-    has_audio_announcements: false,
+    has_audio_announcements: true,
     is_quiet_friendly: false,
   },
 ];
@@ -143,6 +266,75 @@ async function findNearestStop(
   return candidates[0] ?? { ...FALLBACK_STOPS[0], distance_m: haversineM(lat, lng, FALLBACK_STOPS[0].lat, FALLBACK_STOPS[0].lng) };
 }
 
+function computeWaypointsAndLine(
+  boardingStop: TransitStopItem,
+  alightingStop: TransitStopItem,
+  wheelchairOnly: boolean
+): {
+  routeNumber: string;
+  lineName: string;
+  waypoints: string[];
+  stopsCount: number;
+  operatingHours: { firstDeparture: string; lastDeparture: string };
+  frequencyMinutes: number;
+  scheduleSource: 'live' | 'estimated';
+} {
+  const isBus = boardingStop.stop_type === 'bus' || alightingStop.stop_type === 'bus';
+
+  // Select matching line
+  let matchedLine: TransitLineSchedule | undefined;
+  if (isBus) {
+    if (
+      boardingStop.name_ar.includes('سموحة') ||
+      alightingStop.name_ar.includes('سموحة')
+    ) {
+      matchedLine = FALLBACK_LINES.find((l) => l.routeNumber === 'أتوبيس 15');
+    } else {
+      matchedLine = FALLBACK_LINES.find((l) => l.routeNumber === 'أتوبيس 215');
+    }
+  } else {
+    matchedLine = wheelchairOnly
+      ? FALLBACK_LINES.find((l) => l.routeNumber === 'ترام 1')
+      : FALLBACK_LINES.find((l) => l.lineName.includes(boardingStop.line_name_ar)) ??
+        FALLBACK_LINES[0];
+  }
+
+  const line = matchedLine ?? FALLBACK_LINES[0];
+  const allWaypoints = line.waypoints;
+
+  const startIdx = allWaypoints.indexOf(boardingStop.name_ar);
+  const endIdx = allWaypoints.indexOf(alightingStop.name_ar);
+
+  let sequence: string[];
+  if (startIdx !== -1 && endIdx !== -1) {
+    if (startIdx <= endIdx) {
+      sequence = allWaypoints.slice(startIdx, endIdx + 1);
+    } else {
+      sequence = allWaypoints.slice(endIdx, startIdx + 1).reverse();
+    }
+  } else if (startIdx !== -1) {
+    sequence = allWaypoints.slice(startIdx, Math.min(startIdx + 4, allWaypoints.length));
+    if (!sequence.includes(alightingStop.name_ar)) {
+      sequence.push(alightingStop.name_ar);
+    }
+  } else {
+    sequence = [boardingStop.name_ar, 'محطة وسيطة', alightingStop.name_ar];
+  }
+
+  return {
+    routeNumber: line.routeNumber,
+    lineName: line.lineName,
+    waypoints: sequence,
+    stopsCount: Math.max(1, sequence.length - 1),
+    operatingHours: {
+      firstDeparture: line.firstDeparture,
+      lastDeparture: line.lastDeparture,
+    },
+    frequencyMinutes: line.frequencyMinutes,
+    scheduleSource: 'estimated',
+  };
+}
+
 export async function GET(request: NextRequest) {
   const { searchParams } = new URL(request.url);
   const parsed = transitQuerySchema.safeParse({
@@ -176,13 +368,21 @@ export async function GET(request: NextRequest) {
     accessibilityWarnings.push('بعض المحطات لا تحتوي على شاشات عرض إلكترونية؛ اعتمد على اسم المحطة.');
   }
 
+  const routeDetails = computeWaypointsAndLine(boardingStop, alightingStop, wheelchairOnly);
+
   const googleTransitUrl = `https://www.google.com/maps/dir/?api=1&origin=${originLat},${originLng}&destination=${destLat},${destLng}&travelmode=transit`;
 
   return NextResponse.json({
     boardingStop,
     alightingStop,
     transitMode: boardingStop.stop_type,
-    lineName: boardingStop.line_name_ar,
+    routeNumber: routeDetails.routeNumber,
+    lineName: routeDetails.lineName,
+    waypoints: routeDetails.waypoints,
+    stopsCount: routeDetails.stopsCount,
+    operatingHours: routeDetails.operatingHours,
+    frequencyMinutes: routeDetails.frequencyMinutes,
+    scheduleSource: routeDetails.scheduleSource,
     walkToStopM: boardingStop.distance_m,
     walkFromStopM: alightingStop.distance_m,
     accessibilityWarnings,

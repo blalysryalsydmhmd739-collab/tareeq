@@ -18,6 +18,31 @@ describe('GET /api/v1/transit/route', () => {
     expect(body.googleTransitUrl).toContain('travelmode=transit');
   });
 
+  it('returns routeNumber, waypoints, stopsCount, and operating schedule', async () => {
+    const url =
+      'http://localhost:3000/api/v1/transit/route?originLat=31.2008&originLng=29.9001&destLat=31.2192&destLng=29.9422&need=all';
+    const res = await GET(new NextRequest(url));
+    expect(res.status).toBe(200);
+    const body = (await res.json()) as {
+      routeNumber: string;
+      lineName: string;
+      waypoints: string[];
+      stopsCount: number;
+      operatingHours: { firstDeparture: string; lastDeparture: string };
+      frequencyMinutes: number;
+      scheduleSource: string;
+    };
+    expect(body.routeNumber).toBeDefined();
+    expect(body.routeNumber.length).toBeGreaterThan(0);
+    expect(Array.isArray(body.waypoints)).toBe(true);
+    expect(body.waypoints.length).toBeGreaterThan(1);
+    expect(body.stopsCount).toBeGreaterThanOrEqual(1);
+    expect(body.operatingHours.firstDeparture).toBeDefined();
+    expect(body.operatingHours.lastDeparture).toBeDefined();
+    expect(body.frequencyMinutes).toBeGreaterThan(0);
+    expect(body.scheduleSource).toBe('estimated');
+  });
+
   it('rejects invalid coordinates with 400', async () => {
     const res = await GET(
       new NextRequest(

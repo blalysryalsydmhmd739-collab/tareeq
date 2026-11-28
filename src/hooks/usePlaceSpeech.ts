@@ -45,6 +45,22 @@ export function formatPlaceSpeechSummary(
   return `${place.name_ar}، على بعد ${Math.round(place.distance_m)} متر.${addressPart} الحالة: ${place.tier_label_ar}. المرافق: ${featuresText}.`;
 }
 
+export function formatTransitNarration(transit: {
+  walkToStopM: number;
+  boardingStopName: string;
+  routeNumber?: string;
+  lineName: string;
+  stopsCount?: number;
+  frequencyMinutes?: number;
+  alightingStopName: string;
+  walkFromStopM: number;
+}): string {
+  const lineDetails = transit.routeNumber ? `خط ${transit.routeNumber}` : transit.lineName;
+  const stopsPart = transit.stopsCount ? `لمسافة ${transit.stopsCount} محطات` : '';
+  const freqPart = transit.frequencyMinutes ? `بمعدل كل ${transit.frequencyMinutes} دقائق` : '';
+  return `امشِ ${transit.walkToStopM} متر إلى محطة ${transit.boardingStopName}، ثم اركب ${lineDetails} (${transit.lineName}) ${stopsPart} ${freqPart}، وانزل في محطة ${transit.alightingStopName}، ثم امشِ ${transit.walkFromStopM} متر إلى وجهتك.`;
+}
+
 export function usePlaceSpeech(preferredLanguage: PreferredLanguage = 'ar') {
   const [isSpeaking, setIsSpeaking] = useState(false);
 
