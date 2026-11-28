@@ -113,7 +113,7 @@ export function SearchFilterBar({
     }
   };
 
-  const handleVoiceSearch = () => {
+  const handleVoiceSearch = async () => {
     if (isListening && recognitionRef.current) {
       recognitionRef.current.stop?.();
       setIsListening(false);
@@ -133,6 +133,11 @@ export function SearchFilterBar({
     }
 
     try {
+      if (navigator.mediaDevices?.getUserMedia) {
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        stream.getTracks().forEach((track) => track.stop());
+      }
+
       const recognition = new SpeechRec();
       recognitionRef.current = recognition;
       recognition.lang = 'ar-EG';
@@ -175,7 +180,16 @@ export function SearchFilterBar({
       };
 
       recognition.start();
-    } catch {
+    } catch (err) {
+      const name = err instanceof Error ? err.name : '';
+      if (name === 'NotAllowedError' || name === 'PermissionDeniedError') {
+        setVoicePermissionDenied(true);
+        setVoiceMessage(
+          'تم حظر الميكروفون. اضغط على أيقونة القفل بجانب رابط الموقع واختر "السماح للميكروفون".'
+        );
+      } else {
+        setVoiceMessage('تعذر تشغيل الميكروفون، تأكد من توصيله.');
+      }
       setIsListening(false);
     }
   };
