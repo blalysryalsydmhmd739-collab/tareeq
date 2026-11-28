@@ -1,8 +1,8 @@
 'use client';
 
 import React, { useEffect, useMemo, useState } from 'react';
-import { ParkingSquare, Sparkles } from 'lucide-react';
-import type { ExplorerParking, ExplorerPlace } from '@/components/MapExplorer';
+import { Sparkles } from 'lucide-react';
+import type { ExplorerPlace } from '@/components/MapExplorer';
 import { KidsBadgeDrawer } from '@/components/kids/KidsBadgeDrawer';
 import { KidsPlaceCard } from '@/components/kids/KidsPlaceCard';
 import { TareeqMascot } from '@/components/kids/TareeqMascot';
@@ -17,15 +17,14 @@ import {
 
 interface KidsExplorerProps {
   places: ExplorerPlace[];
-  parkingLots: ExplorerParking[];
+  parkingLots?: unknown[];
 }
 
-export function KidsExplorer({ places, parkingLots }: KidsExplorerProps) {
+export function KidsExplorer({ places }: KidsExplorerProps) {
   const [selectedPlaceId, setSelectedPlaceId] = useState<string | null>(null);
-  const [selectedParkingId, setSelectedParkingId] = useState<string | null>(null);
   const [unlockedBadges, setUnlockedBadges] = useState<KidsBadgeCode[]>([]);
   const [mascotMessage, setMascotMessage] = useState(
-    'أهلاً بك يا بطل! اختر مكاناً أو جراجاً لتعرف لماذا هو سهل وممتع للزيارة.'
+    'أهلاً بك يا بطل! اختر مكاناً لتعرف لماذا هو سهل وممتع للزيارة.'
   );
 
   useEffect(() => {
@@ -56,12 +55,10 @@ export function KidsExplorer({ places, parkingLots }: KidsExplorerProps) {
 
   const handleSelectPlace = (place: ExplorerPlace) => {
     setSelectedPlaceId(place.id);
-    setSelectedParkingId(null);
 
     const reasons: string[] = [];
     if (place.has_ramp) reasons.push('يوجد منحدر سهل');
     if (place.has_restroom) reasons.push('وحمام مريح');
-    if (place.has_parking) reasons.push('وموقف سيارات قريب');
 
     setMascotMessage(
       `اختيار رائع! ${place.name_ar} مكان ممتع وسهل لأن ${
@@ -73,15 +70,6 @@ export function KidsExplorer({ places, parkingLots }: KidsExplorerProps) {
       type: 'place',
       isFullyAccessible: place.accessibility_tier === 'accessible',
     });
-  };
-
-  const handleSelectParking = (lot: ExplorerParking) => {
-    setSelectedParkingId(lot.id);
-    setSelectedPlaceId(null);
-    setMascotMessage(
-      `ممتاز! ${lot.name_ar} فيه ${lot.available_spots_est} أماكن مخصصة متاحة لوقوف السيارة بأمان.`
-    );
-    unlockForEvent({ type: 'parking' });
   };
 
   return (
@@ -111,46 +99,11 @@ export function KidsExplorer({ places, parkingLots }: KidsExplorerProps) {
             place={place}
             index={index}
             isSelected={selectedPlaceId === place.id}
-            hasNearbyParking={parkingLots.length > 0}
+            hasNearbyParking={false}
             onSelect={handleSelectPlace}
           />
         ))}
       </div>
-
-      {parkingLots.length > 0 && (
-        <div className="flex flex-col gap-3">
-          <h3 className="text-xl font-extrabold text-slate-950">
-            جراجات قريبة ومناسبة للسيارة 🅿️
-          </h3>
-          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-            {parkingLots.map((lot) => {
-              const isSelected = selectedParkingId === lot.id;
-              return (
-                <button
-                  key={lot.id}
-                  type="button"
-                  onClick={() => handleSelectParking(lot)}
-                  aria-pressed={isSelected}
-                  aria-label={`استكشاف ${lot.name_ar} في وضع الأطفال`}
-                  className={`flex min-h-[64px] min-w-[64px] flex-col items-start gap-2 rounded-3xl border-4 p-5 text-start transition-colors ${
-                    isSelected
-                      ? 'border-blue-900 bg-blue-100 text-slate-950'
-                      : 'border-slate-900 bg-white text-slate-950'
-                  }`}
-                >
-                  <span className="flex items-center gap-2 text-lg font-extrabold">
-                    <ParkingSquare className="h-6 w-6 shrink-0" aria-hidden="true" />
-                    <span>{lot.name_ar}</span>
-                  </span>
-                  <span className="rounded-xl border-2 border-slate-900 bg-indigo-200 px-3 py-1 text-sm font-extrabold">
-                    {lot.available_spots_est} أماكن متاحة من {lot.total_accessible_spots}
-                  </span>
-                </button>
-              );
-            })}
-          </div>
-        </div>
-      )}
     </section>
   );
 }
