@@ -335,7 +335,7 @@ export function SearchFilterBar({
               aria-expanded={isFiltersOpen}
               aria-haspopup="dialog"
               onClick={() => setIsFiltersOpen((prev) => !prev)}
-              className={`inline-flex h-11 min-h-[44px] items-center justify-center gap-1.5 rounded-full border px-4 text-xs font-bold leading-none sm:text-sm ${
+              className={`inline-flex h-11 min-h-[44px] shrink-0 whitespace-nowrap items-center justify-center gap-1.5 rounded-full border px-4 text-xs font-bold leading-none sm:text-sm ${
                 selectedFeatures.length > 0
                   ? 'border-emerald-800 bg-emerald-800 text-white'
                   : isHighContrast

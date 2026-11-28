@@ -182,10 +182,26 @@ export function MapExplorer() {
       if (minHeight220) parkingParams.set('minHeightCm', '220');
       if (maxHub150) parkingParams.set('maxHubDistanceM', '150');
 
+      const placesParams = new URLSearchParams({
+        lat: String(center.lat),
+        lng: String(center.lng),
+        radius: String(radiusMeters),
+      });
+      if (activeFilter === 'accessible' || activeFilter === 'partial') {
+        placesParams.set('status', activeFilter);
+      }
+      if (selectedCategory !== 'all') {
+        placesParams.set('category', selectedCategory);
+      }
+      if (selectedFeatures.length > 0) {
+        placesParams.set('features', selectedFeatures.join(','));
+      }
+      if (searchQuery.trim()) {
+        placesParams.set('q', searchQuery.trim());
+      }
+
       const [placesRes, parkingRes] = await Promise.all([
-        fetch(
-          `/api/v1/places/nearby?lat=${center.lat}&lng=${center.lng}&radius=${radiusMeters}`
-        ),
+        fetch(`/api/v1/places/nearby?${placesParams.toString()}`),
         fetch(`/api/v1/parking/available?${parkingParams.toString()}`),
       ]);
 
@@ -215,7 +231,20 @@ export function MapExplorer() {
     } finally {
       setIsLoading(false);
     }
-  }, [center.lat, center.lng, radiusMeters, vehicleHeightCm]);
+  }, [
+    center.lat,
+    center.lng,
+    radiusMeters,
+    vehicleHeightCm,
+    activeFilter,
+    selectedCategory,
+    selectedFeatures,
+    searchQuery,
+    onlyAvailable,
+    coveredOnly,
+    minHeight220,
+    maxHub150,
+  ]);
 
   useEffect(() => {
     void fetchSpatialData();

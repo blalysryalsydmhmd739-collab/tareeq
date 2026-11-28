@@ -86,3 +86,12 @@
 - **Contextual Sub-Bar (`src/components/SearchFilterBar.tsx`)**: Added contextual parking filter chips (`متاح حالياً فقط`, `مواقف مغطاة / مظللة`, `مناسب لسيارة برفع (≥ 220 سم)`, `قريب جداً من المدخل (≤ 150 م)`) visible when `activeFilter === 'parking'`, plus updated `aria-live="polite"` announcement.
 - **Enhanced Parking Cards (`src/components/MapExplorer.tsx`)**: Added badges for available spots (`متاح X من Y موقف`), `مغطى`, clearance height (`ارتفاع حتى X سم`), and distance.
 - **Verification**: Vitest (`tests/unit/parking-filters.test.ts` 1/1 passed), `npm run build` passed, Playwright (`tests/mobile-responsive.spec.ts` 3/3 passed).
+
+### 12. End-to-End Search & Filter Controls Fix
+- **Frontend Wiring (`src/components/MapExplorer.tsx`, `src/components/SearchFilterBar.tsx`)**:
+  - Updated `fetchSpatialData` dependencies to include all active filter states (`lat`, `lng`, `radius`, `status`, `category`, `features`, `q`, and parking filters) and pass them to `/api/v1/places/nearby`.
+  - Added `shrink-0 whitespace-nowrap` to the `فلاتر متقدمة` button; verified all `<select>` controls use `appearance-none` with a single `<ChevronDown />`.
+- **Backend Category Mapping & Filtering (`src/lib/places-service.ts`, `src/app/api/v1/places/nearby/route.ts`)**:
+  - Added `places.types` to `GOOGLE_PLACES_FIELD_MASK` and `mapGoogleTypesToCategory()` to map Google Places types & Arabic names into `health`, `dining`, `services`, `shopping`, `parks`, `education`, and `general`.
+  - Applied `category`, `features`, `status`, and `q` filtering in `/api/v1/places/nearby` with spatial cache keys scoped by `radius`, `status`, `category`, and `features`.
+- **Verification**: Vitest (12 files, 41 tests passed), `npm run build` passed, Playwright (`tests/search-filters.spec.ts` & `tests/mobile-responsive.spec.ts` passed).

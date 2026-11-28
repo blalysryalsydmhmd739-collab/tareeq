@@ -64,9 +64,17 @@ export async function GET(request: NextRequest) {
       lng,
       radius,
       status,
+      category,
     });
 
-    const filtered = filterPlacesByFeatures(places, featureList);
+    const q = searchParams.get('q')?.trim() ?? '';
+    let filtered = filterPlacesByFeatures(places, featureList);
+    if (q) {
+      filtered = filtered.filter(
+        (p) => p.name_ar.includes(q) || (p.formatted_address?.includes(q) ?? false)
+      );
+    }
+
     const enrichedPlaces = filtered.map((place) => ({
       ...place,
       tier_label_ar: getAccessibilityTierLabelAr(place.accessibility_tier),

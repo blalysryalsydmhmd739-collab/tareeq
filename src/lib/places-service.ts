@@ -6,7 +6,7 @@ const GOOGLE_PLACES_NEARBY_URL =
   'https://places.googleapis.com/v1/places:searchNearby';
 
 const GOOGLE_PLACES_FIELD_MASK =
-  'places.id,places.displayName,places.location,places.formattedAddress,places.accessibilityOptions';
+  'places.id,places.displayName,places.location,places.formattedAddress,places.accessibilityOptions,places.types';
 
 export interface GoogleAccessibilityOptions {
   wheelchairAccessibleParking?: boolean;
@@ -89,6 +89,7 @@ export interface UnifiedNearbyPlace {
   kids_friendly: boolean;
   reports_count: number;
   data_source: 'google_places_new' | 'supabase_seed';
+  category?: PlaceCategory;
 }
 
 interface GooglePlaceItem {
@@ -97,6 +98,26 @@ interface GooglePlaceItem {
   formattedAddress?: string;
   location?: { latitude?: number; longitude?: number };
   accessibilityOptions?: GoogleAccessibilityOptions;
+  types?: string[];
+}
+
+export function mapGoogleTypesToCategory(
+  types: string[] = [],
+  nameAr = ''
+): PlaceCategory {
+  for (const [cat, googleTypes] of Object.entries(GOOGLE_INCLUDED_TYPES_MAP)) {
+    if (types.some((t) => googleTypes.includes(t))) {
+      return cat as PlaceCategory;
+    }
+  }
+  const n = nameAr.toLowerCase();
+  if (/مستشفى|عيادة|صيدلية|مركز طبي/.test(n)) return 'health';
+  if (/مطعم|كافيه|مقهى|فندق/.test(n)) return 'dining';
+  if (/بنك|بريد|مصلحة|حكوم|خدم/.test(n)) return 'services';
+  if (/مول|سوبرماركت|متجر|سوق/.test(n)) return 'shopping';
+  if (/حديقة|منتزه|نادي|مكتبة|متحف|كورنيش/.test(n)) return 'parks';
+  if (/جامعة|مدرسة|كلية|معهد|أكاديمية/.test(n)) return 'education';
+  return 'general';
 }
 
 const TIER_LABELS_AR: Record<AccessibilityTier, string> = {
@@ -314,6 +335,7 @@ async function fetchFallbackSeededPlaces(
       confidence: 0.8,
       reports_count: 0,
       data_source: 'supabase_seed' as const,
+      category: mapGoogleTypesToCategory([], p.name_ar),
     }))
     .filter((p) => p.distance_m <= radius && (!status || p.accessibility_tier === status))
     .sort((a, b) => a.distance_m - b.distance_m);
@@ -328,14 +350,20 @@ export async function searchNearbyPlacesWithAccessibility(params: {
   lng: number;
   radius: number;
   status?: AccessibilityTier;
+  category?: PlaceCategory;
 }): Promise<{ places: UnifiedNearbyPlace[]; source: 'google_places_new' | 'supabase_seed' }> {
-  const { lat, lng, radius, status } = params;
+  const { lat, lng, radius, status, category } = params;
   const apiKey = process.env.GOOGLE_PLACES_SERVER_KEY?.trim();
 
   if (!apiKey) {
     const fallbackPlaces = await fetchFallbackSeededPlaces(lat, lng, radius, status);
-    return { places: fallbackPlaces, source: 'supabase_seed' };
+    const filteredFallback = category
+      ? fallbackPlaces.filter((p) => p.category === category)
+      : fallbackPlaces;
+    return { places: filteredFallback, source: 'supabase_seed' };
   }
+
+  const includedTypes = mapCategoryToGoogleIncludedTypes(category);
 
   const response = await fetch(GOOGLE_PLACES_NEARBY_URL, {
     method: 'POST',
@@ -347,6 +375,7 @@ export async function searchNearbyPlacesWithAccessibility(params: {
     body: JSON.stringify({
       languageCode: 'ar',
       maxResultCount: 20,
+      ...(includedTypes.length > 0 ? { includedTypes } : {}),
       locationRestriction: {
         circle: {
           center: { latitude: lat, longitude: lng },
@@ -399,9 +428,14 @@ export async function searchNearbyPlacesWithAccessibility(params: {
         kids_friendly: classification.tier === 'accessible',
         reports_count: reports.length,
         data_source: 'google_places_new' as const,
+        category: mapGoogleTypesToCategory(p.types, p.displayName?.text),
       };
     })
-    .filter((place) => !status || place.accessibility_tier === status)
+    .filter(
+      (place) =>
+        (!status || place.accessibility_tier === status) &&
+        (!category || place.category === category || includedTypes.length > 0)
+    )
     .sort((a, b) => a.distance_m - b.distance_m);
 
   return { places: unified, source: 'google_places_new' };

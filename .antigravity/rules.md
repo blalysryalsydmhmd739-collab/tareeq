@@ -24,3 +24,11 @@
 - **Server-Only Secrets**: Never expose `GOOGLE_PLACES_SERVER_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, or `MONGODB_URI` to client bundles, `NEXT_PUBLIC_*` variables, or browser-executed code.
 - **Client-Safe Keys Only**: Only `NEXT_PUBLIC_GOOGLE_MAPS_KEY`, `NEXT_PUBLIC_SUPABASE_URL`, and `NEXT_PUBLIC_SUPABASE_ANON_KEY` may be exposed to the browser.
 - **Database Access**: Always enforce Row Level Security (RLS) in Supabase; use `SUPABASE_SERVICE_ROLE_KEY` strictly in server-side routes/actions when elevated privileges are explicitly required.
+
+## 5. Supabase Migrations & Remote Sync (Mandatory)
+- **Always Apply Migrations to Live Supabase**: Whenever you create or modify any `.sql` file in `supabase/migrations/` (or `supabase/seed.sql`), you MUST apply it to the remote Supabase project (`kmnbdcdkbxmtveugajbz`) before finishing the session—never leave database changes only on disk.
+- **Execution Priority**:
+  1. If a Supabase MCP tool is available, execute the migration SQL directly via MCP.
+  2. Otherwise, run `npx supabase db push` (or `psql "$SUPABASE_DB_URL" -f <file.sql>` if `SUPABASE_DB_URL` is configured in `.env.local`).
+  3. Always use idempotent SQL (`CREATE TABLE IF NOT EXISTS`, `ADD COLUMN IF NOT EXISTS`, `CREATE OR REPLACE FUNCTION`, `DROP POLICY IF EXISTS ... CREATE POLICY`) so migrations re-run safely without failing.
+- **Verification & Fallback**: Verify the applied tables/columns/RPCs exist on Supabase after running. If remote credentials/CLI are not yet linked or fail, explicitly list the exact unapplied `.sql` file(s) under **Manual Actions Required** in `PROGRESS.md` and alert the user immediately.
