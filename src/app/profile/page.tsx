@@ -113,6 +113,13 @@ export default function ProfilePage() {
       if (!user) return;
 
       setEmail(user.email ?? null);
+      const googleAvatar =
+        (user.user_metadata?.avatar_url as string | undefined) ??
+        (user.user_metadata?.picture as string | undefined) ??
+        null;
+      if (googleAvatar) {
+        setAvatarUrl(googleAvatar);
+      }
 
       const { data: profile } = await supabase
         .from('users')

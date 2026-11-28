@@ -80,6 +80,7 @@ export function Navbar() {
   const isReducedMotion = reducedMotion === 'always';
 
   const [role, setRole] = useState<UserRole>('user');
+  const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
   const [isPopoverOpen, setIsPopoverOpen] = useState(false);
   const popoverContainerRef = useRef<HTMLDivElement | null>(null);
 
@@ -94,11 +95,17 @@ export function Navbar() {
     const supabase = getSupabaseBrowserClient();
     void supabase.auth.getUser().then(async ({ data }) => {
       if (!data.user) return;
+      const googleAvatar =
+        (data.user.user_metadata?.avatar_url as string | undefined) ??
+        (data.user.user_metadata?.picture as string | undefined) ??
+        null;
+      if (googleAvatar) setAvatarUrl(googleAvatar);
       const { data: profile } = await supabase
         .from('users')
-        .select('role')
+        .select('role, avatar_url')
         .eq('id', data.user.id)
         .maybeSingle();
+      if (profile?.avatar_url) setAvatarUrl(profile.avatar_url);
       if (profile?.role === 'admin' || profile?.role === 'moderator') {
         setRole(profile.role);
       }
@@ -222,13 +229,22 @@ export function Navbar() {
         <Link
           href="/profile"
           aria-label="الملف الشخصي والإعدادات"
-          className={`inline-flex h-11 w-11 items-center justify-center rounded-full border-2 transition-colors ${
+          className={`inline-flex h-11 w-11 items-center justify-center overflow-hidden rounded-full border-2 transition-colors ${
             isHighContrast
               ? 'border-yellow-300 bg-black text-yellow-300 hover:bg-yellow-300 hover:text-black'
               : 'border-slate-800 bg-slate-100 text-slate-900 hover:border-emerald-800 hover:bg-emerald-50'
           }`}
         >
-          <User className="h-5 w-5" aria-hidden="true" />
+          {avatarUrl ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              src={avatarUrl}
+              alt="الصورة الشخصية"
+              className="h-full w-full object-cover"
+            />
+          ) : (
+            <User className="h-5 w-5" aria-hidden="true" />
+          )}
         </Link>
 
         <div ref={popoverContainerRef} className="relative">
