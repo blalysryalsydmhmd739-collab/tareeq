@@ -414,3 +414,8 @@
 - **Verification**:
   - Added `tests/unit/voice-search.test.ts` (2/2 tests verifying `getUserMedia` → `track.stop()` → `recognition.start()` order and `NotAllowedError` propagation).
   - `npx tsc --noEmit`, `npx vitest run` (24 files, 112/112 tests), and `npm run build` passed.
+
+### 37. UI UX Pro Max Skill Installation & Registration
+- Installed `ui-ux-pro-max` (`ui-ux-pro-max-cli@2.15.0`) into `.agents/skills/ui-ux-pro-max/SKILL.md`.
+- Registered `ui-ux-pro-max` as the primary UI/UX design intelligence skill in `.antigravity/rules.md` Section 0 alongside the other 10 skills.
+- Verified `npm run build` passes with 0 errors.
