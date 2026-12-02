@@ -2,6 +2,12 @@
 
 > **Mandatory:** read this file first at the start of every session, and update it before finishing.
 
+### Kids-Friendly ("صديق للأطفال") Filter & Parking Isolation Fix
+- [x] Audited live Supabase `places` table (only 1/286 rows had `kids_friendly = true`) and created `supabase/migrations/017_fix_kids_friendly_places.sql`, then applied it to live Supabase (50/286 rows now tagged `kids_friendly = true`; `alexandria-places.json` has 80/461).
+- [x] Added `isKidFriendlyPlace()` helper in `src/lib/places-service.ts` (matching explicit `kids_friendly` or stroller-accessible family venues) and wired it into `filterPlacesByFeatures` and `src/components/MapExplorer.tsx`.
+- [x] Fixed `filteredParking` in `src/components/MapExplorer.tsx` to hide generic parking garages when attribute or category filters are active (unless explicitly on the `parking` tab), and improved the Arabic empty-state message.
+- [x] Added `tests/unit/kids-friendly-filter.test.ts` and verified `npx tsc --noEmit` (0 errors), `npx vitest run` (28 files, 120/120 tests), and `npm run build` (25/25 routes, 0 errors).
+
 ### Architectural Hardening (Security, Rate Limiting, Caching & Guardrails)
 - [x] Added **Section 7: Architecture & Code Quality Guardrails** to `.antigravity/rules.md`.
 - [x] Created `supabase/migrations/016_rate_limits_and_ai_cache.sql` (`api_rate_limits`, `check_rate_limit` RPC, `ai_summaries_cache`) and `src/lib/rate-limit.ts` (with in-memory burst fallback + HTTP `429` `Retry-After`).
