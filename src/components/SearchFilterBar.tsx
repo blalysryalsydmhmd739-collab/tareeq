@@ -5,6 +5,10 @@ import { ChevronDown, LocateFixed, Mic, Search, SlidersHorizontal, Sparkles, X }
 import { SuggestPlaceModal } from '@/components/places/SuggestPlaceModal';
 import { useAccessibility } from '@/context/AccessibilityContext';
 import type { AccessibilityFeature, PlaceCategory } from '@/lib/places-service';
+import {
+  MIC_DENIED_MESSAGE_AR,
+  requestMicPermissionAndStart,
+} from '@/lib/voice-search';
 
 export type ExplorerFilter = 'all' | 'accessible' | 'partial' | 'parking';
 export type CityKey = 'alexandria';
@@ -96,7 +100,7 @@ export function SearchFilterBar({
   maxHub150 = false,
   onMaxHub150Change,
 }: SearchFilterBarProps) {
-  const { themeMode } = useAccessibility();
+  const { themeMode, preferredLanguage } = useAccessibility();
   const isHighContrast = themeMode === 'high_contrast';
 
   const [isListening, setIsListening] = useState(false);
@@ -184,60 +188,52 @@ export function SearchFilterBar({
     }
 
     try {
-      if (navigator.mediaDevices?.getUserMedia) {
-        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-        stream.getTracks().forEach((track) => track.stop());
-      }
-
-      const recognition = new SpeechRec();
-      recognitionRef.current = recognition;
-      recognition.lang = 'ar-EG';
-      recognition.interimResults = false;
-      recognition.maxAlternatives = 1;
-
       setIsListening(true);
       setVoicePermissionDenied(false);
       setVoiceMessage('جاري الاستماع...');
 
-      recognition.onresult = (event) => {
-        const transcript = event.results[0]?.[0]?.transcript ?? '';
-        if (transcript) {
-          onSearchQueryChange(transcript);
-          setVoiceMessage(null);
+      const recognition = await requestMicPermissionAndStart(
+        SpeechRec as unknown as new () => import('@/lib/voice-search').SpeechRecognitionLike,
+        preferredLanguage,
+        (rec) => {
+          rec.onresult = (event) => {
+            const transcript = event.results[0]?.[0]?.transcript ?? '';
+            if (transcript) {
+              onSearchQueryChange(transcript);
+              setVoiceMessage(null);
+            }
+          };
+
+          rec.onerror = (event) => {
+            const err = event?.error;
+            if (err === 'not-allowed' || err === 'service-not-allowed') {
+              setVoicePermissionDenied(true);
+              setVoiceMessage(MIC_DENIED_MESSAGE_AR);
+            } else if (err === 'no-speech') {
+              setVoiceMessage('لم يتم سماع صوت، حاول التحدث بوضوح مرة أخرى.');
+            } else if (err === 'audio-capture') {
+              setVoiceMessage('لم يتم العثور على ميكروفون متصل.');
+            } else if (err === 'network') {
+              setVoiceMessage('تعذر الاتصال بخدمة التعرف على الصوت، تحقق من الإنترنت.');
+            } else if (err === 'aborted') {
+              setVoiceMessage(null);
+            } else {
+              setVoiceMessage('تعذر التقاط الصوت، حاول مرة أخرى.');
+            }
+            setIsListening(false);
+          };
+
+          rec.onend = () => {
+            setIsListening(false);
+          };
         }
-      };
-
-      recognition.onerror = (event) => {
-        const err = event?.error;
-        if (err === 'not-allowed' || err === 'service-not-allowed') {
-          setVoicePermissionDenied(true);
-          setVoiceMessage('يرجى السماح بصلاحية الميكروفون من إعدادات المتصفح.');
-        } else if (err === 'no-speech') {
-          setVoiceMessage('لم يتم سماع صوت، حاول التحدث بوضوح مرة أخرى.');
-        } else if (err === 'audio-capture') {
-          setVoiceMessage('لم يتم العثور على ميكروفون متصل.');
-        } else if (err === 'network') {
-          setVoiceMessage('تعذر الاتصال بخدمة التعرف على الصوت، تحقق من الإنترنت.');
-        } else if (err === 'aborted') {
-          setVoiceMessage(null);
-        } else {
-          setVoiceMessage('تعذر التقاط الصوت، حاول مرة أخرى.');
-        }
-        setIsListening(false);
-      };
-
-      recognition.onend = () => {
-        setIsListening(false);
-      };
-
-      recognition.start();
+      );
+      recognitionRef.current = recognition as unknown as BrowserSpeechRecognition;
     } catch (err) {
       const name = err instanceof Error ? err.name : '';
       if (name === 'NotAllowedError' || name === 'PermissionDeniedError') {
         setVoicePermissionDenied(true);
-        setVoiceMessage(
-          'تم حظر الميكروفون. اضغط على أيقونة القفل بجانب رابط الموقع واختر "السماح للميكروفون".'
-        );
+        setVoiceMessage(MIC_DENIED_MESSAGE_AR);
       } else {
         setVoiceMessage('تعذر تشغيل الميكروفون، تأكد من توصيله.');
       }

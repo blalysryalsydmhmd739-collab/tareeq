@@ -406,3 +406,11 @@
   - `npx tsc --noEmit`: **Passed** (0 errors).
   - `npx vitest run`: **Passed** (23 files, 110/110 tests including `tests/unit/transit-stops-post.test.ts`).
   - `npm run build`: **Passed** (25 routes, 0 errors).
+
+### 36. Voice Search Native Microphone Permission Prompt (`SearchFilterBar.tsx` & `src/lib/voice-search.ts`)
+- **Explicit Mic Permission & Track Release (`src/lib/voice-search.ts`, `src/components/SearchFilterBar.tsx`)**:
+  - Added `requestMicPermissionAndStart()` calling `navigator.mediaDevices.getUserMedia({ audio: true })`, stopping all tracks immediately (`track.stop()`) so `SpeechRecognition` captures cleanly without locking the mic, and setting `lang = preferredLanguage === 'en' ? 'en-US' : 'ar-EG'`.
+  - Standardized `NotAllowedError` / `PermissionDeniedError` `aria-live="polite"` feedback (`"تم رفض إذن الميكروفون. يمكنك تفعيله من أيقونة الإعدادات بجانب رابط الموقع."`).
+- **Verification**:
+  - Added `tests/unit/voice-search.test.ts` (2/2 tests verifying `getUserMedia` → `track.stop()` → `recognition.start()` order and `NotAllowedError` propagation).
+  - `npx tsc --noEmit`, `npx vitest run` (24 files, 112/112 tests), and `npm run build` passed.
