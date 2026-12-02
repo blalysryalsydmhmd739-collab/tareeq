@@ -20,14 +20,14 @@ export function ParkingListCard({
 }: ParkingListCardProps) {
   return (
     <article
-      className={`rounded-2xl border p-4 transition-colors ${
+      className={`rounded-2xl border p-4 shadow-sm transition-all hover:shadow-md ${
         isSelected
           ? isHighContrast
-            ? 'border-yellow-300 bg-black text-white'
-            : 'border-blue-800 bg-blue-50/50'
+            ? 'border-yellow-300 bg-black text-white ring-2 ring-yellow-300'
+            : 'border-blue-800 bg-blue-50/40 ring-2 ring-blue-700/20'
           : isHighContrast
             ? 'border-white bg-black text-white'
-            : 'border-slate-200 bg-white hover:border-slate-300'
+            : 'border-slate-200/80 bg-white hover:border-slate-300'
       }`}
     >
       <div className="flex items-start justify-between gap-2">

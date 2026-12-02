@@ -182,7 +182,7 @@ export function Navbar() {
       className={`sticky top-0 z-50 flex h-16 w-full max-w-full items-center justify-between gap-2 overflow-x-clip border-b px-3 backdrop-blur-md sm:px-6 ${
         isHighContrast
           ? 'border-yellow-300 bg-black/95 text-white'
-          : 'border-slate-200 bg-white/95 text-slate-900'
+          : 'border-slate-200/80 bg-white/95 text-slate-900 shadow-xs'
       }`}
     >
       {/* Right (RTL start): Brand + Primary Nav Links */}

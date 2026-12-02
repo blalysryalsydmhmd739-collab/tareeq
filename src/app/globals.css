@@ -12,7 +12,10 @@ html[data-theme="standard"] {
   --tareeq-secondary-accent: #2563eb;
   --tareeq-surface: #ffffff;
   --tareeq-surface-alt: #f8fafc;
+  --tareeq-border: rgba(226, 232, 240, 0.8);
   --tareeq-text: #0f172a;
+  background-color: #f8fafc;
+  color: #0f172a;
 }
 
 html[data-theme="kids"] {
@@ -55,8 +58,13 @@ html[data-font-scale="xlarge"] {
 }
 
 body {
-  font-family: var(--font-cairo), var(--font-ibm-plex-arabic), system-ui, sans-serif;
+  font-family: var(--font-ibm-plex-arabic), var(--font-cairo), system-ui, sans-serif;
   overflow-x: hidden;
+}
+
+h1, h2, h3, h4 {
+  font-family: var(--font-cairo), var(--font-ibm-plex-arabic), system-ui, sans-serif;
+  letter-spacing: 0;
 }
 
 html {

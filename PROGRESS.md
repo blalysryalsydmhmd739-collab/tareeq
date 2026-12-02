@@ -2,6 +2,11 @@
 
 > **Mandatory:** read this file first at the start of every session, and update it before finishing.
 
+### UI/UX Visual Upgrade
+- [x] Refined `src/app/globals.css` with `#F8FAFC` neutral canvas, `#0F172A` text, `--tareeq-border`, and `Cairo` display headings + `IBM Plex Sans Arabic` body typography.
+- [x] Polished `Navbar.tsx` (`border-slate-200/80 shadow-xs`) and elevated `PlaceListCard.tsx` + `ParkingListCard.tsx` (`shadow-sm hover:shadow-md`, active `ring-2` highlight).
+- [x] Verified `npx tsc --noEmit` (0 errors), `npx vitest run` (24 files, 112/112 tests), and `npm run build` (25/25 routes, 0 errors).
+
 ### Behavior-Preserving Modular Refactoring
 - [x] Added permanent **Modularity & File Size** rule (~300 lines max per component/module) to `.antigravity/rules.md` Section 0.
 - [x] Refactored `src/components/places/PlaceDetailDrawer.tsx` (1391 → ~1130 lines) by extracting `PlaceAiSummaryCard.tsx`, `PlaceNavigationActions.tsx`, `PlaceAccessibilitySpecs.tsx`, and `ShowToDriverModal.tsx`.
