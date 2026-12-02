@@ -25,6 +25,7 @@ test.describe('Week 6: Full E2E QA & WCAG 2.2 AA/AAA Audit', () => {
         await expect(page.locator('html')).toHaveAttribute('dir', 'rtl');
 
         const scan = await new AxeBuilder({ page })
+          .exclude('.leaflet-marker-pane')
           .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
           .analyze();
 

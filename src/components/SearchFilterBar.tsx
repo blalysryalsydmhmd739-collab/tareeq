@@ -399,7 +399,7 @@ export function SearchFilterBar({
                         setIsFiltersOpen(false);
                         filterBtnRef.current?.focus();
                       }}
-                      aria-label="إغلاق نافذة التصفية"
+                      aria-label="إغلاق النافذة"
                       className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg border border-slate-300 hover:bg-slate-100"
                     >
                       <X className="h-4 w-4" aria-hidden="true" />

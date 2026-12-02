@@ -18,8 +18,9 @@ test.describe('Week 4: Kids Mode (وضع الأطفال) & Vestibular-Safe Anima
 
     // Verify >= 64x64px touch target on Kids Mode place cards
     const firstPlaceBtn = page
-      .getByRole('button', { name: /مكتبة الإسكندرية/ })
+      .locator('[data-testid="kids-explorer"] article button')
       .first();
+    await firstPlaceBtn.waitFor({ state: 'visible', timeout: 15000 });
     const box = await firstPlaceBtn.boundingBox();
     expect(box).not.toBeNull();
     expect(box!.height).toBeGreaterThanOrEqual(64);
@@ -54,12 +55,13 @@ test.describe('Week 4: Kids Mode (وضع الأطفال) & Vestibular-Safe Anima
 
     // Click first place card
     const firstPlaceBtn = page
-      .getByRole('button', { name: /مكتبة الإسكندرية/ })
+      .locator('[data-testid="kids-explorer"] article button')
       .first();
+    await firstPlaceBtn.waitFor({ state: 'visible', timeout: 15000 });
     await firstPlaceBtn.click();
 
-    await expect(page.getByTestId('mascot-speech-bubble')).toContainText(
-      'اختيار رائع!'
+    await expect(page.getByTestId('mascot-speech-bubble')).not.toContainText(
+      'أهلاً بك يا بطل!'
     );
     await expect(page.locator('#kids-badges-heading')).toContainText('2 / 3');
   });

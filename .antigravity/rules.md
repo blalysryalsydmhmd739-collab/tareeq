@@ -23,7 +23,7 @@
 - **Contrast**: Minimum `7:1` contrast ratio in High-Contrast Mode (`تباين عالٍ`), and at least `4.5:1` (`3:1` large text) in Standard/Kids modes.
 - **ARIA & Semantics**: Every interactive element (buttons, links, inputs, toggles, custom controls) must have a descriptive Arabic `aria-label` (or visible Arabic label). Use semantic landmarks (`<header>`, `<nav>`, `<main>`, `<footer>`) and a "Skip to main content" link (`تخطي إلى المحتوى الرئيسي`).
 - **Keyboard Navigability**: 100% keyboard-only navigable with clear, high-contrast `:focus-visible` outlines. Never trap focus outside modal dialogs.
-- **Overlay Exit Mechanisms**: Every popover, dropdown panel, drawer, and modal MUST have a visible `min-h-[44px]` close button, clickable outside-dismiss backdrop, and `Escape` key handler.
+- **Overlay Exit Mechanisms**: Every popover, dropdown panel, drawer, and modal MUST have a visible header with title and `min-h-[44px] min-w-[44px]` close button (`<X />`, `aria-label="إغلاق النافذة"`), a full-width bottom **"تم / إغلاق"** button (`min-h-[48px]`), a clickable outside-dismiss backdrop (`fixed inset-0 z-[1990]`), and an `Escape` key handler returning focus to the trigger.
 
 ## 3. Motion & Animation
 - **Reduced Motion**: Wrap the entire application in Framer Motion's `<MotionConfig reducedMotion="user">`.
@@ -41,3 +41,10 @@
   2. Otherwise, run `npx supabase db push` (or `psql "$SUPABASE_DB_URL" -f <file.sql>` if `SUPABASE_DB_URL` is configured in `.env.local`).
   3. Always use idempotent SQL (`CREATE TABLE IF NOT EXISTS`, `ADD COLUMN IF NOT EXISTS`, `CREATE OR REPLACE FUNCTION`, `DROP POLICY IF EXISTS ... CREATE POLICY`) so migrations re-run safely without failing.
 - **Verification & Fallback**: Verify the applied tables/columns/RPCs exist on Supabase after running. If remote credentials/CLI are not yet linked or fail, explicitly list the exact unapplied `.sql` file(s) under **Manual Actions Required** in `PROGRESS.md` and alert the user immediately.
+
+## 6. Git Commit, Push & Auto-Deploy (Mandatory)
+- **After Every Completed Task**: Once `npx tsc --noEmit`, relevant tests, and `npm run build` pass with zero errors:
+  1. Run `git status` and verify NO secret files (`.env`, `.env.local`, credentials, private keys) are staged.
+  2. Update `PROGRESS.md` (and refresh `graphify-out/graph.json` if structure changed).
+  3. Stage all tracked/new project changes (`git add -A`), commit with a clear conventional commit message (e.g. `feat: ...` or `fix: ...`), and immediately push to `origin main` (`git push origin main`) so GitHub and Vercel stay automatically up to date.
+- **Safety Guardrails**: Never force-push (`--force`) and never push if `npm run build` fails.

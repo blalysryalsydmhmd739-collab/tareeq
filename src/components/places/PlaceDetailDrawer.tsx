@@ -33,7 +33,9 @@ import {
 } from 'lucide-react';
 import type { ExplorerPlace } from '@/components/MapExplorer';
 import { ReportPlaceForm } from '@/components/reports/ReportPlaceForm';
+import { AnimatedTripTimeline } from '@/components/transit/AnimatedTripTimeline';
 import { useAccessibility } from '@/context/AccessibilityContext';
+import type { TripSegment } from '@/hooks/useLiveTripTracker';
 import { formatPlaceSpeechSummary, formatTransitNarration, usePlaceSpeech } from '@/hooks/usePlaceSpeech';
 import { isFavoritePlace, toggleFavoritePlace } from '@/lib/favorites';
 import { buildGoogleMapsDirectionsUrl } from '@/lib/geo-directions';
@@ -88,10 +90,13 @@ export function PlaceDetailDrawer({
   const [selectedRouteId, setSelectedRouteId] = useState<'easiest' | 'fastest'>('easiest');
   const [communityFeedback, setCommunityFeedback] = useState<string | null>(null);
   const [isSubmittingReport, setIsSubmittingReport] = useState(false);
+  const [showInAppNavigation, setShowInAppNavigation] = useState(false);
 
   interface TransitStopData {
     id?: string;
     name_ar: string;
+    lat?: number;
+    lng?: number;
     is_wheelchair_accessible: boolean;
     has_visual_displays: boolean;
     is_quiet_friendly: boolean;
@@ -126,9 +131,12 @@ export function PlaceDetailDrawer({
     drivingUrl?: string;
   }
 
-  interface TransitApiResponse extends TransitRouteItem {
+  interface TransitApiResponse extends Partial<TransitRouteItem> {
     googleTransitUrl: string;
     routes?: TransitRouteItem[];
+    directWalkRecommended?: boolean;
+    directDistanceM?: number;
+    messageAr?: string;
   }
 
   const [transitData, setTransitData] = useState<TransitApiResponse | null>(null);
@@ -177,8 +185,61 @@ export function PlaceDetailDrawer({
     };
   }, [showDriverCard, onBackToMap, onClose]);
 
-  const currentRoute =
-    transitData?.routes?.find((r) => r.id === selectedRouteId) ?? transitData;
+  const currentRoute: TransitRouteItem | null =
+    transitData && !transitData.directWalkRecommended
+      ? (transitData.routes?.find((r) => r.id === selectedRouteId) ??
+          (transitData.boardingStop && transitData.alightingStop
+            ? (transitData as TransitRouteItem)
+            : null))
+      : null;
+
+  const tripSegments: TripSegment[] = React.useMemo(() => {
+    if (currentRoute) {
+      return [
+        {
+          id: 'seg-walk-to-stop',
+          mode: 'walk',
+          labelAr: `امشِ إلى ${currentRoute.boardingStop.name_ar}`,
+          distanceM: Math.max(50, currentRoute.walkToStopM),
+          targetLat: currentRoute.boardingStop.lat ?? place.lat,
+          targetLng: currentRoute.boardingStop.lng ?? place.lng,
+        },
+        {
+          id: 'seg-transit',
+          mode: currentRoute.transitMode === 'train' ? 'tram' : currentRoute.transitMode,
+          labelAr: `اركب ${currentRoute.routeNumber ?? currentRoute.lineName}`,
+          distanceM: Math.max(500, place.distance_m),
+          targetLat: currentRoute.alightingStop.lat ?? place.lat,
+          targetLng: currentRoute.alightingStop.lng ?? place.lng,
+        },
+        {
+          id: 'seg-walk-to-dest',
+          mode: 'walk',
+          labelAr: `امشِ إلى ${place.name_ar}`,
+          distanceM: Math.max(50, currentRoute.walkFromStopM),
+          targetLat: place.lat,
+          targetLng: place.lng,
+        },
+      ];
+    }
+    return [
+      {
+        id: 'seg-direct-walk',
+        mode: 'walk',
+        labelAr: `التوجه إلى ${place.name_ar}`,
+        distanceM: Math.max(50, place.distance_m),
+        targetLat: place.lat,
+        targetLng: place.lng,
+      },
+    ];
+  }, [currentRoute, place.distance_m, place.lat, place.lng, place.name_ar]);
+
+  const formatStopsCountAr = (count: number) => {
+    if (count === 1) return 'محطة واحدة';
+    if (count === 2) return 'محطتان';
+    if (count <= 10) return `${count} محطات`;
+    return `${count} محطة`;
+  };
 
   const handleCommunityReport = async (type: 'ramp' | 'low_floor', ok: boolean) => {
     if (!currentRoute) return;
@@ -481,7 +542,7 @@ export function PlaceDetailDrawer({
           </button>
         )}
 
-        {/* Turn-by-Turn Navigation & Companion Share */}
+        {/* Turn-by-Turn Navigation (Inside Tareeq First) & Companion Share */}
         {isAtDestination ? (
           <div
             role="status"
@@ -491,34 +552,41 @@ export function PlaceDetailDrawer({
             <span>أنت في هذا المكان حالياً</span>
           </div>
         ) : (
-          <div className="space-y-2">
-            <a
-              href={buildGoogleMapsDirectionsUrl(place.lat, place.lng, 'walking', userCenter.lat, userCenter.lng)}
-              target="_blank"
-              rel="noopener noreferrer"
-              aria-label={`ابدأ التوجيه الصوتي مشياً إلى ${place.name_ar} عبر خرائط جوجل`}
+          <div className="space-y-2.5">
+            <button
+              type="button"
+              data-testid="start-inapp-navigation-btn"
+              onClick={() => {
+                setShowInAppNavigation((prev) => !prev);
+                if (!showInAppNavigation && !isSpeaking) {
+                  handleSpeakPlaceDetails();
+                }
+              }}
+              aria-expanded={showInAppNavigation}
+              aria-label={`ابدأ التوجيه الصوتي والتتبع داخل طريق إلى ${place.name_ar}`}
               className="flex min-h-[56px] w-full items-center justify-center gap-2 rounded-2xl bg-[#0B4F4A] px-4 text-sm font-extrabold text-white shadow-sm hover:bg-[#083b37]"
             >
               <Navigation className="h-5 w-5 shrink-0" aria-hidden="true" />
-              <span>ابدأ التوجيه الصوتي مشياً (خرائط جوجل)</span>
-            </a>
+              <span>
+                {showInAppNavigation
+                  ? 'إخفاء التتبع المباشر داخل طريق'
+                  : 'ابدأ التوجيه الصوتي والتتبع داخل طريق'}
+              </span>
+            </button>
 
-            <div className="grid grid-cols-2 gap-2">
-              <a
-                href={buildGoogleMapsDirectionsUrl(place.lat, place.lng, 'driving', userCenter.lat, userCenter.lng)}
-                target="_blank"
-                rel="noopener noreferrer"
-                aria-label={`توجيه بالسيارة أو للمرافق إلى ${place.name_ar}`}
-                className="flex min-h-[48px] items-center justify-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3 text-xs font-bold text-slate-900 hover:bg-slate-50"
+            {showInAppNavigation && (
+              <div
+                data-testid="inapp-navigation-panel"
+                className="rounded-2xl border border-teal-200 bg-teal-50/50 p-3.5"
               >
-                <Navigation className="h-4 w-4 shrink-0" aria-hidden="true" />
-                <span>توجيه بالسيارة / للمرافق</span>
-              </a>
+                <AnimatedTripTimeline segments={tripSegments} />
+              </div>
+            )}
 
-              <button
-                type="button"
-                onClick={async () => {
-                  const url = buildGoogleMapsDirectionsUrl(place.lat, place.lng, 'walking', userCenter.lat, userCenter.lng);
+            <button
+              type="button"
+              onClick={async () => {
+                const url = buildGoogleMapsDirectionsUrl(place.lat, place.lng, 'walking', userCenter.lat, userCenter.lng);
                 if (navigator.share) {
                   try {
                     await navigator.share({
@@ -539,19 +607,29 @@ export function PlaceDetailDrawer({
                 }
               }}
               aria-label={`مشاركة موقع ${place.name_ar} مع مرافق`}
-              className="flex min-h-[48px] items-center justify-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3 text-xs font-bold text-slate-900 hover:bg-slate-50"
+              className="flex min-h-[48px] w-full items-center justify-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3 text-xs font-bold text-slate-900 hover:bg-slate-50"
             >
               <Share2 className="h-4 w-4 shrink-0" aria-hidden="true" />
               <span>مشاركة الموقع مع مرافق</span>
             </button>
-          </div>
 
-          {shareMsg && (
-            <p aria-live="polite" className="text-center text-xs font-bold text-emerald-800">
-              {shareMsg}
-            </p>
-          )}
-        </div>
+            {shareMsg && (
+              <p aria-live="polite" className="text-center text-xs font-bold text-emerald-800">
+                {shareMsg}
+              </p>
+            )}
+          </div>
+        )}
+
+        {/* Direct Walk Recommendation when origin and destination are close */}
+        {transitData?.directWalkRecommended && transitData.messageAr && (
+          <div
+            role="status"
+            data-testid="direct-walk-recommendation"
+            className="rounded-2xl border border-emerald-200 bg-emerald-50/70 p-4 text-xs font-bold text-emerald-950"
+          >
+            {transitData.messageAr}
+          </div>
         )}
 
         {/* Adaptive Public Transit Guide */}
@@ -822,7 +900,11 @@ export function PlaceDetailDrawer({
                   <Bus className="h-4 w-4 shrink-0 text-[#0B4F4A]" aria-hidden="true" />
                 )}
                 <span>
-                  2. اركب {currentRoute.routeNumber ? `${currentRoute.routeNumber} — ` : ''}{currentRoute.lineName}
+                  2. اركب{' '}
+                  {currentRoute.routeNumber &&
+                  !currentRoute.lineName.includes(currentRoute.routeNumber)
+                    ? `${currentRoute.routeNumber} — ${currentRoute.lineName}`
+                    : currentRoute.lineName}
                 </span>
               </li>
 
@@ -840,7 +922,7 @@ export function PlaceDetailDrawer({
               <div className="space-y-1.5 rounded-xl border border-slate-200 bg-white p-3 text-xs">
                 <div className="flex items-center justify-between">
                   <span className="font-extrabold text-slate-800">
-                    تسلسل المحطات ({currentRoute.stopsCount ?? currentRoute.waypoints.length - 1} محطات):
+                    تسلسل المحطات ({formatStopsCountAr(currentRoute.stopsCount ?? currentRoute.waypoints.length - 1)}):
                   </span>
                   <button
                     type="button"
@@ -933,19 +1015,6 @@ export function PlaceDetailDrawer({
                 {currentRoute.accessibilityWarnings[0]}
               </p>
             )}
-
-            <a
-              href={
-                transitData?.googleTransitUrl ??
-                `https://www.google.com/maps/dir/?api=1&origin=${userCenter.lat},${userCenter.lng}&destination=${place.lat},${place.lng}&travelmode=transit`
-              }
-              target="_blank"
-              rel="noopener noreferrer"
-              className="flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-3 text-xs font-extrabold text-slate-900 hover:bg-slate-100"
-            >
-              <ExternalLink className="h-4 w-4 shrink-0" aria-hidden="true" />
-              <span>افتح مسار المواصلات في خرائط جوجل</span>
-            </a>
           </section>
         )}
 
@@ -1052,27 +1121,55 @@ export function PlaceDetailDrawer({
             </button>
           </div>
 
-          <div className="grid grid-cols-2 gap-2 bg-slate-50 p-2.5">
-            <a
-              href={directionsUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              aria-label={`عرض الطريق إلى ${place.name_ar} في خرائط Google`}
-              className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl bg-emerald-800 px-3 text-xs font-bold text-white hover:bg-emerald-900"
-            >
-              <Navigation className="h-4 w-4 shrink-0" aria-hidden="true" />
-              <span>الطريق للمكان</span>
-            </a>
-            <a
-              href={`https://www.google.com/maps/search/?api=1&query=${place.lat},${place.lng}`}
-              target="_blank"
-              rel="noopener noreferrer"
-              aria-label={`فتح ${place.name_ar} في خرائط Google`}
-              className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3 text-xs font-bold text-slate-900 hover:bg-slate-100"
-            >
-              <ExternalLink className="h-4 w-4 shrink-0" aria-hidden="true" />
-              <span>فتح في خرائط Google</span>
-            </a>
+          <div className="space-y-2 bg-slate-50 p-2.5">
+            <p className="text-[11px] font-bold text-slate-600">
+              فتح في تطبيق خرائط جوجل (خارجي)
+            </p>
+            <div className="grid grid-cols-2 gap-2">
+              <a
+                href={buildGoogleMapsDirectionsUrl(place.lat, place.lng, 'walking', userCenter.lat, userCenter.lng)}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label={`فتح في تطبيق خرائط جوجل (خارجي) مشياً إلى ${place.name_ar}`}
+                className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3 text-xs font-bold text-slate-900 hover:bg-slate-100"
+              >
+                <ExternalLink className="h-4 w-4 shrink-0" aria-hidden="true" />
+                <span>مشياً (خارجي)</span>
+              </a>
+              <a
+                href={buildGoogleMapsDirectionsUrl(place.lat, place.lng, 'driving', userCenter.lat, userCenter.lng)}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label={`فتح في تطبيق خرائط جوجل (خارجي) بالسيارة إلى ${place.name_ar}`}
+                className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3 text-xs font-bold text-slate-900 hover:bg-slate-100"
+              >
+                <ExternalLink className="h-4 w-4 shrink-0" aria-hidden="true" />
+                <span>بالسيارة (خارجي)</span>
+              </a>
+              <a
+                href={
+                  transitData?.googleTransitUrl ??
+                  `https://www.google.com/maps/dir/?api=1&origin=${userCenter.lat},${userCenter.lng}&destination=${place.lat},${place.lng}&travelmode=transit`
+                }
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label={`فتح في تطبيق خرائط جوجل (خارجي) بالمواصلات إلى ${place.name_ar}`}
+                className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3 text-xs font-bold text-slate-900 hover:bg-slate-100"
+              >
+                <ExternalLink className="h-4 w-4 shrink-0" aria-hidden="true" />
+                <span>بالمواصلات (خارجي)</span>
+              </a>
+              <a
+                href={`https://www.google.com/maps/search/?api=1&query=${place.lat},${place.lng}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label={`فتح ${place.name_ar} في خرائط Google (خارجي)`}
+                className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3 text-xs font-bold text-slate-900 hover:bg-slate-100"
+              >
+                <ExternalLink className="h-4 w-4 shrink-0" aria-hidden="true" />
+                <span>فتح في خرائط Google</span>
+              </a>
+            </div>
           </div>
         </div>
 

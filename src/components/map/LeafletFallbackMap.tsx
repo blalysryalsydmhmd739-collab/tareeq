@@ -64,10 +64,18 @@ export function LeafletFallbackMap({
 
     const handleResize = () => map.invalidateSize();
     window.addEventListener('resize', handleResize);
+    const resizeObserver =
+      typeof ResizeObserver !== 'undefined' && containerRef.current
+        ? new ResizeObserver(() => map.invalidateSize())
+        : null;
+    if (resizeObserver && containerRef.current) {
+      resizeObserver.observe(containerRef.current);
+    }
     setTimeout(() => map.invalidateSize(), 150);
 
     return () => {
       window.removeEventListener('resize', handleResize);
+      resizeObserver?.disconnect();
       map.remove();
       mapRef.current = null;
       layerGroupRef.current = null;

@@ -90,7 +90,7 @@ test.describe('Full Interactive Browser Responsiveness & Overlay Exit Audit', ()
       await assertAllVisibleElementsFitViewport(page);
 
       // Assert header close button exists and fits viewport
-      const filterCloseBtn = filterPopover.getByRole('button', { name: 'إغلاق نافذة التصفية' });
+      const filterCloseBtn = filterPopover.getByRole('button', { name: 'إغلاق النافذة' });
       await expect(filterCloseBtn).toBeVisible();
       const filterCloseBox = await filterCloseBtn.boundingBox();
       expect(filterCloseBox).not.toBeNull();

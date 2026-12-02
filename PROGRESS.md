@@ -75,6 +75,7 @@
 - **Next session starts at:** MongoDB cluster replacement (optional) and Supabase auth URL configuration.
 
 ## 4. Known Issues / Manual Actions Required
+- **Unapplied Supabase Migration:** `supabase/migrations/013_more_transit_stops.sql` is ready on disk but `npx supabase db push` targeted local `127.0.0.1:54322` (project not linked and `SUPABASE_DB_URL` not set in `.env.local`). Run `supabase/migrations/013_more_transit_stops.sql` in the live Supabase SQL Editor (`kmnbdcdkbxmtveugajbz`) or link the CLI with `npx supabase link --project-ref kmnbdcdkbxmtveugajbz && npx supabase db push`.
 - **MongoDB Atlas (only remaining backend gap):** `_mongodb._tcp.cluster0.ehznvmv.mongodb.net` returns `NXDOMAIN` — the cluster was deleted or the hostname is wrong. Cache, `report_details` and `parking_occupancy_logs` writes are skipped gracefully; `/api/health` reports `mongodb: "error"`.
 - **Supabase Auth URLs:** Need to add `https://tareeq-rouge.vercel.app/**` to Supabase Authentication > URL Configuration > Redirect URLs.
 - **Google Maps API Key:** Should restrict `NEXT_PUBLIC_GOOGLE_MAPS_KEY` to `tareeq-rouge.vercel.app` domain in Google Cloud Console for security.
@@ -355,3 +356,23 @@
   - `npm run build`: **Passed** (`next build --turbopack`, 24 routes, 0 errors).
   - `npx playwright test tests/qa-strict-e2e.spec.ts tests/map-markers.spec.ts`: **Passed** (6/6).
   - Full `npx playwright test`: 32 passed, 10 pre-existing failures (`accessibility.spec.ts`, `adaptive-experience.spec.ts`, `e2e-full-flow.spec.ts` mobile, `kids-mode.spec.ts`, `map-place-replacement.spec.ts`, `responsive.spec.ts` mobile).
+
+### 33. Transit Same-Stop Fix, Tareeq-First Navigation, Exit Controls & 100% E2E Pass
+- **Transit Same-Stop Fix & Migration (`supabase/migrations/013_more_transit_stops.sql`, `src/app/api/v1/transit/route/route.ts`, `src/hooks/usePlaceSpeech.ts`)**:
+  - Added `013_more_transit_stops.sql` seeding distinct Alexandria & Cairo transit stops (`محطة الرمل`, `محرم بك`, `الشاطبي`, `الإبراهيمية`, `سيدي جابر`, `سموحة`, `جليم`, `ستانلي`, `لوران`, `فيكتوريا`, `الورديان`, `التحرير (السادات)`, `الأوبرا`).
+  - Excluded `boardingStop.id` when selecting `alightingStop`, preferring same-line stops closer to destination.
+  - Added `directWalkRecommended: true` response when `directDistanceM <= 800` or `walkToStopM + walkFromStopM >= directDistanceM`.
+  - Fixed duplicate route text (`أتوبيس خط 15` / `النقل العام (محطة مصر — العوايد)`) and Arabic pluralization (`محطتان` for 2 stops, `محطة واحدة` for 1 stop).
+- **Mandatory Clear Exit Controls (`.antigravity/rules.md`, `src/components/SearchFilterBar.tsx`, `src/components/Navbar.tsx`)**:
+  - Enforced visible header + `min-h-[44px] min-w-[44px]` `<X />` close button (`aria-label="إغلاق النافذة"`), full-width bottom **"تم / إغلاق"** button (`min-h-[48px]`), clickable backdrop (`z-[1990]`), and `Escape` focus restoration in `.antigravity/rules.md` Section 2 and all popovers.
+- **Tareeq-First In-App Navigation (`src/components/places/PlaceDetailDrawer.tsx`, `src/components/MapExplorer.tsx`)**:
+  - Fixed `userLocation` vs map viewport `center` in `MapExplorer.tsx` so selecting a place no longer overwrites the user's origin coordinates.
+  - Replaced Google Maps `<GoogleMap>` in `MapExplorer.tsx` with `LeafletFallbackMap` directly to guarantee zero `<iframe>` elements everywhere.
+  - Made the primary CTA in `PlaceDetailDrawer.tsx` start in-app audio guidance + `AnimatedTripTimeline` live tracking inside Tareeq (`start-inapp-navigation-btn`), moving external Google Maps links to secondary **"فتح في تطبيق خرائط جوجل (خارجي)"** buttons.
+- **100% Verification**:
+  - `npx tsc --noEmit`: **Passed** (0 errors).
+  - `npx vitest run`: **Passed** (21 files, 103/103 tests).
+  - `npm run build`: **Passed** (24 routes, 0 errors).
+  - `npx playwright test`: **Passed** (42/42 tests, 0 failures, 0 WCAG 2.2 critical/serious violations).
+- **Mandatory Git & Supabase Sync Rules (`.antigravity/rules.md`)**:
+  - Enforced Section 5 (`Supabase Migrations & Remote Sync`) and added Section 6 (`Git Commit, Push & Auto-Deploy — Mandatory`) requiring `git status` secret check, `PROGRESS.md` + Graphify update, conventional commit, and `git push origin main` after every verified task.

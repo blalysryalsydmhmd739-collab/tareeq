@@ -126,13 +126,13 @@ export const FALLBACK_LINES: TransitLineSchedule[] = [
     isLowFloor: false,
   },
   {
-    routeNumber: 'أتوبيس 15',
+    routeNumber: 'أتوبيس خط 15',
     mode: 'bus',
-    lineName: 'أتوبيس النقل العام — خط 15',
+    lineName: 'النقل العام (محطة مصر — العوايد)',
     waypoints: [
       'محطة مصر',
       'محرم بك',
-      'موقف أتوبيس سموحة',
+      'سموحة',
       'ميدان فيكتور عمانويل',
       'جرين بلازا',
       'كوبري النزهة',
@@ -338,7 +338,9 @@ function haversineM(lat1: number, lng1: number, lat2: number, lng2: number): num
 async function findNearestStop(
   lat: number,
   lng: number,
-  wheelchairOnly: boolean
+  wheelchairOnly: boolean,
+  excludeStopId?: string,
+  preferredLineName?: string
 ): Promise<TransitStopItem> {
   try {
     const supabase = getSupabaseServerClient();
@@ -346,26 +348,45 @@ async function findNearestStop(
       const { data, error } = await supabase.rpc('find_nearby_transit_stops', {
         p_lat: lat,
         p_lng: lng,
-        p_radius_m: 10000,
+        p_radius_m: 15000,
         p_wheelchair_only: wheelchairOnly,
       });
       if (!error && Array.isArray(data) && data.length > 0) {
-        const row = data[0] as TransitStopItem;
-        return { ...row, distance_m: Math.round(row.distance_m) };
+        const rows = (data as TransitStopItem[])
+          .filter((r) => !excludeStopId || r.id !== excludeStopId)
+          .map((r) => ({ ...r, distance_m: Math.round(r.distance_m) }));
+        if (rows.length > 0) {
+          if (preferredLineName) {
+            const sameLine = rows.find((r) => r.line_name_ar === preferredLineName);
+            if (sameLine) return sameLine;
+          }
+          return rows[0];
+        }
       }
     }
   } catch {
     // Fallback below
   }
 
-  const candidates = FALLBACK_STOPS.map((s) => ({
-    ...s,
-    distance_m: haversineM(lat, lng, s.lat, s.lng),
-  }))
+  const candidates = FALLBACK_STOPS.filter((s) => !excludeStopId || s.id !== excludeStopId)
+    .map((s) => ({
+      ...s,
+      distance_m: haversineM(lat, lng, s.lat, s.lng),
+    }))
     .filter((s) => !wheelchairOnly || s.is_wheelchair_accessible)
     .sort((a, b) => a.distance_m - b.distance_m);
 
-  return candidates[0] ?? { ...FALLBACK_STOPS[0], distance_m: haversineM(lat, lng, FALLBACK_STOPS[0].lat, FALLBACK_STOPS[0].lng) };
+  if (preferredLineName) {
+    const sameLine = candidates.find((c) => c.line_name_ar === preferredLineName);
+    if (sameLine) return sameLine;
+  }
+
+  return (
+    candidates[0] ?? {
+      ...FALLBACK_STOPS[0],
+      distance_m: haversineM(lat, lng, FALLBACK_STOPS[0].lat, FALLBACK_STOPS[0].lng),
+    }
+  );
 }
 
 function buildRouteOption(
@@ -492,10 +513,34 @@ export async function GET(request: NextRequest) {
   const { originLat, originLng, destLat, destLng, need } = parsed.data;
   const wheelchairOnly = need === 'wheelchair';
 
-  const [boardingStop, alightingStop] = await Promise.all([
-    findNearestStop(originLat, originLng, wheelchairOnly),
-    findNearestStop(destLat, destLng, wheelchairOnly),
-  ]);
+  const directDistanceM = haversineM(originLat, originLng, destLat, destLng);
+  let googleTransitUrl = `https://www.google.com/maps/dir/?api=1&destination=${destLat},${destLng}&travelmode=transit`;
+  if (directDistanceM >= 50) {
+    googleTransitUrl += `&origin=${originLat},${originLng}`;
+  }
+
+  const boardingStop = await findNearestStop(originLat, originLng, wheelchairOnly);
+  const alightingStop = await findNearestStop(
+    destLat,
+    destLng,
+    wheelchairOnly,
+    boardingStop.id,
+    boardingStop.line_name_ar
+  );
+
+  if (
+    directDistanceM <= 800 ||
+    boardingStop.distance_m + alightingStop.distance_m >= directDistanceM ||
+    boardingStop.id === alightingStop.id
+  ) {
+    return NextResponse.json({
+      directWalkRecommended: true,
+      directDistanceM,
+      messageAr:
+        'المسافة أقصر أو لا توجد محطتا مواصلات مختلفتان؛ يُفضل الوصول مشياً مباشرة.',
+      googleTransitUrl,
+    });
+  }
 
   // Construct Option 1: Easiest (Most Accessible)
   // Tram 1 is low-floor, 100% accessible stops, shortest walking
@@ -522,7 +567,7 @@ export async function GET(request: NextRequest) {
     destLat > 31.22 || boardingStop.name_ar.includes('سموحة') || alightingStop.name_ar.includes('سموحة');
   const fastestLine = isBusDestination
     ? FALLBACK_LINES.find((l) => l.routeNumber === 'أتوبيس 215') ?? FALLBACK_LINES[3]
-    : FALLBACK_LINES.find((l) => l.routeNumber === 'أتوبيس 15') ?? FALLBACK_LINES[2];
+    : FALLBACK_LINES.find((l) => l.routeNumber === 'أتوبيس خط 15') ?? FALLBACK_LINES[2];
 
   const fastestRoute = buildRouteOption(
     'fastest',
@@ -542,13 +587,6 @@ export async function GET(request: NextRequest) {
 
   // Primary selected route based on need
   const primary = (need === 'wheelchair' || need === 'sensory') ? easiestRoute : fastestRoute;
-
-  // Smart googleTransitUrl: only include origin if at least 50m away
-  const directDistanceM = haversineM(originLat, originLng, destLat, destLng);
-  let googleTransitUrl = `https://www.google.com/maps/dir/?api=1&destination=${destLat},${destLng}&travelmode=transit`;
-  if (directDistanceM >= 50) {
-    googleTransitUrl += `&origin=${originLat},${originLng}`;
-  }
 
   return NextResponse.json({
     // Primary route properties for backwards-compatibility

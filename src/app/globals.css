@@ -74,3 +74,9 @@ html[data-theme="high_contrast"] :focus-visible,
   outline: 4px solid #facc15;
   outline-offset: 3px;
 }
+
+/* Ensure Leaflet attribution links meet WCAG 1.4.1 link-in-text-block */
+.leaflet-control-attribution a {
+  color: #064e3b !important;
+  text-decoration: underline !important;
+}

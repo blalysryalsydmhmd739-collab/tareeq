@@ -146,7 +146,7 @@ export function AuthButton() {
       <button
         type="button"
         onClick={() => setIsModalOpen(true)}
-        aria-label="تسجيل الدخول أو إنشاء حساب"
+        aria-label="دخول — تسجيل الدخول أو إنشاء حساب"
         className={`inline-flex shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-xl border-2 font-bold transition-colors ${btnSize} ${btnColors}`}
       >
         <LogIn className="h-4 w-4 shrink-0" aria-hidden="true" />

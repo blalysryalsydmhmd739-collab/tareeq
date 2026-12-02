@@ -13,10 +13,10 @@ test.describe('Adaptive Public Transit Guide in PlaceDetailDrawer', () => {
       await page.setViewportSize({ width: 360, height: 800 });
       await page.goto('/');
       await page.waitForSelector('article');
-      await page.getByRole('button', { name: /التفاصيل والتقييم/ }).first().click();
+      await page.getByRole('button', { name: /التفاصيل والتقييم/ }).last().click();
 
       await expect(page.getByText('الوصول بالمواصلات العامة (أتوبيس / ترام)')).toBeVisible({ timeout: 15000 });
-      await expect(page.getByRole('link', { name: /افتح مسار المواصلات في خرائط جوجل/ })).toBeVisible({ timeout: 15000 });
+      await expect(page.getByRole('link', { name: /بالمواصلات/ })).toBeVisible({ timeout: 15000 });
 
       // Check route number badge and operating schedule
       await expect(page.getByTestId('transit-route-number-badge')).toBeVisible();

@@ -2,7 +2,6 @@
 
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import dynamic from 'next/dynamic';
-import { APIProvider, Map as GoogleMap, Marker } from '@vis.gl/react-google-maps';
 import {
   Accessibility,
   AlertTriangle,
@@ -101,20 +100,6 @@ function haversineMeters(lat1: number, lng1: number, lat2: number, lng2: number)
   return Math.round(2 * R * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a)));
 }
 
-function getCustomSvgPinUrl(kind: 'accessible' | 'partial' | 'parking'): string {
-  const color =
-    kind === 'accessible' ? '#059669' : kind === 'partial' ? '#D97706' : '#2563EB';
-  const symbol =
-    kind === 'accessible'
-      ? '<path d="M10 16l4 4 8-8" stroke="white" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/>'
-      : kind === 'partial'
-        ? '<path d="M16 10v7M16 21h.01" stroke="white" stroke-width="3" fill="none" stroke-linecap="round"/>'
-        : '<text x="16" y="21" text-anchor="middle" fill="white" font-size="14" font-weight="bold" font-family="sans-serif">P</text>';
-
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32"><circle cx="16" cy="16" r="14" fill="${color}" stroke="white" stroke-width="2.5"/>${symbol}</svg>`;
-  return `data:image/svg+xml;charset=UTF-8,${encodeURIComponent(svg)}`;
-}
-
 function StatusPill({ kind }: { kind: 'accessible' | 'partial' | 'parking' }) {
   if (kind === 'accessible') {
     return (
@@ -155,6 +140,10 @@ export function MapExplorer() {
     lat: CITIES.alexandria.lat,
     lng: CITIES.alexandria.lng,
   });
+  const [userLocation, setUserLocation] = useState<{ lat: number; lng: number }>({
+    lat: CITIES.alexandria.lat,
+    lng: CITIES.alexandria.lng,
+  });
   const [activeFilter, setActiveFilter] = useState<ExplorerFilter>('all');
   const [selectedCategory, setSelectedCategory] = useState<
     PlaceCategory | 'all'
@@ -173,7 +162,9 @@ export function MapExplorer() {
     if (typeof window === 'undefined' || !navigator.geolocation) return;
     navigator.geolocation.getCurrentPosition(
       (pos) => {
-        setCenter({ lat: pos.coords.latitude, lng: pos.coords.longitude });
+        const coords = { lat: pos.coords.latitude, lng: pos.coords.longitude };
+        setCenter(coords);
+        setUserLocation(coords);
       },
       () => {
         // Keep default city center if geolocation is denied or unavailable
@@ -193,28 +184,12 @@ export function MapExplorer() {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [drawerPlace, setDrawerPlace] = useState<ExplorerPlace | null>(null);
   const [mobileView, setMobileView] = useState<'list' | 'map'>('list');
-  const [mapAuthFailed, setMapAuthFailed] = useState(false);
-
-  useEffect(() => {
-    const win = window as unknown as { gm_authFailure?: () => void };
-    win.gm_authFailure = () => {
-      if (process.env.NODE_ENV !== 'production') {
-        console.warn('[MapExplorer] Google Maps auth failed, switching to Leaflet fallback.');
-      }
-      setMapAuthFailed(true);
-    };
-    return () => {
-      delete win.gm_authFailure;
-    };
-  }, []);
 
   useEffect(() => {
     if (mobileView === 'map') {
       window.dispatchEvent(new Event('resize'));
     }
   }, [mobileView]);
-
-  const mapsApiKey = process.env.NEXT_PUBLIC_GOOGLE_MAPS_KEY?.trim() ?? '';
 
   const fetchSpatialData = useCallback(async () => {
     setIsLoading(true);
@@ -342,13 +317,17 @@ export function MapExplorer() {
 
   const handleCityChange = (nextCity: CityKey) => {
     setCity(nextCity);
-    setCenter({ lat: CITIES[nextCity].lat, lng: CITIES[nextCity].lng });
+    const nextCoords = { lat: CITIES[nextCity].lat, lng: CITIES[nextCity].lng };
+    setCenter(nextCoords);
+    setUserLocation(nextCoords);
   };
 
   const handleLocateMe = () => {
     if (!navigator.geolocation) return;
     navigator.geolocation.getCurrentPosition((pos) => {
-      setCenter({ lat: pos.coords.latitude, lng: pos.coords.longitude });
+      const coords = { lat: pos.coords.latitude, lng: pos.coords.longitude };
+      setCenter(coords);
+      setUserLocation(coords);
     });
   };
 
@@ -576,7 +555,7 @@ export function MapExplorer() {
           >
             <PlaceDetailDrawer
               place={drawerPlace}
-              userCenter={center}
+              userCenter={userLocation}
               onClose={() => {
                 setDrawerPlace(null);
                 setMobileView('map');
@@ -602,55 +581,16 @@ export function MapExplorer() {
                 : 'hidden'
             } relative isolate z-0 w-full lg:block lg:h-full lg:min-h-0`}
           >
-            {mapsApiKey && !mapAuthFailed ? (
-              <APIProvider apiKey={mapsApiKey} language="ar" region="EG">
-                <GoogleMap
-                  center={center}
-                  defaultZoom={13}
-                  gestureHandling="cooperative"
-                  disableDefaultUI={false}
-                  className="h-full w-full"
-                  style={{ width: '100%', height: '100%' }}
-                >
-                  {filteredPlaces.map((place) => (
-                    <Marker
-                      key={place.id}
-                      position={{ lat: place.lat, lng: place.lng }}
-                      title={`${place.name_ar} — ${place.tier_label_ar}`}
-                      icon={getCustomSvgPinUrl(
-                        place.accessibility_tier === 'accessible'
-                          ? 'accessible'
-                          : 'partial'
-                      )}
-                      onClick={() => handleSelectPlace(place)}
-                    />
-                  ))}
-                  {filteredParking.map((lot) => (
-                    <Marker
-                      key={lot.id}
-                      position={{ lat: lot.lat, lng: lot.lng }}
-                      title={`${lot.name_ar} — جراج متاح`}
-                      icon={getCustomSvgPinUrl('parking')}
-                      onClick={() => {
-                        setSelectedId(lot.id);
-                        setCenter({ lat: lot.lat, lng: lot.lng });
-                      }}
-                    />
-                  ))}
-                </GoogleMap>
-              </APIProvider>
-            ) : (
-              <LeafletFallbackMap
-                center={center}
-                places={filteredPlaces}
-                parkingLots={filteredParking}
-                onSelectPlace={handleSelectPlace}
-                onSelectParking={(lot) => {
-                  setSelectedId(lot.id);
-                  setCenter({ lat: lot.lat, lng: lot.lng });
-                }}
-              />
-            )}
+            <LeafletFallbackMap
+              center={center}
+              places={filteredPlaces}
+              parkingLots={filteredParking}
+              onSelectPlace={handleSelectPlace}
+              onSelectParking={(lot) => {
+                setSelectedId(lot.id);
+                setCenter({ lat: lot.lat, lng: lot.lng });
+              }}
+            />
 
             {/* Floating Map Legend Pill */}
             <div

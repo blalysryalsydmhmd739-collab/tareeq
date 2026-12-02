@@ -69,14 +69,26 @@ export function formatTransitNarration(transit: {
     return `${transit.taxiReasonAr}${distancePart} يُفضل ركوب تاكسي أو سيارة توصيل مباشرة للوصول بأمان وراحة.`;
   }
 
-  const lineDetails = transit.routeNumber ? `خط ${transit.routeNumber}` : transit.lineName;
+  const lineDetails = transit.routeNumber
+    ? transit.lineName.includes(transit.routeNumber)
+      ? transit.lineName
+      : `${transit.routeNumber} (${transit.lineName})`
+    : transit.lineName;
   const routePrefix = transit.routeTitle ? `المسار الموصى به: ${transit.routeTitle}. ` : '';
-  const stopsPart = transit.stopsCount ? `لمسافة ${transit.stopsCount} محطات` : '';
+  const stopsPart = transit.stopsCount
+    ? transit.stopsCount === 1
+      ? 'لمسافة محطة واحدة'
+      : transit.stopsCount === 2
+        ? 'لمسافة محطتين'
+        : transit.stopsCount <= 10
+          ? `لمسافة ${transit.stopsCount} محطات`
+          : `لمسافة ${transit.stopsCount} محطة`
+    : '';
   const freqPart = transit.frequencyMinutes ? `بمعدل كل ${transit.frequencyMinutes} دقائق` : '';
   const farePart = transit.estimatedFareEgp ? ` الأجرة التقديرية: ${transit.estimatedFareEgp} جنيه.` : '';
   const alertPart = transit.lastDepartureAlert ? ` ${transit.lastDepartureAlert}` : '';
 
-  return `${routePrefix}امشِ ${transit.walkToStopM} متر إلى محطة ${transit.boardingStopName}، ثم اركب ${lineDetails} (${transit.lineName}) ${stopsPart} ${freqPart}، وانزل في محطة ${transit.alightingStopName}، ثم امشِ ${transit.walkFromStopM} متر إلى وجهتك.${farePart}${alertPart}`;
+  return `${routePrefix}امشِ ${transit.walkToStopM} متر إلى محطة ${transit.boardingStopName}، ثم اركب ${lineDetails} ${stopsPart} ${freqPart}، وانزل في محطة ${transit.alightingStopName}، ثم امشِ ${transit.walkFromStopM} متر إلى وجهتك.${farePart}${alertPart}`;
 }
 
 export function usePlaceSpeech(preferredLanguage: PreferredLanguage = 'ar') {

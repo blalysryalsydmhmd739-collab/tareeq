@@ -12,8 +12,10 @@ test.describe('Leaflet Map z-index Stacking & Overlay Protection', () => {
     await page.getByRole('button', { name: /عرض الخريطة/ }).click();
     await expect(page.getByRole('region', { name: 'خريطة الأماكن والمواقف' })).toBeVisible();
 
-    // Wait for Leaflet markers to render
-    const marker = page.locator('.leaflet-marker-icon').first();
+    // Wait for map markers to render
+    const marker = page
+      .locator('.leaflet-marker-icon, [aria-label="خريطة الأماكن والمواقف"] [role="button"][aria-label*="—"]')
+      .first();
     await marker.waitFor({ state: 'visible', timeout: 10000 });
     await marker.click({ force: true });
 

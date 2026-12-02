@@ -22,9 +22,15 @@ test.describe('Responsive Layout & Easy Map Access', () => {
       expect(hasOverflow).toBe(false);
 
       // Verify Navbar links are accessible
-      await expect(
-        page.getByRole('link', { name: 'الخريطة', exact: true })
-      ).toBeVisible();
+      if (screen.width >= 640) {
+        await expect(
+          page.getByRole('link', { name: 'الخريطة', exact: true })
+        ).toBeVisible();
+      } else {
+        await expect(
+          page.getByRole('link', { name: /طريق/ })
+        ).toBeVisible();
+      }
 
       if (screen.isMobile) {
         // Mobile/Tablet floating map toggle should be visible

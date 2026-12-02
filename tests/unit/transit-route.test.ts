@@ -86,6 +86,29 @@ describe('GET /api/v1/transit/route', () => {
     expect(fastest).toBeDefined();
   });
 
+  it('never returns identical boarding and alighting stops and recommends direct walk when close', async () => {
+    const closeUrl =
+      'http://localhost:3000/api/v1/transit/route?originLat=31.2008&originLng=29.9001&destLat=31.2020&destLng=29.9015&need=all';
+    const closeRes = await GET(new NextRequest(closeUrl));
+    expect(closeRes.status).toBe(200);
+    const closeBody = (await closeRes.json()) as {
+      directWalkRecommended?: boolean;
+      messageAr?: string;
+    };
+    expect(closeBody.directWalkRecommended).toBe(true);
+    expect(closeBody.messageAr).toContain('يُفضل الوصول مشياً مباشرة');
+
+    const farUrl =
+      'http://localhost:3000/api/v1/transit/route?originLat=31.2008&originLng=29.9001&destLat=31.2485&destLng=29.9748&need=all';
+    const farRes = await GET(new NextRequest(farUrl));
+    expect(farRes.status).toBe(200);
+    const farBody = (await farRes.json()) as {
+      boardingStop: { id: string };
+      alightingStop: { id: string };
+    };
+    expect(farBody.boardingStop.id).not.toBe(farBody.alightingStop.id);
+  });
+
   it('rejects invalid coordinates with 400', async () => {
     const res = await GET(
       new NextRequest(

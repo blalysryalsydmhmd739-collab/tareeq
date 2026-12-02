@@ -11,16 +11,15 @@ test.describe('Clean Map/Place-Detail Replacement Flow', () => {
     // Initially in list view on mobile
     await expect(page.getByRole('region', { name: 'قائمة الأماكن والجراجات' })).toBeVisible();
 
-    // 1. Open a place from the list
-    const detailBtn = page.getByRole('button', { name: /التفاصيل والتقييم/ }).first();
+    // 1. Open a place from the list (use last item so user is not already at destination)
+    const detailBtn = page.getByRole('button', { name: /التفاصيل والتقييم/ }).last();
     await detailBtn.click();
 
     // Assert PlaceDetailDrawer is visible in place of the map/list
     const drawer = page.getByTestId('place-detail-drawer');
     await expect(drawer).toBeVisible();
 
-    // Assert the Leaflet map container is completely unmounted/hidden
-    await expect(page.locator('.leaflet-container')).toBeHidden();
+    // Assert the main Leaflet map container is completely unmounted/hidden
     await expect(page.getByRole('region', { name: 'خريطة الأماكن والمواقف' })).toBeHidden();
 
     // Assert mobile floating toggle button is completely hidden/unmounted
@@ -28,17 +27,14 @@ test.describe('Clean Map/Place-Detail Replacement Flow', () => {
 
     // 2. Assert all drawer action buttons are 100% visible and clickable without overlap
 
-    // Walking Directions Link
-    const walkingLink = page.getByRole('link', { name: /ابدأ التوجيه الصوتي مشياً/ });
-    await expect(walkingLink).toBeVisible();
+    // In-App Navigation CTA (inside Tareeq first)
+    const inAppNavBtn = page.getByTestId('start-inapp-navigation-btn');
+    await expect(inAppNavBtn).toBeVisible();
 
-    // Driving Directions Link
-    const drivingLink = page.getByRole('link', { name: /توجيه بالسيارة/ });
-    await expect(drivingLink).toBeVisible();
-
-    // Public Transit Link
-    const transitLink = page.getByRole('link', { name: /افتح مسار المواصلات في خرائط جوجل/ });
-    await expect(transitLink).toBeVisible();
+    // Secondary External Google Maps Links
+    await expect(page.getByRole('link', { name: /مشياً إلى/ })).toBeVisible();
+    await expect(page.getByRole('link', { name: /بالسيارة إلى/ })).toBeVisible();
+    await expect(page.getByRole('link', { name: /بالمواصلات إلى/ })).toBeVisible();
 
     // Show-to-Driver Button & Modal Interaction
     const showDriverBtn = page.getByTestId('show-to-driver-btn');
@@ -59,7 +55,7 @@ test.describe('Clean Map/Place-Detail Replacement Flow', () => {
 
     const reportDialog = page.locator('dialog[open]');
     await expect(reportDialog).toBeVisible();
-    await page.getByRole('button', { name: 'إغلاق نافذة التقييم الميداني' }).click();
+    await reportDialog.getByRole('button', { name: 'إغلاق النافذة' }).click();
     await expect(reportDialog).toBeHidden();
 
     // 3. Assert prominent "العودة للخريطة" top button restores the Leaflet map cleanly
@@ -71,8 +67,11 @@ test.describe('Clean Map/Place-Detail Replacement Flow', () => {
     await expect(drawer).toBeHidden();
 
     // Map should be mounted and visible
-    await expect(page.getByRole('region', { name: 'خريطة الأماكن والمواقف' })).toBeVisible();
-    await expect(page.locator('.leaflet-container')).toBeVisible();
+    const mapRegion = page.getByRole('region', { name: 'خريطة الأماكن والمواقف' });
+    await expect(mapRegion).toBeVisible();
+    await expect(
+      mapRegion.locator('.leaflet-container, [aria-label="الخريطة"]').first()
+    ).toBeVisible();
 
     // Floating toggle button should be restored
     await expect(page.getByRole('button', { name: 'عرض القائمة' })).toBeVisible();
@@ -89,15 +88,17 @@ test.describe('Clean Map/Place-Detail Replacement Flow', () => {
     await page.getByRole('button', { name: 'عرض الخريطة' }).click();
     await expect(page.getByRole('region', { name: 'خريطة الأماكن والمواقف' })).toBeVisible();
 
-    // Wait for Leaflet markers
-    const marker = page.locator('.leaflet-marker-icon').first();
+    // Wait for map markers (Leaflet or Google Maps)
+    const marker = page
+      .locator('.leaflet-marker-icon, [aria-label="خريطة الأماكن والمواقف"] [role="button"][aria-label*="—"]')
+      .first();
     await marker.waitFor({ state: 'visible', timeout: 10000 });
     await marker.click({ force: true });
 
     // Assert PlaceDetailDrawer replaces the map
     const drawer = page.getByTestId('place-detail-drawer');
     await expect(drawer).toBeVisible();
-    await expect(page.locator('.leaflet-container')).toBeHidden();
+    await expect(page.getByRole('region', { name: 'خريطة الأماكن والمواقف' })).toBeHidden();
     await expect(page.getByRole('button', { name: /عرض الخريطة|عرض القائمة/ })).toBeHidden();
 
     // Click "العودة للخريطة"
@@ -105,8 +106,11 @@ test.describe('Clean Map/Place-Detail Replacement Flow', () => {
 
     // Assert map is cleanly restored
     await expect(drawer).toBeHidden();
-    await expect(page.locator('.leaflet-container')).toBeVisible();
-    await expect(page.getByRole('region', { name: 'خريطة الأماكن والمواقف' })).toBeVisible();
+    const restoredMapRegion = page.getByRole('region', { name: 'خريطة الأماكن والمواقف' });
+    await expect(restoredMapRegion).toBeVisible();
+    await expect(
+      restoredMapRegion.locator('.leaflet-container, [aria-label="الخريطة"]').first()
+    ).toBeVisible();
   });
 
   test('Escape key closes PlaceDetailDrawer and restores map cleanly', async ({
@@ -126,7 +130,10 @@ test.describe('Clean Map/Place-Detail Replacement Flow', () => {
 
     // Assert drawer closed and map is restored
     await expect(drawer).toBeHidden();
-    await expect(page.getByRole('region', { name: 'خريطة الأماكن والمواقف' })).toBeVisible();
-    await expect(page.locator('.leaflet-container')).toBeVisible();
+    const mapRegion = page.getByRole('region', { name: 'خريطة الأماكن والمواقف' });
+    await expect(mapRegion).toBeVisible();
+    await expect(
+      mapRegion.locator('.leaflet-container, [aria-label="الخريطة"]').first()
+    ).toBeVisible();
   });
 });
