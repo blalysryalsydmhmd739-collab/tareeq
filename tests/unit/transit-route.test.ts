@@ -20,7 +20,8 @@ describe('GET /api/v1/transit/route', () => {
     };
     expect(body.boardingStop.is_wheelchair_accessible).toBe(true);
     expect(body.alightingStop.is_wheelchair_accessible).toBe(true);
-    expect(body.googleTransitUrl).toContain('travelmode=transit');
+    expect(body.googleTransitUrl).toContain('travelmode=walking');
+    expect(body.googleTransitUrl).not.toContain('travelmode=transit');
   });
 
   it('recommends taxi when walkToStopM > 300 for wheelchair mode', async () => {

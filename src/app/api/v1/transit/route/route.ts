@@ -590,7 +590,7 @@ export async function GET(request: NextRequest) {
   const wheelchairOnly = need === 'wheelchair';
 
   const directDistanceM = haversineM(originLat, originLng, destLat, destLng);
-  let googleTransitUrl = `https://www.google.com/maps/dir/?api=1&destination=${destLat},${destLng}&travelmode=transit`;
+  let googleTransitUrl = `https://www.google.com/maps/dir/?api=1&destination=${destLat},${destLng}&travelmode=walking`;
   if (directDistanceM >= 50) {
     googleTransitUrl += `&origin=${originLat},${originLng}`;
   }

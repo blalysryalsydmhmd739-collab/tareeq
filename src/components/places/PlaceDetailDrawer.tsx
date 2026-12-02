@@ -969,19 +969,6 @@ export function PlaceDetailDrawer({
                 <span>بالسيارة (خارجي)</span>
               </a>
               <a
-                href={
-                  transitData?.googleTransitUrl ??
-                  `https://www.google.com/maps/dir/?api=1&origin=${userCenter.lat},${userCenter.lng}&destination=${place.lat},${place.lng}&travelmode=transit`
-                }
-                target="_blank"
-                rel="noopener noreferrer"
-                aria-label={`فتح في تطبيق خرائط جوجل (خارجي) بالمواصلات إلى ${place.name_ar}`}
-                className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3 text-xs font-bold text-slate-900 hover:bg-slate-100"
-              >
-                <ExternalLink className="h-4 w-4 shrink-0" aria-hidden="true" />
-                <span>بالمواصلات (خارجي)</span>
-              </a>
-              <a
                 href={`https://www.google.com/maps/search/?api=1&query=${place.lat},${place.lng}`}
                 target="_blank"
                 rel="noopener noreferrer"

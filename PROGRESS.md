@@ -2,6 +2,11 @@
 
 > **Mandatory:** read this file first at the start of every session, and update it before finishing.
 
+### Google Maps Transit URL Removal (Alexandria GTFS Fix)
+- [x] Removed `travelmode=transit` from `src/app/api/v1/transit/route/route.ts` (now uses `travelmode=walking` for direct-walk fallback) and removed the external "بالمواصلات (خارجي)" Google Maps transit button from `src/components/places/PlaceDetailDrawer.tsx` so transit routing stays inside Tareeq's Alexandria transit planner.
+- [x] Updated `tests/unit/transit-route.test.ts` and verified zero occurrences of `travelmode=transit` or `!3e3` remain in `src/`.
+- [x] Verified `npx tsc --noEmit` (0 errors), `npx vitest run` (29 files, 121/121 tests), and `npm run build` (25/25 routes, 0 errors).
+
 ### Parking Garages ("الجراجات") Deduplication Fix
 - [x] Audited live Supabase `parking_lots` (105 rows, 9 duplicate entries across `موقف سيارات محطة مصر`, `موقف سيارات قسم شرطة كرموز`, and `موقف سيارات بشائر الخير 2`) and `src/data/alexandria-parking.json` (100 rows, same duplicates).
 - [x] Created `supabase/migrations/018_deduplicate_parking_lots.sql` (deletes duplicate `parking_lots` keeping earliest `created_at` + adds `UNIQUE` index on `lower(trim(name_ar))`) and deleted the 9 duplicate rows from live Supabase (now 96 unique garages).
