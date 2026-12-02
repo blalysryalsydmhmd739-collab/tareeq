@@ -376,3 +376,6 @@
   - `npx playwright test`: **Passed** (42/42 tests, 0 failures, 0 WCAG 2.2 critical/serious violations).
 - **Mandatory Git & Supabase Sync Rules (`.antigravity/rules.md`)**:
   - Enforced Section 5 (`Supabase Migrations & Remote Sync`) and added Section 6 (`Git Commit, Push & Auto-Deploy — Mandatory`) requiring `git status` secret check, `PROGRESS.md` + Graphify update, conventional commit, and `git push origin main` after every verified task.
+- **Full 10-Skill Stack Registered (`.agents/skills/` & `.antigravity/rules.md` Section 0)**:
+  - Installed `playwright-best-practices`, `playwright-cli`, `systematic-debugging`, and `test-driven-development` via `npx skills add`.
+  - Registered all 10 skills (`graphify`, `token-efficiency`, `vercel-react-best-practices`, `web-design-guidelines`, `supabase-postgres-best-practices`, `frontend-design`, `playwright-best-practices`, `playwright-cli`, `systematic-debugging`, `test-driven-development`) with task-specific triggers in Section 0.

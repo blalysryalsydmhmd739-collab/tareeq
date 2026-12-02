@@ -3,13 +3,17 @@
 ## 0. Session Workflow (Mandatory)
 - **Read `PROGRESS.md` first** at the start of any coding session to understand the current phase, completed work, pending tasks, and known issues.
 - **Update `PROGRESS.md` before finishing** every coding session with completed tasks, next immediate steps, manual actions required, and the latest verified build/test status.
-- **Consult Project Skills**: When modifying React/Next.js components, UI layouts, or Supabase SQL migrations, consult the installed project skills in `.agents/skills/`:
-  - `graphify` — Codebase knowledge graph (`graphify-out/graph.json`)
-  - `token-efficiency` — Minimal-token workflow (Graphify first, targeted reads, scoped tests)
-  - `vercel-react-best-practices` — React/Next.js patterns and best practices
-  - `web-design-guidelines` — UI/UX design principles
-  - `supabase-postgres-best-practices` — PostgreSQL and Supabase patterns
-  - `frontend-design` — Frontend architecture and design
+- **Consult Project Skills (Load Only Relevant Skills)**: Consult the installed project skills in `.agents/skills/` only when triggered by the current task to minimize token usage:
+  - `graphify` — Always query `graphify-out/graph.json` before scanning files; update incrementally after major structural changes
+  - `token-efficiency` — Always apply (`PROGRESS.md` first, targeted line-range reads, surgical diffs, scoped tests)
+  - `vercel-react-best-practices` — Trigger: modifying React components, Next.js pages, data fetching, or bundle performance
+  - `web-design-guidelines` — Trigger: reviewing UI, UX, or WCAG accessibility compliance
+  - `supabase-postgres-best-practices` — Trigger: authoring or altering Supabase SQL migrations, RLS policies, or PostGIS queries
+  - `frontend-design` — Trigger: building new UI layouts or visual design components
+  - `playwright-best-practices` — Trigger: writing, fixing, or debugging Playwright E2E and axe-core tests
+  - `playwright-cli` — Trigger: automating live browser inspection or CLI-driven page verification
+  - `systematic-debugging` — Trigger: investigating any bug, test failure, or unexpected runtime behavior
+  - `test-driven-development` — Trigger: implementing new features or bugfixes test-first
 - **Mandatory Graphify & Token-Efficiency Rule**: Every future session MUST use `graphify` (querying `graphify-out/graph.json` before reading files, and updating it incrementally after major structural changes) and `token-efficiency` to minimize token consumption.
 
 ## 1. Brand & Localization
