@@ -2,7 +2,7 @@
 
 import React, { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
-import { Accessibility, User, X } from 'lucide-react';
+import { Accessibility, Network, User, X } from 'lucide-react';
 import { AuthButton } from '@/components/AuthButton';
 import { TareeqLogo } from '@/components/ui/TareeqLogo';
 import {
@@ -212,6 +212,16 @@ export function Navbar() {
             className="hidden min-h-[44px] items-center rounded-lg px-2.5 text-xs font-bold hover:underline sm:inline-flex sm:px-3 sm:text-sm"
           >
             الخريطة
+          </Link>
+          <Link
+            href="/transit-map"
+            aria-label="شبكة المواصلات"
+            className={`inline-flex min-h-[44px] items-center gap-1.5 rounded-lg px-2.5 text-xs font-bold hover:underline sm:px-3 sm:text-sm ${
+              isHighContrast ? 'text-yellow-300' : 'text-slate-800'
+            }`}
+          >
+            <Network className="h-4 w-4" aria-hidden="true" />
+            <span className="hidden sm:inline">شبكة المواصلات</span>
           </Link>
           {(role === 'moderator' || role === 'admin') && (
             <Link

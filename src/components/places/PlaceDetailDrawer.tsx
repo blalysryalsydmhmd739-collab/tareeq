@@ -2,6 +2,7 @@
 
 import React, { useEffect, useState } from 'react';
 import dynamic from 'next/dynamic';
+import Link from 'next/link';
 import { motion, useReducedMotion } from 'framer-motion';
 import {
   AlertTriangle,
@@ -23,6 +24,7 @@ import {
   Maximize2,
   MessageSquare,
   Navigation,
+  Network,
   Share2,
   ShieldCheck,
   Smartphone,
@@ -622,6 +624,15 @@ export function PlaceDetailDrawer({
                 </span>
               )}
             </div>
+
+            <Link
+              href={`/transit-map?stop=${encodeURIComponent(currentRoute.boardingStop.name_ar)}`}
+              data-testid="view-transit-network-link"
+              className="inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl border-2 border-slate-800 bg-white px-4 text-xs font-black text-slate-900 shadow-sm transition-colors hover:bg-slate-50"
+            >
+              <Network className="h-4 w-4 shrink-0" aria-hidden="true" />
+              <span>عرض على شبكة المواصلات</span>
+            </Link>
 
             {/* Show-to-Driver Full-Screen Card Button */}
             <button

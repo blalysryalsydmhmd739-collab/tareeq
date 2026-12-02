@@ -5,6 +5,19 @@
 --        plus transfer links to Mansheya, Mahatet Masr, Raml Station, Shatby, Sidi Gaber.
 -- Lines: Yellow City Tram, Microbus (مشروع), Bus & Minibus.
 
+-- Ensure CHECK constraints allow microbus & minibus on live DB
+ALTER TABLE public.transit_stops
+  DROP CONSTRAINT IF EXISTS transit_stops_stop_type_check;
+ALTER TABLE public.transit_stops
+  ADD CONSTRAINT transit_stops_stop_type_check
+  CHECK (stop_type IN ('bus', 'tram', 'metro', 'train', 'microbus', 'minibus'));
+
+ALTER TABLE public.transit_lines
+  DROP CONSTRAINT IF EXISTS transit_lines_mode_check;
+ALTER TABLE public.transit_lines
+  ADD CONSTRAINT transit_lines_mode_check
+  CHECK (mode IN ('bus', 'tram', 'metro', 'microbus', 'minibus'));
+
 INSERT INTO public.transit_stops (
   name_ar,
   stop_type,

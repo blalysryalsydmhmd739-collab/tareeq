@@ -88,3 +88,20 @@ html[data-theme="high_contrast"] :focus-visible,
   color: #064e3b !important;
   text-decoration: underline !important;
 }
+
+/* Animated transit path flow (disabled for reduced-motion users) */
+@keyframes transit-dash-flow {
+  to {
+    stroke-dashoffset: -36;
+  }
+}
+
+.transit-flow-line {
+  animation: transit-dash-flow 1.1s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .transit-flow-line {
+    animation: none;
+  }
+}

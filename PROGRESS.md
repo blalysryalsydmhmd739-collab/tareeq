@@ -2,6 +2,14 @@
 
 > **Mandatory:** read this file first at the start of every session, and update it before finishing.
 
+### Interactive Alexandria Transit Network Graph ("شبكة المواصلات")
+- [x] Added `GET /api/v1/transit/network` with live Supabase data (`find_nearby_transit_stops` RPC + `transit_lines.waypoints_ar`) and a lazy fallback dataset when the database is unreachable.
+- [x] Added `src/lib/transit/` modules: shared types, West→Central→East geo projection, deterministic stop merging/Arabic aliasing, hub-degree sizing, collision-free node/label placement with leader lines, curved parallel edges + arrowheads, and Dijkstra shortest path with transfer penalties.
+- [x] Added `/transit-map` page and `src/components/transit-graph/` (canvas layers, level-of-detail labels, glass toolbar, stop inspector) with wheel/pinch zoom, drag pan, zoom/fit buttons, mode filters, wheelchair filter, Arabic search auto-zoom, origin/destination path flow, fare/transfer/stops summary, legend, and RTL keyboard/Escape/backdrop behavior.
+- [x] Added the "شبكة المواصلات" navbar link and the "عرض على شبكة المواصلات" link in the place transit drawer (walking Google Maps link only, never `travelmode=transit`).
+- [x] Added `tests/unit/transit-graph-layout.test.ts` covering finite coordinates/SVG paths, non-overlapping nodes and labels, exact hub degrees, and the Wardiyan → Raml Station shortest path.
+- [x] Verified live endpoint (`source=supabase`, 77 stops / 12 lines), `npx tsc --noEmit` (0 errors), `npm test` (30 files, 126/126 tests), and `npm run build` (0 errors, 27 routes).
+
 ### West Alexandria Transit Coverage (Stops & Lines)
 - [x] Created idempotent migration `supabase/migrations/019_west_alexandria_transit.sql` adding 20 West Alexandria stops (Al Wardiyan, Al Max St, Mina Al Basal, Al Qabbari, Al Metras, Karmouz, Pompey's Pillar, Gheit Al Enab, Ragheb, Al Max, Al Dekheila, Bitash, Hanoville, plus Mansheya, Mahatet Masr, Raml Station, Shatby, Sidi Gaber links) and 8 transit lines (Yellow City Tram, Microbus/مشروع, Bus, Minibus).
 - [x] Added West Alexandria stops (`موقف الورديان`, `موقف القباري`, `محطة ترام كرموز`) to `FALLBACK_STOPS` in `src/app/api/v1/transit/route/route.ts`.

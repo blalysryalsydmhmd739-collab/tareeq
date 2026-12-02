@@ -81,7 +81,7 @@ export type KidsBadgeRow = {
 export type TransitLineRow = {
   id: string;
   route_number: string;
-  mode: 'bus' | 'tram' | 'metro';
+  mode: 'bus' | 'tram' | 'metro' | 'microbus' | 'minibus';
   line_name_ar: string;
   waypoints_ar: string[];
   first_departure: string;
@@ -105,7 +105,7 @@ export type TransitStopReportRow = {
 export type TransitStopRow = {
   id: string;
   name_ar: string;
-  stop_type: 'bus' | 'tram' | 'metro' | 'train';
+  stop_type: 'bus' | 'tram' | 'metro' | 'train' | 'microbus' | 'minibus';
   line_name_ar: string;
   location: unknown;
   is_wheelchair_accessible: boolean;
@@ -256,7 +256,7 @@ export type Database = {
         Returns: {
           id: string;
           name_ar: string;
-          stop_type: 'bus' | 'tram' | 'metro' | 'train';
+          stop_type: 'bus' | 'tram' | 'metro' | 'train' | 'microbus' | 'minibus';
           line_name_ar: string;
           lat: number;
           lng: number;

@@ -1,0 +1,320 @@
+'use client';
+
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { MotionConfig, useReducedMotion } from 'framer-motion';
+import { useAccessibility } from '@/context/AccessibilityContext';
+import { TransitGraphCanvas, type ViewTransform } from '@/components/transit-graph/TransitGraphCanvas';
+import {
+  TransitGraphControls,
+  type TransitSearchResult,
+} from '@/components/transit-graph/TransitGraphControls';
+import { TransitGraphStatus } from '@/components/transit-graph/TransitGraphStatus';
+import { TransitStopInspector } from '@/components/transit-graph/TransitStopInspector';
+import { useTransitNetwork } from '@/components/transit-graph/useTransitNetwork';
+import { findShortestTransitPath, normalizeStopName } from '@/lib/transit/graph-layout';
+import {
+  CANVAS_HEIGHT,
+  CANVAS_WIDTH,
+  MODE_LABELS_AR,
+  ZONE_LABELS_AR,
+  type TransitMode,
+} from '@/lib/transit/types';
+
+interface TransitNetworkGraphProps {
+  initialStopName?: string | null;
+}
+
+export function TransitNetworkGraph({ initialStopName }: TransitNetworkGraphProps) {
+  const { themeMode, reducedMotion } = useAccessibility();
+  const osReducedMotion = useReducedMotion();
+  const isHighContrast = themeMode === 'high_contrast';
+  const isReducedMotion = reducedMotion === 'always' || osReducedMotion === true;
+
+  const { data, loading, error, graph, retry } = useTransitNetwork();
+  const [activeMode, setActiveMode] = useState<TransitMode | 'all'>('all');
+  const [accessibleOnly, setAccessibleOnly] = useState(false);
+  const [activeNodeId, setActiveNodeId] = useState<string | null>(null);
+  const [hoveredNodeId, setHoveredNodeId] = useState<string | null>(null);
+  const [originId, setOriginId] = useState('');
+  const [destinationId, setDestinationId] = useState('');
+  const [pickingEndpoint, setPickingEndpoint] = useState<'origin' | 'destination' | null>(null);
+  const [searchQuery, setSearchQuery] = useState(initialStopName ?? '');
+  const [searchSelection, setSearchSelection] = useState<{ type: 'stop' | 'line'; nodeId?: string; lineId?: string } | null>(null);
+  const [viewTransform, setViewTransform] = useState<ViewTransform>({ x: 0, y: 0, scale: 1 });
+  const initialStopApplied = useRef(false);
+
+  const { nodes, edges } = graph;
+
+  const searchResults = useMemo<TransitSearchResult[]>(() => {
+    const query = normalizeStopName(searchQuery);
+    if (query.length < 2) return [];
+
+    const stops = nodes
+      .filter((node) => normalizeStopName(node.name).includes(query))
+      .slice(0, 5)
+      .map<TransitSearchResult>((node) => ({
+        id: `search-stop-${node.id}`,
+        type: 'stop',
+        label: node.name,
+        detail: `${ZONE_LABELS_AR[node.zone]} • ${node.hubDegree} خط`,
+        nodeId: node.id,
+      }));
+
+    const linesByName = new Map<string, TransitSearchResult>();
+    for (const edge of edges) {
+      if (linesByName.has(edge.lineId)) continue;
+      const haystack = normalizeStopName(`${edge.routeNumber} ${edge.lineName}`);
+      if (!haystack.includes(query)) continue;
+      linesByName.set(edge.lineId, {
+        id: `search-line-${edge.lineId}`,
+        type: 'line',
+        label: edge.routeNumber || edge.lineName,
+        detail: `${MODE_LABELS_AR[edge.mode]} • ${edge.lineName}`,
+        lineId: edge.lineId,
+      });
+    }
+
+    return [...stops, ...Array.from(linesByName.values()).slice(0, 2)];
+  }, [nodes, edges, searchQuery]);
+
+  const focusNode = useCallback(
+    (nodeId: string, scale = 1.9) => {
+      const node = nodes.find((item) => item.id === nodeId);
+      if (!node) return;
+      setViewTransform({
+        scale,
+        x: CANVAS_WIDTH / 2 - node.x * scale,
+        y: CANVAS_HEIGHT / 2 + 90 - node.y * scale,
+      });
+    },
+    [nodes]
+  );
+
+  const focusNodes = useCallback(
+    (nodeIds: string[]) => {
+      const points = nodes.filter((node) => nodeIds.includes(node.id));
+      if (points.length === 0) return;
+      const minX = Math.min(...points.map((point) => point.x));
+      const maxX = Math.max(...points.map((point) => point.x));
+      const minY = Math.min(...points.map((point) => point.y));
+      const maxY = Math.max(...points.map((point) => point.y));
+      const scale = Math.max(
+        0.65,
+        Math.min(
+          2.25,
+          Math.min((CANVAS_WIDTH - 320) / (maxX - minX + 220), (CANVAS_HEIGHT - 260) / (maxY - minY + 220))
+        )
+      );
+      setViewTransform({
+        scale,
+        x: CANVAS_WIDTH / 2 - ((minX + maxX) / 2) * scale,
+        y: CANVAS_HEIGHT / 2 + 90 - ((minY + maxY) / 2) * scale,
+      });
+    },
+    [nodes]
+  );
+
+  useEffect(() => {
+    if (initialStopApplied.current || nodes.length === 0 || !initialStopName) return;
+    initialStopApplied.current = true;
+    const query = normalizeStopName(initialStopName);
+    const match = nodes.find((node) => normalizeStopName(node.name).includes(query));
+    if (!match) return;
+    setActiveNodeId(match.id);
+    setSearchSelection({ type: 'stop', nodeId: match.id });
+    focusNode(match.id);
+  }, [initialStopName, nodes, focusNode]);
+
+  useEffect(() => {
+    const trimmed = searchQuery.trim();
+    if (trimmed.length < 3) return;
+    const firstStop = searchResults.find((result) => result.type === 'stop' && result.nodeId);
+    if (!firstStop?.nodeId) return;
+    const timer = window.setTimeout(() => {
+      setSearchSelection({ type: 'stop', nodeId: firstStop.nodeId });
+      focusNode(firstStop.nodeId as string, 1.75);
+    }, 480);
+    return () => window.clearTimeout(timer);
+  }, [searchQuery, searchResults, focusNode]);
+
+  const pathFilteredEdges = useMemo(
+    () => (activeMode === 'all' ? edges : edges.filter((edge) => edge.mode === activeMode)),
+    [edges, activeMode]
+  );
+
+  const path = useMemo(() => {
+    if (!originId || !destinationId || originId === destinationId) return null;
+    return findShortestTransitPath(nodes, pathFilteredEdges, originId, destinationId, accessibleOnly);
+  }, [nodes, pathFilteredEdges, originId, destinationId, accessibleOnly]);
+
+  const pathRequested = Boolean(originId && destinationId && originId !== destinationId);
+
+  useEffect(() => {
+    if (path?.nodeIds.length) focusNodes(path.nodeIds);
+  }, [path, focusNodes]);
+
+  const emphasis = useMemo(() => {
+    if (!searchSelection) return { nodeIds: [] as string[], edgeIds: [] as string[] };
+    if (searchSelection.lineId) {
+      const lineEdges = edges.filter((edge) => edge.lineId === searchSelection.lineId);
+      const nodeIds = new Set<string>();
+      for (const edge of lineEdges) {
+        nodeIds.add(edge.sourceId);
+        nodeIds.add(edge.targetId);
+      }
+      return { nodeIds: Array.from(nodeIds), edgeIds: lineEdges.map((edge) => edge.id) };
+    }
+    if (searchSelection.nodeId) {
+      const incident = edges.filter(
+        (edge) => edge.sourceId === searchSelection.nodeId || edge.targetId === searchSelection.nodeId
+      );
+      const nodeIds = new Set<string>([searchSelection.nodeId]);
+      for (const edge of incident) {
+        nodeIds.add(edge.sourceId);
+        nodeIds.add(edge.targetId);
+      }
+      return { nodeIds: Array.from(nodeIds), edgeIds: incident.map((edge) => edge.id) };
+    }
+    return { nodeIds: [] as string[], edgeIds: [] as string[] };
+  }, [searchSelection, edges]);
+
+  const inspectorNode = useMemo(
+    () => nodes.find((node) => node.id === activeNodeId) ?? null,
+    [nodes, activeNodeId]
+  );
+
+  const handleSelectNode = (nodeId: string) => {
+    if (pickingEndpoint === 'origin') {
+      setOriginId(nodeId);
+      if (nodeId === destinationId) setDestinationId('');
+      setPickingEndpoint(null);
+      setActiveNodeId(nodeId);
+      return;
+    }
+    if (pickingEndpoint === 'destination') {
+      setDestinationId(nodeId);
+      if (nodeId === originId) setOriginId('');
+      setPickingEndpoint(null);
+      setActiveNodeId(nodeId);
+      return;
+    }
+    setActiveNodeId(nodeId);
+  };
+
+  const handleSearchSelect = (result: TransitSearchResult) => {
+    setSearchQuery(result.label);
+    if (result.nodeId) {
+      setSearchSelection({ type: 'stop', nodeId: result.nodeId });
+      setActiveNodeId(result.nodeId);
+      focusNode(result.nodeId);
+      return;
+    }
+    if (result.lineId) {
+      setSearchSelection({ type: 'line', lineId: result.lineId });
+      const lineNodeIds = edges
+        .filter((edge) => edge.lineId === result.lineId)
+        .flatMap((edge) => [edge.sourceId, edge.targetId]);
+      focusNodes(Array.from(new Set(lineNodeIds)));
+    }
+  };
+
+  const handleModeChange = (mode: TransitMode | 'all') => {
+    setActiveMode(mode);
+    setAccessibleOnly(false);
+  };
+
+  return (
+    <MotionConfig reducedMotion={isReducedMotion ? 'always' : 'user'}>
+      <div className={`relative h-[calc(100dvh-6rem)] min-h-[560px] w-full overflow-hidden rounded-3xl border shadow-xl ${isHighContrast ? 'border-yellow-300 bg-black' : 'border-slate-200 bg-gradient-to-br from-slate-50 via-white to-teal-50/40'}`}>
+        <TransitGraphCanvas
+          nodes={nodes}
+          edges={edges}
+          activeNodeId={activeNodeId}
+          hoveredNodeId={hoveredNodeId}
+          pathNodeIds={path?.nodeIds ?? []}
+          pathEdgeIds={path?.edgeIds ?? []}
+          emphasisNodeIds={emphasis.nodeIds}
+          emphasisEdgeIds={emphasis.edgeIds}
+          activeMode={activeMode}
+          accessibleOnly={accessibleOnly}
+          isHighContrast={isHighContrast}
+          isReducedMotion={isReducedMotion}
+          viewTransform={viewTransform}
+          onViewTransformChange={setViewTransform}
+          onSelectNode={handleSelectNode}
+          onHoverNode={setHoveredNodeId}
+        />
+
+        <TransitGraphControls
+          nodes={nodes}
+          searchQuery={searchQuery}
+          onSearchQueryChange={(value) => {
+            setSearchQuery(value);
+            setSearchSelection(null);
+          }}
+          searchResults={searchResults}
+          onSearchSelect={handleSearchSelect}
+          activeMode={activeMode}
+          onModeChange={handleModeChange}
+          accessibleOnly={accessibleOnly}
+          onToggleAccessibleOnly={() => {
+            setAccessibleOnly((previous) => !previous);
+            setActiveMode('all');
+          }}
+          originId={originId}
+          destinationId={destinationId}
+          onOriginChange={(id) => {
+            setOriginId(id);
+            if (id === destinationId) setDestinationId('');
+          }}
+          onDestinationChange={(id) => {
+            setDestinationId(id);
+            if (id === originId) setOriginId('');
+          }}
+          onSwapEndpoints={() => {
+            setOriginId(destinationId);
+            setDestinationId(originId);
+          }}
+          pickingEndpoint={pickingEndpoint}
+          onStartPicking={(endpoint) => {
+            setPickingEndpoint(endpoint);
+            setActiveNodeId(null);
+          }}
+          path={path}
+          pathRequested={pathRequested}
+          onClearPath={() => {
+            setOriginId('');
+            setDestinationId('');
+            setPickingEndpoint(null);
+          }}
+          isHighContrast={isHighContrast}
+        />
+
+        <TransitGraphStatus
+          loading={loading}
+          error={error}
+          isEmpty={nodes.length === 0}
+          source={data?.source ?? null}
+          onRetry={retry}
+          isHighContrast={isHighContrast}
+        />
+
+        <TransitStopInspector
+          node={inspectorNode}
+          onClose={() => setActiveNodeId(null)}
+          onSetOrigin={(id) => {
+            setOriginId(id);
+            if (id === destinationId) setDestinationId('');
+            focusNode(id);
+          }}
+          onSetDestination={(id) => {
+            setDestinationId(id);
+            if (id === originId) setOriginId('');
+            focusNode(id);
+          }}
+          isHighContrast={isHighContrast}
+        />
+      </div>
+    </MotionConfig>
+  );
+}

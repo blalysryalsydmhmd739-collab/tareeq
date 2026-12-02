@@ -126,6 +126,18 @@ export const FALLBACK_LINES: TransitLineSchedule[] = [
     isLowFloor: false,
   },
   {
+    routeNumber: 'مشروع الورديان - الرمل',
+    mode: 'microbus',
+    lineName: 'مشروع الورديان – القباري – كرموز – محطة الرمل',
+    waypoints: ['موقف الورديان', 'موقف القباري', 'محطة ترام كرموز', 'محطة الرمل'],
+    firstDeparture: '05:30 ص',
+    lastDeparture: '01:00 ص',
+    frequencyMinutes: 4,
+    isWheelchairAccessible: false,
+    estimatedFareEgp: 6.0,
+    isLowFloor: false,
+  },
+  {
     routeNumber: 'أتوبيس خط 15',
     mode: 'bus',
     lineName: 'النقل العام (محطة مصر — العوايد)',
