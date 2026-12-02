@@ -2,6 +2,13 @@
 
 > **Mandatory:** read this file first at the start of every session, and update it before finishing.
 
+### /transit-map Slim Docked Toolbar & Full-Viewport Auto-Fit
+- [x] Replaced the floating 4-row `TransitGraphControls` card with a slim, docked single-row top toolbar (`h-14`) inside a `flex flex-col` full-height container: compact `w-56 lg:w-72 h-10` Arabic search, compact mode pills (`الكل`, `ترام`, `أتوبيس`, `ميني باص`, `مشروع`, `كرسي متحرك`), **تخطيط المسار** popover trigger with visible `✕` close, and a tiny muted stats pill. Removed the redundant big title/subtitle and `backdrop-blur`; nothing overlays the canvas at rest.
+- [x] Moved the active-route summary out of the top bar into a compact bottom-center pill on `TransitGraphStatus` (`N محطة • تحويل • أجرة • عرض التفاصيل` + `✕` clear); path-focus zoom no longer has a top-toolbar downward bias.
+- [x] Made `TransitGraphCanvas` fill `flex-1 min-h-0`; upgraded `fitGraph` to include node label bounds, balanced `padX=140/padY=120` margins, centering, clamped scale, and no downward offset so West/Central/East Alexandria are visible on first load; compact bottom-left zoom + bottom-right single-line legend.
+- [x] `/transit-map` now uses `h-[100dvh]`, no page padding, `overflow-hidden`, and `h-[calc(100vh-64px)]`-equivalent full-height main; kept files ≤ ~300 lines.
+- [x] Verified `npx tsc --noEmit` (0 errors), `npm test` (30 files, 126/126 tests), `npm run build` (0 errors, 27 routes). Build warnings are pre-existing unused-var warnings in unrelated files.
+
 ### Interactive Alexandria Transit Network Graph ("شبكة المواصلات")
 - [x] Added `GET /api/v1/transit/network` with live Supabase data (`find_nearby_transit_stops` RPC + `transit_lines.waypoints_ar`) and a lazy fallback dataset when the database is unreachable.
 - [x] Added `src/lib/transit/` modules: shared types, West→Central→East geo projection, deterministic stop merging/Arabic aliasing, hub-degree sizing, collision-free node/label placement with leader lines, curved parallel edges + arrowheads, and Dijkstra shortest path with transfer penalties.

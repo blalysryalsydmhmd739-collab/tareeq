@@ -32,7 +32,7 @@ export function TransitSearchBox({
   const showResults = isOpen && query.trim().length >= 2;
   const controlClass = isHighContrast
     ? 'border-yellow-300 bg-black text-yellow-300'
-    : 'border-slate-200 bg-white/90 text-slate-800';
+    : 'border-slate-200 bg-white text-slate-800';
 
   useEffect(() => {
     if (query.trim().length < 2) setIsOpen(false);
@@ -82,8 +82,8 @@ export function TransitSearchBox({
           setIsOpen(true);
           onQueryChange(event.target.value);
         }}
-        placeholder="ابحث عن موقف أو خط (مثال: محطة الرمل أو ترام 1)"
-        className={`min-h-12 w-full rounded-xl border py-2 pr-10 pl-11 text-sm font-bold outline-none transition-colors placeholder:font-semibold placeholder:opacity-55 ${controlClass}`}
+        placeholder="ابحث عن موقف أو خط (مثال: ترام 1)"
+        className={`h-10 w-full rounded-xl border py-1.5 pr-9 pl-10 text-xs font-bold outline-none transition-colors placeholder:font-semibold placeholder:opacity-55 ${controlClass}`}
       />
       {query && (
         <button
@@ -93,7 +93,7 @@ export function TransitSearchBox({
             onQueryChange('');
           }}
           aria-label="مسح البحث"
-          className={`absolute left-0 top-1/2 inline-flex min-h-12 min-w-12 -translate-y-1/2 items-center justify-center rounded-lg ${
+          className={`absolute left-0 top-1/2 inline-flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-lg ${
             isHighContrast ? 'hover:bg-yellow-300 hover:text-black' : 'hover:bg-slate-100'
           }`}
         >
@@ -106,7 +106,7 @@ export function TransitSearchBox({
           id="transit-search-results"
           role="listbox"
           aria-label="نتائج البحث"
-          className={`absolute inset-x-0 top-[calc(100%+0.4rem)] z-40 max-h-60 overflow-y-auto rounded-xl border p-1 shadow-2xl ${
+          className={`absolute inset-x-0 top-[calc(100%+0.4rem)] z-50 max-h-60 overflow-y-auto rounded-xl border p-1 shadow-2xl ${
             isHighContrast ? 'border-yellow-300 bg-black' : 'border-slate-200 bg-white'
           }`}
         >

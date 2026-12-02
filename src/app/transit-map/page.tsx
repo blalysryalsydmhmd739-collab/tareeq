@@ -16,15 +16,15 @@ export default async function TransitMapPage({
   const params = await searchParams;
 
   return (
-    <div dir="rtl" className="flex min-h-[100dvh] flex-col overflow-x-hidden bg-slate-50">
+    <div dir="rtl" className="flex h-[100dvh] flex-col overflow-hidden bg-slate-50">
       <Navbar />
       <main
         id="main-content"
         tabIndex={-1}
         aria-label="شبكة المواصلات التفاعلية"
-        className="flex flex-1 flex-col p-2 focus:outline-none sm:p-4"
+        className="flex h-[calc(100dvh-4rem)] min-h-0 flex-1 flex-col focus:outline-none"
       >
-        <div className="flex-1">
+        <div className="min-h-0 flex-1">
           <TransitNetworkGraph initialStopName={params.stop ?? null} />
         </div>
       </main>

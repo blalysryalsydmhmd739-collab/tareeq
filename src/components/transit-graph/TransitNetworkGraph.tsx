@@ -38,6 +38,7 @@ export function TransitNetworkGraph({ initialStopName }: TransitNetworkGraphProp
   const [originId, setOriginId] = useState('');
   const [destinationId, setDestinationId] = useState('');
   const [pickingEndpoint, setPickingEndpoint] = useState<'origin' | 'destination' | null>(null);
+  const [isPlannerOpen, setIsPlannerOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState(initialStopName ?? '');
   const [searchSelection, setSearchSelection] = useState<{ type: 'stop' | 'line'; nodeId?: string; lineId?: string } | null>(null);
   const [viewTransform, setViewTransform] = useState<ViewTransform>({ x: 0, y: 0, scale: 1 });
@@ -150,6 +151,10 @@ export function TransitNetworkGraph({ initialStopName }: TransitNetworkGraphProp
   const pathRequested = Boolean(originId && destinationId && originId !== destinationId);
 
   useEffect(() => {
+    if (pathRequested || pickingEndpoint) setIsPlannerOpen(true);
+  }, [pathRequested, pickingEndpoint]);
+
+  useEffect(() => {
     if (path?.nodeIds.length) focusNodes(path.nodeIds);
   }, [path, focusNodes]);
 
@@ -223,44 +228,25 @@ export function TransitNetworkGraph({ initialStopName }: TransitNetworkGraphProp
     setAccessibleOnly(false);
   };
 
+  const clearPath = () => {
+    setOriginId('');
+    setDestinationId('');
+    setPickingEndpoint(null);
+  };
+
   return (
     <MotionConfig reducedMotion={isReducedMotion ? 'always' : 'user'}>
-      <div className={`relative h-[calc(100dvh-6rem)] min-h-[560px] w-full overflow-hidden rounded-3xl border shadow-xl ${isHighContrast ? 'border-yellow-300 bg-black' : 'border-slate-200 bg-gradient-to-br from-slate-50 via-white to-teal-50/40'}`}>
-        <TransitGraphCanvas
-          nodes={nodes}
-          edges={edges}
-          activeNodeId={activeNodeId}
-          hoveredNodeId={hoveredNodeId}
-          pathNodeIds={path?.nodeIds ?? []}
-          pathEdgeIds={path?.edgeIds ?? []}
-          emphasisNodeIds={emphasis.nodeIds}
-          emphasisEdgeIds={emphasis.edgeIds}
-          activeMode={activeMode}
-          accessibleOnly={accessibleOnly}
-          isHighContrast={isHighContrast}
-          isReducedMotion={isReducedMotion}
-          viewTransform={viewTransform}
-          onViewTransformChange={setViewTransform}
-          onSelectNode={handleSelectNode}
-          onHoverNode={setHoveredNodeId}
-        />
-
+      <div className={`flex h-full min-h-0 w-full flex-col overflow-hidden ${isHighContrast ? 'bg-black' : 'bg-slate-50'}`}>
         <TransitGraphControls
           nodes={nodes}
           searchQuery={searchQuery}
-          onSearchQueryChange={(value) => {
-            setSearchQuery(value);
-            setSearchSelection(null);
-          }}
+          onSearchQueryChange={(value) => { setSearchQuery(value); setSearchSelection(null); }}
           searchResults={searchResults}
           onSearchSelect={handleSearchSelect}
           activeMode={activeMode}
           onModeChange={handleModeChange}
           accessibleOnly={accessibleOnly}
-          onToggleAccessibleOnly={() => {
-            setAccessibleOnly((previous) => !previous);
-            setActiveMode('all');
-          }}
+          onToggleAccessibleOnly={() => { setAccessibleOnly((previous) => !previous); setActiveMode('all'); }}
           originId={originId}
           destinationId={destinationId}
           onOriginChange={(id) => {
@@ -276,44 +262,64 @@ export function TransitNetworkGraph({ initialStopName }: TransitNetworkGraphProp
             setDestinationId(originId);
           }}
           pickingEndpoint={pickingEndpoint}
-          onStartPicking={(endpoint) => {
-            setPickingEndpoint(endpoint);
-            setActiveNodeId(null);
-          }}
+          onStartPicking={(endpoint) => { setPickingEndpoint(endpoint); setActiveNodeId(null); }}
           path={path}
           pathRequested={pathRequested}
-          onClearPath={() => {
-            setOriginId('');
-            setDestinationId('');
-            setPickingEndpoint(null);
-          }}
+          onClearPath={clearPath}
           isHighContrast={isHighContrast}
+          isPlannerOpen={isPlannerOpen}
+          onTogglePlanner={() => setIsPlannerOpen((previous) => !previous)}
+          onClosePlanner={() => setIsPlannerOpen(false)}
         />
 
-        <TransitGraphStatus
-          loading={loading}
-          error={error}
-          isEmpty={nodes.length === 0}
-          source={data?.source ?? null}
-          onRetry={retry}
-          isHighContrast={isHighContrast}
-        />
+        <div className="relative min-h-0 flex-1 overflow-hidden">
+          <TransitGraphCanvas
+            nodes={nodes}
+            edges={edges}
+            activeNodeId={activeNodeId}
+            hoveredNodeId={hoveredNodeId}
+            pathNodeIds={path?.nodeIds ?? []}
+            pathEdgeIds={path?.edgeIds ?? []}
+            emphasisNodeIds={emphasis.nodeIds}
+            emphasisEdgeIds={emphasis.edgeIds}
+            activeMode={activeMode}
+            accessibleOnly={accessibleOnly}
+            isHighContrast={isHighContrast}
+            isReducedMotion={isReducedMotion}
+            viewTransform={viewTransform}
+            onViewTransformChange={setViewTransform}
+            onSelectNode={handleSelectNode}
+            onHoverNode={setHoveredNodeId}
+          />
 
-        <TransitStopInspector
-          node={inspectorNode}
-          onClose={() => setActiveNodeId(null)}
-          onSetOrigin={(id) => {
-            setOriginId(id);
-            if (id === destinationId) setDestinationId('');
-            focusNode(id);
-          }}
-          onSetDestination={(id) => {
-            setDestinationId(id);
-            if (id === originId) setOriginId('');
-            focusNode(id);
-          }}
-          isHighContrast={isHighContrast}
-        />
+          <TransitGraphStatus
+            loading={loading}
+            error={error}
+            isEmpty={nodes.length === 0}
+            source={data?.source ?? null}
+            onRetry={retry}
+            isHighContrast={isHighContrast}
+            path={path}
+            onOpenPathDetails={() => setIsPlannerOpen(true)}
+            onClearPath={clearPath}
+          />
+
+          <TransitStopInspector
+            node={inspectorNode}
+            onClose={() => setActiveNodeId(null)}
+            onSetOrigin={(id) => {
+              setOriginId(id);
+              if (id === destinationId) setDestinationId('');
+              focusNode(id);
+            }}
+            onSetDestination={(id) => {
+              setDestinationId(id);
+              if (id === originId) setOriginId('');
+              focusNode(id);
+            }}
+            isHighContrast={isHighContrast}
+          />
+        </div>
       </div>
     </MotionConfig>
   );

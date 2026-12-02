@@ -121,26 +121,32 @@ export function TransitGraphCanvas({
       onViewTransformChange({ x: 0, y: 0, scale: 1 });
       return;
     }
+    // Balanced margins on every side so nothing is clipped under chrome.
+    const padX = 140;
+    const padY = 120;
     let minX = Infinity;
     let maxX = -Infinity;
     let minY = Infinity;
     let maxY = -Infinity;
     for (const node of nodes) {
-      minX = Math.min(minX, node.x);
-      maxX = Math.max(maxX, node.x);
-      minY = Math.min(minY, node.y);
-      maxY = Math.max(maxY, node.y);
+      minX = Math.min(minX, node.x - node.radius, node.labelX - node.labelWidth / 2);
+      maxX = Math.max(maxX, node.x + node.radius, node.labelX + node.labelWidth / 2);
+      minY = Math.min(minY, node.y - node.radius, node.labelY - node.labelHeight / 2);
+      maxY = Math.max(maxY, node.y + node.radius, node.labelY + node.labelHeight / 2);
     }
+    const width = Math.max(maxX - minX, 1);
+    const height = Math.max(maxY - minY, 1);
     const scale = clamp(
-      Math.min((CANVAS_WIDTH - 240) / (maxX - minX + 100), (CANVAS_HEIGHT - 210) / (maxY - minY + 100)),
+      Math.min((CANVAS_WIDTH - 2 * padX) / width, (CANVAS_HEIGHT - 2 * padY) / height),
       MIN_SCALE,
-      1.65
+      1.5
     );
+    const centerX = (minX + maxX) / 2;
+    const centerY = (minY + maxY) / 2;
     onViewTransformChange({
       scale,
-      // Bias the graph downward so the floating toolbar does not cover it.
-      x: CANVAS_WIDTH / 2 - ((minX + maxX) / 2) * scale,
-      y: CANVAS_HEIGHT / 2 + 55 - ((minY + maxY) / 2) * scale,
+      x: CANVAS_WIDTH / 2 - centerX * scale,
+      y: CANVAS_HEIGHT / 2 - centerY * scale,
     });
   }, [nodes, onViewTransformChange]);
 
@@ -290,7 +296,7 @@ export function TransitGraphCanvas({
             activeMode={activeMode}
             accessibleOnly={accessibleOnly}
             isHighContrast={isHighContrast}
-            showAllLabels={viewTransform.scale >= 1.35}
+            showAllLabels={viewTransform.scale >= 1.1}
             onSelectNode={onSelectNode}
             onHoverNode={onHoverNode}
           />
