@@ -54,3 +54,13 @@
   2. Update `PROGRESS.md` (and refresh `graphify-out/graph.json` if structure changed).
   3. Stage all tracked/new project changes (`git add -A`), commit with a clear conventional commit message (e.g. `feat: ...` or `fix: ...`), and immediately push to `origin main` (`git push origin main`) so GitHub and Vercel stay automatically up to date.
 - **Safety Guardrails**: Never force-push (`--force`) and never push if `npm run build` fails.
+
+## 7. Architecture & Code Quality Guardrails (Mandatory)
+1. **File Size Cap (≤ 300–350 lines)**: Never grow any React component or API route beyond ~350 lines; proactively extract sub-components, custom hooks, or `src/lib/` services before adding features.
+2. **Auth & Rate-Limit Gate**: Every mutating API route (`POST`, `PUT`, `PATCH`, `DELETE`) MUST enforce `requireRole()` / `extractBearerToken()` from `src/lib/auth-guard.ts` (unless explicitly public and documented), and every AI/TTS endpoint MUST enforce rate limiting.
+3. **Serverless-Safe Persistence**: Never use module-level `Map`/`Set` globals as the primary cache or rate-limit store in Vercel routes; use Supabase Postgres tables with TTL or HTTP `Cache-Control` CDN headers.
+4. **Zero Duplicate Utilities**: Shared geo, math, formatting, or Arabic normalization helpers must live in `src/lib/` with unit tests — never copy-pasted across files.
+5. **Data-Access Separation**: UI components must never call `getSupabaseBrowserClient()` directly for queries or mutations; all data access must go through `src/lib/services/*` or hooks.
+6. **Context & Render Discipline**: Keep React Contexts split (state vs. actions, static prefs vs. volatile audio/live state) and memoize heavy Leaflet map layers to prevent full-tree re-renders.
+7. **Lazy Static Fallbacks**: Always load large static JSON fallback datasets via dynamic `await import(...)` only on DB fallback paths.
+8. **Dead Code & Dependency Hygiene**: Whenever a component or library is replaced, delete the old file and uninstall unused npm packages in the same commit.

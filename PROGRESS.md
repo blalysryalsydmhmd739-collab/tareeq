@@ -2,6 +2,13 @@
 
 > **Mandatory:** read this file first at the start of every session, and update it before finishing.
 
+### Architectural Hardening (Security, Rate Limiting, Caching & Guardrails)
+- [x] Added **Section 7: Architecture & Code Quality Guardrails** to `.antigravity/rules.md`.
+- [x] Created `supabase/migrations/016_rate_limits_and_ai_cache.sql` (`api_rate_limits`, `check_rate_limit` RPC, `ai_summaries_cache`) and `src/lib/rate-limit.ts` (with in-memory burst fallback + HTTP `429` `Retry-After`).
+- [x] Protected `POST /api/v1/transit/reports` with `requireRole(['user', 'moderator', 'admin'])` and added Edge CDN `Cache-Control` headers to `POST /api/v1/tts`.
+- [x] Created shared `src/lib/geo-utils.ts` (`haversineMeters`) with unit tests (`tests/unit/geo-utils.test.ts`), removed dead components (`AccessibilityToolbar.tsx`, `ModeSwitcher.tsx`), and uninstalled unused `@vis.gl/react-google-maps`.
+- [x] Verified `npx tsc --noEmit` (0 errors), `npx vitest run` (26 files, 117/117 tests), and `npm run build` (25/25 routes, 0 errors).
+
 ### UI/UX Visual Upgrade
 - [x] Refined `src/app/globals.css` with `#F8FAFC` neutral canvas, `#0F172A` text, `--tareeq-border`, and `Cairo` display headings + `IBM Plex Sans Arabic` body typography.
 - [x] Polished `Navbar.tsx` (`border-slate-200/80 shadow-xs`) and elevated `PlaceListCard.tsx` + `ParkingListCard.tsx` (`shadow-sm hover:shadow-md`, active `ring-2` highlight).

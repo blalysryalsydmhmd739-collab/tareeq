@@ -106,7 +106,11 @@ export async function POST(request: Request) {
             source: 'edge-neural-tts',
             cached: true,
           };
-          return NextResponse.json(response);
+          return NextResponse.json(response, {
+            headers: {
+              'Cache-Control': 'public, s-maxage=86400, stale-while-revalidate=604800',
+            },
+          });
         }
       }
     } catch {

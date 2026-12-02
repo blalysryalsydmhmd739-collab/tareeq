@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { NextRequest } from 'next/server';
 import {
   GET,
@@ -191,9 +191,24 @@ describe('computeLastDepartureAlert helper', () => {
 });
 
 describe('POST /api/v1/transit/reports', () => {
-  it('accepts valid stop reports and returns success', async () => {
+  it('returns 401 when unauthenticated', async () => {
     const req = new NextRequest('http://localhost:3000/api/v1/transit/reports', {
       method: 'POST',
+      body: JSON.stringify({ stopId: 'stop-raml' }),
+    });
+    const res = await postStopReport(req);
+    expect(res.status).toBe(401);
+  });
+
+  it('accepts valid stop reports when authenticated and returns success', async () => {
+    const authGuard = await import('@/lib/auth-guard');
+    const spy = vi.spyOn(authGuard, 'requireRole').mockResolvedValueOnce({
+      ok: true,
+      user: { id: 'user-1', email: 'u@example.com', role: 'user', profile: null },
+    });
+    const req = new NextRequest('http://localhost:3000/api/v1/transit/reports', {
+      method: 'POST',
+      headers: { Authorization: 'Bearer test-token' },
       body: JSON.stringify({
         stopId: 'stop-raml',
         platformRampOk: true,
@@ -204,14 +219,22 @@ describe('POST /api/v1/transit/reports', () => {
     expect(res.status).toBe(200);
     const body = await res.json();
     expect(body.success).toBe(true);
+    spy.mockRestore();
   });
 
-  it('rejects invalid payload with 400', async () => {
+  it('rejects invalid payload with 400 when authenticated', async () => {
+    const authGuard = await import('@/lib/auth-guard');
+    const spy = vi.spyOn(authGuard, 'requireRole').mockResolvedValueOnce({
+      ok: true,
+      user: { id: 'user-1', email: 'u@example.com', role: 'user', profile: null },
+    });
     const req = new NextRequest('http://localhost:3000/api/v1/transit/reports', {
       method: 'POST',
+      headers: { Authorization: 'Bearer test-token' },
       body: JSON.stringify({}),
     });
     const res = await postStopReport(req);
     expect(res.status).toBe(400);
+    spy.mockRestore();
   });
 });

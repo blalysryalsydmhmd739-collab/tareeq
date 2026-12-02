@@ -1,14 +1,23 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
+import { extractBearerToken, requireRole } from '@/lib/auth-guard';
 import { getSupabaseServerClient } from '@/lib/supabase';
 
 const stopReportSchema = z.object({
-  stopId: z.string(),
+  stopId: z.string().min(1),
   platformRampOk: z.boolean().optional(),
   vehicleLowFloorOk: z.boolean().optional(),
 });
 
 export async function POST(request: NextRequest) {
+  const auth = await requireRole(
+    ['user', 'moderator', 'admin'],
+    extractBearerToken(request.headers.get('authorization'))
+  );
+  if (!auth.ok) {
+    return NextResponse.json({ error: auth.error }, { status: auth.status });
+  }
+
   try {
     const json = await request.json();
     const parsed = stopReportSchema.safeParse(json);
@@ -26,7 +35,7 @@ export async function POST(request: NextRequest) {
       if (supabase) {
         await supabase.from('transit_stop_reports').insert({
           stop_id: stopId,
-          user_id: null,
+          user_id: auth.user.id,
           platform_ramp_ok: platformRampOk ?? null,
           vehicle_low_floor_ok: vehicleLowFloorOk ?? null,
         });
