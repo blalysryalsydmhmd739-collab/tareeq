@@ -2,6 +2,12 @@
 
 > **Mandatory:** read this file first at the start of every session, and update it before finishing.
 
+### Parking Garages ("الجراجات") Deduplication Fix
+- [x] Audited live Supabase `parking_lots` (105 rows, 9 duplicate entries across `موقف سيارات محطة مصر`, `موقف سيارات قسم شرطة كرموز`, and `موقف سيارات بشائر الخير 2`) and `src/data/alexandria-parking.json` (100 rows, same duplicates).
+- [x] Created `supabase/migrations/018_deduplicate_parking_lots.sql` (deletes duplicate `parking_lots` keeping earliest `created_at` + adds `UNIQUE` index on `lower(trim(name_ar))`) and deleted the 9 duplicate rows from live Supabase (now 96 unique garages).
+- [x] Added `deduplicateParkingLots()` in `src/lib/geo-utils.ts` (deduplicating by normalized Arabic name or `< 50m` proximity) and wired it into `GET /api/v1/parking/available` for both Supabase RPC and JSON fallback paths.
+- [x] Added `tests/unit/parking-dedup.test.ts` and verified `npx tsc --noEmit` (0 errors), `npx vitest run` (29 files, 121/121 tests), and `npm run build` (25/25 routes, 0 errors).
+
 ### Kids-Friendly ("صديق للأطفال") Filter & Parking Isolation Fix
 - [x] Audited live Supabase `places` table (only 1/286 rows had `kids_friendly = true`) and created `supabase/migrations/017_fix_kids_friendly_places.sql`, then applied it to live Supabase (50/286 rows now tagged `kids_friendly = true`; `alexandria-places.json` has 80/461).
 - [x] Added `isKidFriendlyPlace()` helper in `src/lib/places-service.ts` (matching explicit `kids_friendly` or stroller-accessible family venues) and wired it into `filterPlacesByFeatures` and `src/components/MapExplorer.tsx`.

@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import alexandriaParkingJson from '@/data/alexandria-parking.json';
+import { deduplicateParkingLots } from '@/lib/geo-utils';
 import { haversineDistanceMeters } from '@/lib/places-service';
 import { getSupabaseServerClient } from '@/lib/supabase';
 import { availableParkingQuerySchema } from '@/lib/validators';
@@ -57,30 +58,32 @@ export async function GET(request: NextRequest) {
     });
 
     if (!error && data && data.length > 0) {
-      const parkingLots = data
-        .filter((lot) => {
-          if (onlyAvailable && lot.available_spots_est <= 0) return false;
-          if (coveredOnly && !lot.is_covered) return false;
-          if (
-            maxHubDistanceM !== undefined &&
-            (lot.distance_to_main_hub_m === null ||
-              lot.distance_to_main_hub_m > maxHubDistanceM)
-          ) {
-            return false;
-          }
-          return true;
-        })
-        .map((lot) => ({
-          ...lot,
-          distance_m: Math.round(lot.distance_m),
-          coverage_label_ar: lot.is_covered ? 'موقف مغطى' : 'موقف مكشوف',
-        }))
-        .sort((a, b) => {
-          const aAvail = a.available_spots_est > 0 ? 1 : 0;
-          const bAvail = b.available_spots_est > 0 ? 1 : 0;
-          if (aAvail !== bAvail) return bAvail - aAvail;
-          return a.distance_m - b.distance_m;
-        });
+      const parkingLots = deduplicateParkingLots(
+        data
+          .filter((lot) => {
+            if (onlyAvailable && lot.available_spots_est <= 0) return false;
+            if (coveredOnly && !lot.is_covered) return false;
+            if (
+              maxHubDistanceM !== undefined &&
+              (lot.distance_to_main_hub_m === null ||
+                lot.distance_to_main_hub_m > maxHubDistanceM)
+            ) {
+              return false;
+            }
+            return true;
+          })
+          .map((lot) => ({
+            ...lot,
+            distance_m: Math.round(lot.distance_m),
+            coverage_label_ar: lot.is_covered ? 'موقف مغطى' : 'موقف مكشوف',
+          }))
+          .sort((a, b) => {
+            const aAvail = a.available_spots_est > 0 ? 1 : 0;
+            const bAvail = b.available_spots_est > 0 ? 1 : 0;
+            if (aAvail !== bAvail) return bAvail - aAvail;
+            return a.distance_m - b.distance_m;
+          })
+      );
 
       return NextResponse.json({
         parking_lots: parkingLots,
@@ -88,41 +91,43 @@ export async function GET(request: NextRequest) {
       });
     }
 
-    const fallbackLots = (
-      alexandriaParkingJson as Array<{
-        id: string;
-        name_ar: string;
-        lat: number;
-        lng: number;
-        total_accessible_spots: number;
-        available_spots_est: number;
-        max_height_cm: number | null;
-        is_covered: boolean;
-        distance_to_main_hub_m: number;
-      }>
-    )
-      .map((lot) => ({
-        ...lot,
-        distance_m: haversineDistanceMeters(lat, lng, lot.lat, lot.lng),
-        coverage_label_ar: lot.is_covered ? 'موقف مغطى' : 'موقف مكشوف',
-      }))
-      .filter(
-        (lot) =>
-          lot.distance_m <= radius &&
-          (effectiveMinHeight <= 0 ||
-            (lot.max_height_cm !== null &&
-              lot.max_height_cm >= effectiveMinHeight)) &&
-          (!onlyAvailable || lot.available_spots_est > 0) &&
-          (!coveredOnly || lot.is_covered) &&
-          (maxHubDistanceM === undefined ||
-            lot.distance_to_main_hub_m <= maxHubDistanceM)
+    const fallbackLots = deduplicateParkingLots(
+      (
+        alexandriaParkingJson as Array<{
+          id: string;
+          name_ar: string;
+          lat: number;
+          lng: number;
+          total_accessible_spots: number;
+          available_spots_est: number;
+          max_height_cm: number | null;
+          is_covered: boolean;
+          distance_to_main_hub_m: number;
+        }>
       )
-      .sort((a, b) => {
+        .map((lot) => ({
+          ...lot,
+          distance_m: haversineDistanceMeters(lat, lng, lot.lat, lot.lng),
+          coverage_label_ar: lot.is_covered ? 'موقف مغطى' : 'موقف مكشوف',
+        }))
+        .filter(
+          (lot) =>
+            lot.distance_m <= radius &&
+            (effectiveMinHeight <= 0 ||
+              (lot.max_height_cm !== null &&
+                lot.max_height_cm >= effectiveMinHeight)) &&
+            (!onlyAvailable || lot.available_spots_est > 0) &&
+            (!coveredOnly || lot.is_covered) &&
+            (maxHubDistanceM === undefined ||
+              lot.distance_to_main_hub_m <= maxHubDistanceM)
+        )
+        .sort((a, b) => {
         const aAvail = a.available_spots_est > 0 ? 1 : 0;
         const bAvail = b.available_spots_est > 0 ? 1 : 0;
         if (aAvail !== bAvail) return bAvail - aAvail;
         return a.distance_m - b.distance_m;
-      });
+      })
+    );
 
     return NextResponse.json({
       parking_lots: fallbackLots,

@@ -22,3 +22,31 @@ export function haversineMeters(
     Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLng / 2) ** 2;
   return EARTH_RADIUS_M * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
 }
+
+/**
+ * Deterministically deduplicates parking lots by normalized Arabic name
+ * or coordinate proximity (< thresholdMeters, default 50m).
+ */
+export function deduplicateParkingLots<
+  T extends { name_ar: string; lat: number; lng: number },
+>(lots: T[], thresholdMeters = 50): T[] {
+  const unique: T[] = [];
+  const seenNames = new Set<string>();
+
+  for (const lot of lots) {
+    const normalizedName = lot.name_ar.trim().toLowerCase();
+    if (seenNames.has(normalizedName)) continue;
+
+    const isTooClose = unique.some(
+      (existing) =>
+        haversineMeters(existing.lat, existing.lng, lot.lat, lot.lng) <
+        thresholdMeters
+    );
+    if (isTooClose) continue;
+
+    seenNames.add(normalizedName);
+    unique.push(lot);
+  }
+
+  return unique;
+}
