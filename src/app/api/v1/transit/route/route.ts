@@ -13,7 +13,7 @@ const transitQuerySchema = z.object({
 export interface TransitStopItem {
   id: string;
   name_ar: string;
-  stop_type: 'bus' | 'tram' | 'metro' | 'train';
+  stop_type: 'bus' | 'tram' | 'metro' | 'train' | 'microbus' | 'minibus';
   line_name_ar: string;
   lat: number;
   lng: number;
@@ -26,7 +26,7 @@ export interface TransitStopItem {
 
 export interface TransitLineSchedule {
   routeNumber: string;
-  mode: 'bus' | 'tram' | 'metro';
+  mode: 'bus' | 'tram' | 'metro' | 'microbus' | 'minibus';
   lineName: string;
   waypoints: string[];
   firstDeparture: string;
@@ -38,12 +38,12 @@ export interface TransitLineSchedule {
 }
 
 export interface TransitRouteOption {
-  id: 'easiest' | 'fastest';
+  id: 'easiest' | 'fastest' | 'local';
   title: string;
   recommendedForNeed: boolean;
   boardingStop: TransitStopItem;
   alightingStop: TransitStopItem;
-  transitMode: 'bus' | 'tram' | 'metro' | 'train';
+  transitMode: 'bus' | 'tram' | 'metro' | 'train' | 'microbus' | 'minibus';
   routeNumber: string;
   lineName: string;
   waypoints: string[];
@@ -170,6 +170,77 @@ export const FALLBACK_LINES: TransitLineSchedule[] = [
     isWheelchairAccessible: true,
     estimatedFareEgp: 10.0,
     isLowFloor: true,
+  },
+  {
+    routeNumber: 'مشروع الكورنيش',
+    mode: 'microbus',
+    lineName: 'مشروع الكورنيش (بحري - المندرة)',
+    waypoints: [
+      'موقف بحري',
+      'محطة الرمل',
+      'الشاطبي',
+      'ستانلي',
+      'جليم',
+      'سيدي بشر',
+      'موقف المندرة',
+    ],
+    firstDeparture: '05:30 ص',
+    lastDeparture: '01:00 ص',
+    frequencyMinutes: 3,
+    isWheelchairAccessible: false,
+    estimatedFareEgp: 8.0,
+    isLowFloor: false,
+  },
+  {
+    routeNumber: 'مشروع أبو قير',
+    mode: 'microbus',
+    lineName: 'مشروع طريق أبو قير (محطة مصر - فيكتوريا)',
+    waypoints: [
+      'موقف محطة مصر',
+      'الشاطبي',
+      'الإبراهيمية',
+      'سيدي جابر',
+      'رشدي',
+      'جناكليس',
+      'موقف فيكتوريا',
+    ],
+    firstDeparture: '05:30 ص',
+    lastDeparture: '12:30 ص',
+    frequencyMinutes: 4,
+    isWheelchairAccessible: false,
+    estimatedFareEgp: 7.0,
+    isLowFloor: false,
+  },
+  {
+    routeNumber: 'ميكروباص سموحة',
+    mode: 'microbus',
+    lineName: 'ميكروباص محطة الرمل - سموحة',
+    waypoints: ['محطة الرمل', 'محرم بك', 'موقف سموحة'],
+    firstDeparture: '06:00 ص',
+    lastDeparture: '12:00 ص',
+    frequencyMinutes: 5,
+    isWheelchairAccessible: false,
+    estimatedFareEgp: 6.0,
+    isLowFloor: false,
+  },
+  {
+    routeNumber: 'ميني باص الكورنيش',
+    mode: 'minibus',
+    lineName: 'ميني باص الكورنيش (محطة الرمل - المندرة)',
+    waypoints: [
+      'محطة الرمل',
+      'الشاطبي',
+      'ستانلي',
+      'جليم',
+      'سيدي بشر',
+      'موقف المندرة',
+    ],
+    firstDeparture: '06:30 ص',
+    lastDeparture: '11:30 م',
+    frequencyMinutes: 10,
+    isWheelchairAccessible: true,
+    estimatedFareEgp: 10.0,
+    isLowFloor: false,
   },
 ];
 
@@ -390,7 +461,7 @@ async function findNearestStop(
 }
 
 function buildRouteOption(
-  id: 'easiest' | 'fastest',
+  id: 'easiest' | 'fastest' | 'local',
   title: string,
   recommendedForNeed: boolean,
   boardingStop: TransitStopItem,
@@ -431,6 +502,11 @@ function buildRouteOption(
   const departureAlert = computeLastDepartureAlert(line.lastDeparture);
 
   const accessibilityWarnings: string[] = [];
+  if (line.mode === 'microbus' && need === 'wheelchair') {
+    accessibilityWarnings.push(
+      'الميكروباص / المشروع يحتاج مساعدة للصعود وطي الكرسي — نرشح الأتوبيس المنخفض أو التاكسي'
+    );
+  }
   if (!boardingStop.is_wheelchair_accessible || !alightingStop.is_wheelchair_accessible) {
     accessibilityWarnings.push('إحدى المحطات قد لا تحتوي على منحدر مخصص للكرسي المتحرك.');
   }
@@ -583,7 +659,26 @@ export async function GET(request: NextRequest) {
     destLng
   );
 
-  const routes: TransitRouteOption[] = [easiestRoute, fastestRoute];
+  // Construct Option 3: Local Egyptian Microbus (المشروع)
+  const localLine = isBusDestination
+    ? FALLBACK_LINES.find((l) => l.routeNumber === 'مشروع الكورنيش') ?? FALLBACK_LINES[4]
+    : FALLBACK_LINES.find((l) => l.routeNumber === 'مشروع أبو قير') ?? FALLBACK_LINES[5];
+
+  const localRoute = buildRouteOption(
+    'local',
+    'ميكروباص / مشروع',
+    false,
+    boardingStop,
+    alightingStop,
+    localLine,
+    need,
+    originLat,
+    originLng,
+    destLat,
+    destLng
+  );
+
+  const routes: TransitRouteOption[] = [easiestRoute, fastestRoute, localRoute];
 
   // Primary selected route based on need
   const primary = (need === 'wheelchair' || need === 'sensory') ? easiestRoute : fastestRoute;

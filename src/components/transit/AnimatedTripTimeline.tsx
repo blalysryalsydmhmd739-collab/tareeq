@@ -2,7 +2,7 @@
 
 import React from 'react';
 import { motion, useReducedMotion } from 'framer-motion';
-import { Bus, CarTaxiFront, Flag, Footprints, MapPin, TramFront } from 'lucide-react';
+import { Bus, BusFront, CarFront, CarTaxiFront, Flag, Footprints, MapPin, TramFront } from 'lucide-react';
 import { useLiveTripTracker, type TripSegment } from '@/hooks/useLiveTripTracker';
 
 interface AnimatedTripTimelineProps {
@@ -16,6 +16,8 @@ const SEGMENT_COLORS = {
   bus: '#2563EB',
   tram: '#2563EB',
   metro: '#7C3AED',
+  microbus: '#EA580C',
+  minibus: '#0284C7',
 };
 
 const SEGMENT_ICONS = {
@@ -24,6 +26,8 @@ const SEGMENT_ICONS = {
   bus: Bus,
   tram: TramFront,
   metro: TramFront,
+  microbus: CarFront,
+  minibus: BusFront,
 };
 
 export function AnimatedTripTimeline({

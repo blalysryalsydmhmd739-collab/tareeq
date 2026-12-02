@@ -109,6 +109,44 @@ describe('GET /api/v1/transit/route', () => {
     expect(farBody.boardingStop.id).not.toBe(farBody.alightingStop.id);
   });
 
+  it('returns microbus route with wheelchair warning while remaining available for other profiles', async () => {
+    const wcUrl =
+      'http://localhost:3000/api/v1/transit/route?originLat=31.2008&originLng=29.9001&destLat=31.2485&destLng=29.9748&need=wheelchair';
+    const wcRes = await GET(new NextRequest(wcUrl));
+    expect(wcRes.status).toBe(200);
+    const wcBody = (await wcRes.json()) as {
+      routes: Array<{
+        id: string;
+        transitMode: string;
+        recommendedForNeed: boolean;
+        accessibilityWarnings: string[];
+      }>;
+    };
+    const microbusWc = wcBody.routes.find((r) => r.transitMode === 'microbus');
+    expect(microbusWc).toBeDefined();
+    expect(microbusWc!.recommendedForNeed).toBe(false);
+    expect(
+      microbusWc!.accessibilityWarnings.some((w) =>
+        w.includes('الميكروباص / المشروع يحتاج مساعدة للصعود وطي الكرسي')
+      )
+    ).toBe(true);
+
+    const stdUrl =
+      'http://localhost:3000/api/v1/transit/route?originLat=31.2008&originLng=29.9001&destLat=31.2485&destLng=29.9748&need=all';
+    const stdRes = await GET(new NextRequest(stdUrl));
+    expect(stdRes.status).toBe(200);
+    const stdBody = (await stdRes.json()) as {
+      routes: Array<{ transitMode: string; accessibilityWarnings: string[] }>;
+    };
+    const microbusStd = stdBody.routes.find((r) => r.transitMode === 'microbus');
+    expect(microbusStd).toBeDefined();
+    expect(
+      microbusStd!.accessibilityWarnings.some((w) =>
+        w.includes('الميكروباص / المشروع يحتاج مساعدة للصعود')
+      )
+    ).toBe(false);
+  });
+
   it('rejects invalid coordinates with 400', async () => {
     const res = await GET(
       new NextRequest(

@@ -12,6 +12,7 @@ import {
   type UnifiedNearbyPlace,
 } from '@/lib/places-service';
 import { nearbyPlacesQuerySchema } from '@/lib/validators';
+import { clampInlandAlexandria } from '@/lib/geo-bounds';
 
 interface NearbyPlacesResponsePayload {
   places: Array<UnifiedNearbyPlace & { tier_label_ar: string }>;
@@ -75,10 +76,15 @@ export async function GET(request: NextRequest) {
       );
     }
 
-    const enrichedPlaces = filtered.map((place) => ({
-      ...place,
-      tier_label_ar: getAccessibilityTierLabelAr(place.accessibility_tier),
-    }));
+    const enrichedPlaces = filtered.map((place) => {
+      const safeCoords = clampInlandAlexandria(place.lat, place.lng);
+      return {
+        ...place,
+        lat: safeCoords.lat,
+        lng: safeCoords.lng,
+        tier_label_ar: getAccessibilityTierLabelAr(place.accessibility_tier),
+      };
+    });
 
     const payload: NearbyPlacesResponsePayload = {
       places: enrichedPlaces,

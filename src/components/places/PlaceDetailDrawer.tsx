@@ -7,7 +7,9 @@ import {
   AlertTriangle,
   ArrowRight,
   Bus,
+  BusFront,
   Car,
+  CarFront,
   CheckCircle2,
   ChevronDown,
   ChevronUp,
@@ -87,7 +89,7 @@ export function PlaceDetailDrawer({
   const [shareMsg, setShareMsg] = useState<string | null>(null);
   const [showWaypoints, setShowWaypoints] = useState(false);
   const [showDriverCard, setShowDriverCard] = useState(false);
-  const [selectedRouteId, setSelectedRouteId] = useState<'easiest' | 'fastest'>('easiest');
+  const [selectedRouteId, setSelectedRouteId] = useState<'easiest' | 'fastest' | 'local'>('easiest');
   const [communityFeedback, setCommunityFeedback] = useState<string | null>(null);
   const [isSubmittingReport, setIsSubmittingReport] = useState(false);
   const [showInAppNavigation, setShowInAppNavigation] = useState(false);
@@ -104,12 +106,12 @@ export function PlaceDetailDrawer({
   }
 
   interface TransitRouteItem {
-    id: 'easiest' | 'fastest';
+    id: 'easiest' | 'fastest' | 'local';
     title: string;
     recommendedForNeed?: boolean;
     boardingStop: TransitStopData;
     alightingStop: TransitStopData;
-    transitMode: 'bus' | 'tram' | 'metro' | 'train';
+    transitMode: 'bus' | 'tram' | 'metro' | 'train' | 'microbus' | 'minibus';
     routeNumber?: string;
     lineName: string;
     waypoints?: string[];
@@ -708,6 +710,10 @@ export function PlaceDetailDrawer({
               <div className="flex items-center gap-2">
                 {currentRoute.transitMode === 'tram' ? (
                   <TramFront className="h-4 w-4 text-[#0B4F4A]" aria-hidden="true" />
+                ) : currentRoute.transitMode === 'microbus' ? (
+                  <CarFront className="h-4 w-4 text-orange-600" aria-hidden="true" />
+                ) : currentRoute.transitMode === 'minibus' ? (
+                  <BusFront className="h-4 w-4 text-sky-700" aria-hidden="true" />
                 ) : (
                   <Bus className="h-4 w-4 text-[#0B4F4A]" aria-hidden="true" />
                 )}
@@ -896,6 +902,10 @@ export function PlaceDetailDrawer({
               <li className="flex items-center gap-2 rounded-xl bg-white p-2.5 shadow-xs">
                 {currentRoute.transitMode === 'tram' ? (
                   <TramFront className="h-4 w-4 shrink-0 text-[#0B4F4A]" aria-hidden="true" />
+                ) : currentRoute.transitMode === 'microbus' ? (
+                  <CarFront className="h-4 w-4 shrink-0 text-orange-600" aria-hidden="true" />
+                ) : currentRoute.transitMode === 'minibus' ? (
+                  <BusFront className="h-4 w-4 shrink-0 text-sky-700" aria-hidden="true" />
                 ) : (
                   <Bus className="h-4 w-4 shrink-0 text-[#0B4F4A]" aria-hidden="true" />
                 )}
@@ -1333,17 +1343,31 @@ export function PlaceDetailDrawer({
 
         <div className="my-auto py-8 text-center space-y-6">
           <p className="text-xl sm:text-2xl font-bold text-slate-300">
-            من فضلك أنزلني عند:
+            {accessibilityNeed === 'hearing' || currentRoute.transitMode === 'microbus'
+              ? `على جنب من فضلك عند: ${currentRoute.alightingStop.name_ar}`
+              : 'من فضلك أنزلني عند:'}
           </p>
+          {(accessibilityNeed === 'hearing' || currentRoute.transitMode === 'microbus') && (
+            <p className="text-sm font-semibold text-slate-400">
+              من فضلك أنزلني عند:
+            </p>
+          )}
           <h2 className="text-3xl sm:text-5xl font-black text-amber-300 tracking-wide leading-tight">
             محطة {currentRoute.alightingStop.name_ar}
           </h2>
-          <div className="inline-flex items-center gap-2 rounded-2xl bg-[#0B4F4A] px-5 py-2.5 text-lg sm:text-2xl font-black text-white shadow-lg">
-            <span>عبر {currentRoute.routeNumber ?? currentRoute.lineName}</span>
+          <div className="flex flex-wrap items-center justify-center gap-3">
+            <div className="inline-flex items-center gap-2 rounded-2xl bg-[#0B4F4A] px-5 py-2.5 text-lg sm:text-2xl font-black text-white shadow-lg">
+              <span>عبر {currentRoute.routeNumber ?? currentRoute.lineName}</span>
+            </div>
+            {currentRoute.estimatedFareEgp !== undefined && (
+              <div className="inline-flex items-center gap-2 rounded-2xl border border-amber-400/50 bg-slate-900 px-4 py-2.5 text-base sm:text-lg font-extrabold text-amber-300">
+                <span>الأجرة: {currentRoute.estimatedFareEgp} ج.م</span>
+              </div>
+            )}
           </div>
           {currentRoute.stopsCount && (
             <p className="text-sm font-bold text-slate-400">
-              المسافة حوالي {currentRoute.stopsCount} محطات من محطة الركوب ({currentRoute.boardingStop.name_ar})
+              المسافة حوالي {formatStopsCountAr(currentRoute.stopsCount)} من محطة الركوب ({currentRoute.boardingStop.name_ar})
             </p>
           )}
         </div>

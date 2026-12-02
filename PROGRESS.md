@@ -75,7 +75,7 @@
 - **Next session starts at:** MongoDB cluster replacement (optional) and Supabase auth URL configuration.
 
 ## 4. Known Issues / Manual Actions Required
-- **Unapplied Supabase Migration:** `supabase/migrations/013_more_transit_stops.sql` is ready on disk but `npx supabase db push` targeted local `127.0.0.1:54322` (project not linked and `SUPABASE_DB_URL` not set in `.env.local`). Run `supabase/migrations/013_more_transit_stops.sql` in the live Supabase SQL Editor (`kmnbdcdkbxmtveugajbz`) or link the CLI with `npx supabase link --project-ref kmnbdcdkbxmtveugajbz && npx supabase db push`.
+- **Unapplied Supabase Migrations:** `supabase/migrations/013_more_transit_stops.sql` and `supabase/migrations/014_fix_sea_coords_and_local_transit.sql` are ready on disk but `npx supabase db push` targeted local `127.0.0.1:54322` (project not linked and `SUPABASE_DB_URL` not set in `.env.local`). Run both files in the live Supabase SQL Editor (`kmnbdcdkbxmtveugajbz`) or link the CLI with `npx supabase link --project-ref kmnbdcdkbxmtveugajbz && npx supabase db push`.
 - **MongoDB Atlas (only remaining backend gap):** `_mongodb._tcp.cluster0.ehznvmv.mongodb.net` returns `NXDOMAIN` — the cluster was deleted or the hostname is wrong. Cache, `report_details` and `parking_occupancy_logs` writes are skipped gracefully; `/api/health` reports `mongodb: "error"`.
 - **Supabase Auth URLs:** Need to add `https://tareeq-rouge.vercel.app/**` to Supabase Authentication > URL Configuration > Redirect URLs.
 - **Google Maps API Key:** Should restrict `NEXT_PUBLIC_GOOGLE_MAPS_KEY` to `tareeq-rouge.vercel.app` domain in Google Cloud Console for security.
@@ -379,3 +379,18 @@
 - **Full 10-Skill Stack Registered (`.agents/skills/` & `.antigravity/rules.md` Section 0)**:
   - Installed `playwright-best-practices`, `playwright-cli`, `systematic-debugging`, and `test-driven-development` via `npx skills add`.
   - Registered all 10 skills (`graphify`, `token-efficiency`, `vercel-react-best-practices`, `web-design-guidelines`, `supabase-postgres-best-practices`, `frontend-design`, `playwright-best-practices`, `playwright-cli`, `systematic-debugging`, `test-driven-development`) with task-specific triggers in Section 0.
+
+### 34. Sea-Coordinate Sanitization & Egyptian Local Transit (`microbus` & `minibus`)
+- **Sea-Coordinate Guard & Cleanup (`src/lib/geo-bounds.ts`, `src/app/api/v1/places/nearby/route.ts`, `supabase/migrations/014_fix_sea_coords_and_local_transit.sql`)**:
+  - Created `isOffshoreAlexandria`, `clampInlandAlexandria`, and `isValidEgyptianInlandCoord` using the Alexandria Corniche coastline curve (`31.198,29.88` → `31.215,29.915` → `31.245,29.965` → `31.275,30.01`).
+  - Clamped `/api/v1/places/nearby` responses inland and added `014_fix_sea_coords_and_local_transit.sql` to delete synthetic offshore places and relocate any offshore `parking_lots` / `transit_stops`.
+- **Egyptian Local Transit (`microbus` & `minibus`)**:
+  - Extended `transit_stops.stop_type` and `transit_lines.mode` constraints in `014_fix_sea_coords_and_local_transit.sql` and seeded Alexandria & Cairo stands (`موقف محطة مصر`, `موقف المندرة`, `موقف فيكتوريا`, `موقف بحري`, `موقف سموحة`, `موقف رمسيس`) and lines (`مشروع الكورنيش (بحري - المندرة)`, `مشروع طريق أبو قير (محطة مصر - فيكتوريا)`, `ميكروباص محطة الرمل - سموحة`, `ميني باص الكورنيش`).
+  - Updated `src/app/api/v1/transit/route/route.ts`, `AnimatedTripTimeline.tsx` (`CarFront` / `BusFront` `lucide-react` icons), `useLiveTripTracker.ts`, and `PlaceDetailDrawer.tsx`:
+    - `wheelchair`: ranks `microbus` below accessible buses/trams and emits `"الميكروباص / المشروع يحتاج مساعدة للصعود وطي الكرسي — نرشح الأتوبيس المنخفض أو التاكسي"`.
+    - `hearing`: highlights `"على جنب من فضلك عند: {alightingStop}"` + estimated fare in `show-to-driver-modal`.
+- **Verification**:
+  - `npx tsc --noEmit`: **Passed** (0 errors).
+  - `npx vitest run`: **Passed** (22 files, 107/107 tests, including `tests/unit/geo-bounds.test.ts` and `microbus` tests).
+  - `npm run build`: **Passed** (24 routes, 0 errors).
+  - `npx playwright test tests/transit-drawer.spec.ts tests/qa-strict-e2e.spec.ts`: **Passed** (8/8).

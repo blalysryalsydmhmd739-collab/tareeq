@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 
 export interface TripSegment {
   id: string;
-  mode: 'walk' | 'taxi' | 'bus' | 'tram' | 'metro';
+  mode: 'walk' | 'taxi' | 'bus' | 'tram' | 'metro' | 'microbus' | 'minibus';
   labelAr: string;
   distanceM: number;
   targetLat: number;
