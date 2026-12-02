@@ -75,7 +75,7 @@
 - **Next session starts at:** MongoDB cluster replacement (optional) and Supabase auth URL configuration.
 
 ## 4. Known Issues / Manual Actions Required
-- **Unapplied Supabase Migrations:** `supabase/migrations/013_more_transit_stops.sql` and `supabase/migrations/014_fix_sea_coords_and_local_transit.sql` are ready on disk but `npx supabase db push` targeted local `127.0.0.1:54322` (project not linked and `SUPABASE_DB_URL` not set in `.env.local`). Run both files in the live Supabase SQL Editor (`kmnbdcdkbxmtveugajbz`) or link the CLI with `npx supabase link --project-ref kmnbdcdkbxmtveugajbz && npx supabase db push`.
+- **Unapplied Supabase Migrations:** `supabase/migrations/013_more_transit_stops.sql`, `014_fix_sea_coords_and_local_transit.sql`, and `015_cleanup_offshore_and_osm_sync.sql` are ready on disk but `npx supabase db push` targeted local `127.0.0.1:54322` (project not linked and `SUPABASE_DB_URL` not set in `.env.local`). Run all three in the live Supabase SQL Editor (`kmnbdcdkbxmtveugajbz`) — then re-run `npx tsx scripts/import-osm-transit.ts` so the remaining `microbus` stops insert cleanly.
 - **MongoDB Atlas (only remaining backend gap):** `_mongodb._tcp.cluster0.ehznvmv.mongodb.net` returns `NXDOMAIN` — the cluster was deleted or the hostname is wrong. Cache, `report_details` and `parking_occupancy_logs` writes are skipped gracefully; `/api/health` reports `mongodb: "error"`.
 - **Supabase Auth URLs:** Need to add `https://tareeq-rouge.vercel.app/**` to Supabase Authentication > URL Configuration > Redirect URLs.
 - **Google Maps API Key:** Should restrict `NEXT_PUBLIC_GOOGLE_MAPS_KEY` to `tareeq-rouge.vercel.app` domain in Google Cloud Console for security.
@@ -394,3 +394,15 @@
   - `npx vitest run`: **Passed** (22 files, 107/107 tests, including `tests/unit/geo-bounds.test.ts` and `microbus` tests).
   - `npm run build`: **Passed** (24 routes, 0 errors).
   - `npx playwright test tests/transit-drawer.spec.ts tests/qa-strict-e2e.spec.ts`: **Passed** (8/8).
+
+### 35. Real-World OpenStreetMap Overpass Importer & Community Stop Submission
+- **Overpass Importer (`scripts/import-osm-transit.ts`, `supabase/migrations/015_cleanup_offshore_and_osm_sync.sql`)**:
+  - Built `scripts/import-osm-transit.ts` querying Overpass (`overpass-api.de`, `overpass.kumi.systems`, `maps.mail.ru`) for Alexandria (`31.15,29.85,31.32,30.08`) and Central Cairo (`29.95,31.18,30.12,31.36`), preferring `name:ar`, filtering offshore Alexandria coordinates, and deduplicating stops within 30m.
+  - Executed `npx tsx scripts/import-osm-transit.ts`: fetched 195 raw nodes (123 Alexandria + 72 Central Cairo) → 137 deduplicated inland stops; inserted 50 new real stops into live Supabase (`{ tram: 55, bus: 2 }`; remaining `microbus` batches await `014`+`015` constraint update in SQL Editor).
+  - Created `015_cleanup_offshore_and_osm_sync.sql` removing offshore coordinates and adding `osm_id`, `is_approved`, `submitted_by`, and `estimated_fare_egp` to `public.transit_stops`.
+- **Community Stop Submission (`POST /api/v1/transit/stops`)**:
+  - Created `src/app/api/v1/transit/stops/route.ts` requiring authenticated user (`401` otherwise), validating Egyptian inland coordinates (`400` if offshore), and inserting new stops with `is_approved: false` for `/admin` approval.
+- **Verification**:
+  - `npx tsc --noEmit`: **Passed** (0 errors).
+  - `npx vitest run`: **Passed** (23 files, 110/110 tests including `tests/unit/transit-stops-post.test.ts`).
+  - `npm run build`: **Passed** (25 routes, 0 errors).
