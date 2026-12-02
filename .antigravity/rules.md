@@ -16,6 +16,7 @@
   - `systematic-debugging` — Trigger: investigating any bug, test failure, or unexpected runtime behavior
   - `test-driven-development` — Trigger: implementing new features or bugfixes test-first
 - **Mandatory Graphify & Token-Efficiency Rule**: Every future session MUST use `graphify` (querying `graphify-out/graph.json` before reading files, and updating it incrementally after major structural changes) and `token-efficiency` to minimize token consumption.
+- **Modularity & File Size**: Keep components and modules focused and under ~300 lines; extract sub-components or pure helpers rather than growing monolithic files.
 
 ## 1. Brand & Localization
 - **UI Brand Name**: **طريق**

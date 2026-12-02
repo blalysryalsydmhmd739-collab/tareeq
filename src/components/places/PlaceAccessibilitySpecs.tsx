@@ -1,0 +1,99 @@
+'use client';
+
+import React from 'react';
+import { AlertTriangle, CheckCircle2, MessageSquare, ShieldCheck } from 'lucide-react';
+import type { ExplorerPlace } from '@/components/MapExplorer';
+
+interface PlaceAccessibilitySpecsProps {
+  place: ExplorerPlace;
+  accessibilityNeed: string;
+}
+
+export function PlaceAccessibilitySpecs({
+  place,
+  accessibilityNeed,
+}: PlaceAccessibilitySpecsProps) {
+  return (
+    <>
+      {accessibilityNeed === 'hearing' && (
+        <div
+          role="status"
+          className="rounded-2xl border-2 border-[#0B4F4A] bg-emerald-50/70 p-4"
+        >
+          <p className="mb-2 text-sm font-extrabold text-[#0B4F4A]">
+            قائمة التحقق البصرية السريعة
+          </p>
+          <ul className="space-y-2 text-sm font-bold text-slate-900">
+            <li className="flex items-center gap-2">
+              <CheckCircle2 className="h-5 w-5 shrink-0 text-emerald-700" aria-hidden="true" />
+              <span>{place.has_ramp ? 'مدخل مستوٍ بدون درج' : 'تحقق من وجود درج عند المدخل'}</span>
+            </li>
+            <li className="flex items-center gap-2">
+              <MessageSquare className="h-5 w-5 shrink-0 text-emerald-700" aria-hidden="true" />
+              <span>تواصل كتابي / إشارة متاح</span>
+            </li>
+            <li className="flex items-center gap-2">
+              <ShieldCheck className="h-5 w-5 shrink-0 text-emerald-700" aria-hidden="true" />
+              <span>لوحات إرشادية بصرية واضحة</span>
+            </li>
+          </ul>
+        </div>
+      )}
+
+      {accessibilityNeed === 'wheelchair' && (
+        <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs font-bold text-emerald-950">
+          أولوية الكرسي المتحرك: {place.has_ramp ? 'منحدر آمن متاح' : 'لا يوجد منحدر مؤكد'} •{' '}
+          {place.has_restroom ? 'دورة مياه مجهزة' : 'دورة مياه غير مؤكدة'} •{' '}
+          {place.has_parking ? 'موقف مخصص قريب' : 'موقف غير مؤكد'}
+        </div>
+      )}
+      {accessibilityNeed === 'sensory' && (
+        <div className="rounded-xl border border-slate-300 bg-slate-100 px-3 py-2 text-xs font-bold text-slate-900">
+          وضع الراحة الحسية: تم تقليل الحركة التلقائية وإبراز المرافق الهادئة.
+        </div>
+      )}
+
+      <div className="rounded-2xl border border-slate-200 bg-slate-50/70 p-4 text-slate-900">
+        <div className="flex items-center justify-between gap-2">
+          {place.accessibility_tier === 'accessible' ? (
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-100 px-3 py-1 text-xs font-bold text-emerald-900">
+              <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
+              <span>مجهز بالكامل</span>
+            </span>
+          ) : (
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-100 px-3 py-1 text-xs font-bold text-amber-950">
+              <AlertTriangle className="h-4 w-4" aria-hidden="true" />
+              <span>شبه مجهز</span>
+            </span>
+          )}
+          <span className="text-xs font-semibold text-slate-600">
+            {place.lat.toFixed(4)}, {place.lng.toFixed(4)}
+          </span>
+        </div>
+
+        <div className="mt-3 flex flex-wrap gap-2 text-xs font-bold">
+          <span className="inline-flex items-center gap-1 rounded-lg bg-white px-2.5 py-1 shadow-xs">
+            {place.has_ramp ? (
+              <CheckCircle2 className="h-3.5 w-3.5 text-emerald-700" aria-hidden="true" />
+            ) : (
+              <AlertTriangle className="h-3.5 w-3.5 text-amber-600" aria-hidden="true" />
+            )}
+            <span>{place.has_ramp ? 'منحدر متاح' : 'لا يوجد منحدر مؤكد'}</span>
+          </span>
+          <span className="inline-flex items-center gap-1 rounded-lg bg-white px-2.5 py-1 shadow-xs">
+            {place.has_restroom && (
+              <CheckCircle2 className="h-3.5 w-3.5 text-emerald-700" aria-hidden="true" />
+            )}
+            <span>{place.has_restroom ? 'حمام مجهز' : 'حمام غير مؤكد'}</span>
+          </span>
+          <span className="inline-flex items-center gap-1 rounded-lg bg-white px-2.5 py-1 shadow-xs">
+            {place.has_parking && (
+              <CheckCircle2 className="h-3.5 w-3.5 text-emerald-700" aria-hidden="true" />
+            )}
+            <span>{place.has_parking ? 'موقف مخصص' : 'موقف غير مؤكد'}</span>
+          </span>
+        </div>
+      </div>
+    </>
+  );
+}

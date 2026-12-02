@@ -34,6 +34,10 @@ import {
   X,
 } from 'lucide-react';
 import type { ExplorerPlace } from '@/components/MapExplorer';
+import { PlaceAccessibilitySpecs } from '@/components/places/PlaceAccessibilitySpecs';
+import { PlaceAiSummaryCard } from '@/components/places/PlaceAiSummaryCard';
+import { PlaceNavigationActions } from '@/components/places/PlaceNavigationActions';
+import { ShowToDriverModal } from '@/components/places/ShowToDriverModal';
 import { ReportPlaceForm } from '@/components/reports/ReportPlaceForm';
 import { AnimatedTripTimeline } from '@/components/transit/AnimatedTripTimeline';
 import { useAccessibility } from '@/context/AccessibilityContext';
@@ -498,141 +502,29 @@ export function PlaceDetailDrawer({
         </div>
 
         <div className="flex flex-1 flex-col gap-5 p-5">
-        {/* Adaptive AI Accessibility Summary Card */}
-        <div
-          data-testid="ai-summary-card"
-          className={`rounded-2xl border p-4 transition-colors ${
-            isHighContrast
-              ? 'border-yellow-300 bg-black text-white'
-              : 'border-emerald-200 bg-emerald-50/60 text-slate-900'
-          }`}
-        >
-          <div className="flex items-center gap-2 mb-1.5 font-extrabold text-sm text-emerald-800">
-            <Sparkles className="h-4 w-4 shrink-0 text-emerald-700" aria-hidden="true" />
-            <span>ملخص الوصول المخصص (Gemini AI)</span>
-          </div>
-          <p className="text-sm font-medium leading-relaxed">
-            {aiSummary ||
-              (isLoadingSummary
-                ? 'جاري إعداد ملخص الوصول المخصص لاحتياجك...'
-                : 'تتوفر التجهيزات الأساسية لتسهيل الزيارة والتنقل بسلاسة.')}
-          </p>
-        </div>
+        <PlaceAiSummaryCard
+          isHighContrast={isHighContrast}
+          aiSummary={aiSummary}
+          isLoadingSummary={isLoadingSummary}
+          accessibilityNeed={accessibilityNeed}
+          isSpeaking={isSpeaking}
+          onSpeakPlaceDetails={handleSpeakPlaceDetails}
+        />
 
-        {/* Adaptive Visual Mode: Prominent Audio Narration Button */}
-        {accessibilityNeed === 'visual' && (
-          <button
-            type="button"
-            onClick={handleSpeakPlaceDetails}
-            className={`flex min-h-[56px] w-full items-center justify-center gap-2 rounded-2xl px-4 text-base font-extrabold shadow-sm transition-colors ${
-              isSpeaking
-                ? 'bg-red-700 text-white hover:bg-red-800'
-                : 'bg-[#0B4F4A] text-white hover:bg-[#083b37]'
-            }`}
-          >
-            {isSpeaking ? (
-              <>
-                <VolumeX className="h-5 w-5" aria-hidden="true" />
-                <span>إيقاف الصوت</span>
-              </>
-            ) : (
-              <>
-                <Volume2 className="h-5 w-5" aria-hidden="true" />
-                <span>استمع لتفاصيل المكان</span>
-              </>
-            )}
-          </button>
-        )}
-
-        {/* Turn-by-Turn Navigation (Inside Tareeq First) & Companion Share */}
-        {isAtDestination ? (
-          <div
-            role="status"
-            className="flex min-h-[56px] items-center justify-center gap-2 rounded-2xl bg-teal-50 border-2 border-teal-500 px-4 py-3 text-sm font-extrabold text-teal-900"
-          >
-            <MapPin className="h-5 w-5 shrink-0 text-teal-700" aria-hidden="true" />
-            <span>أنت في هذا المكان حالياً</span>
-          </div>
-        ) : (
-          <div className="space-y-2.5">
-            <button
-              type="button"
-              data-testid="start-inapp-navigation-btn"
-              onClick={() => {
-                setShowInAppNavigation((prev) => !prev);
-                if (!showInAppNavigation && !isSpeaking) {
-                  handleSpeakPlaceDetails();
-                }
-              }}
-              aria-expanded={showInAppNavigation}
-              aria-label={`ابدأ التوجيه الصوتي والتتبع داخل طريق إلى ${place.name_ar}`}
-              className="flex min-h-[56px] w-full items-center justify-center gap-2 rounded-2xl bg-[#0B4F4A] px-4 text-sm font-extrabold text-white shadow-sm hover:bg-[#083b37]"
-            >
-              <Navigation className="h-5 w-5 shrink-0" aria-hidden="true" />
-              <span>
-                {showInAppNavigation
-                  ? 'إخفاء التتبع المباشر داخل طريق'
-                  : 'ابدأ التوجيه الصوتي والتتبع داخل طريق'}
-              </span>
-            </button>
-
-            {showInAppNavigation && (
-              <div
-                data-testid="inapp-navigation-panel"
-                className="rounded-2xl border border-teal-200 bg-teal-50/50 p-3.5"
-              >
-                <AnimatedTripTimeline segments={tripSegments} />
-              </div>
-            )}
-
-            <button
-              type="button"
-              onClick={async () => {
-                const url = buildGoogleMapsDirectionsUrl(place.lat, place.lng, 'walking', userCenter.lat, userCenter.lng);
-                if (navigator.share) {
-                  try {
-                    await navigator.share({
-                      title: place.name_ar,
-                      text: `${place.name_ar} — ${place.tier_label_ar}`,
-                      url,
-                    });
-                    return;
-                  } catch {
-                    // Fallback to clipboard
-                  }
-                }
-                try {
-                  await navigator.clipboard?.writeText(url);
-                  setShareMsg('تم نسخ رابط المكان');
-                } catch {
-                  setShareMsg('تعذر نسخ الرابط');
-                }
-              }}
-              aria-label={`مشاركة موقع ${place.name_ar} مع مرافق`}
-              className="flex min-h-[48px] w-full items-center justify-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3 text-xs font-bold text-slate-900 hover:bg-slate-50"
-            >
-              <Share2 className="h-4 w-4 shrink-0" aria-hidden="true" />
-              <span>مشاركة الموقع مع مرافق</span>
-            </button>
-
-            {shareMsg && (
-              <p aria-live="polite" className="text-center text-xs font-bold text-emerald-800">
-                {shareMsg}
-              </p>
-            )}
-          </div>
-        )}
-
-        {/* Direct Walk Recommendation when origin and destination are close */}
-        {transitData?.directWalkRecommended && transitData.messageAr && (
-          <div
-            role="status"
-            data-testid="direct-walk-recommendation"
-            className="rounded-2xl border border-emerald-200 bg-emerald-50/70 p-4 text-xs font-bold text-emerald-950"
-          >
-            {transitData.messageAr}
-          </div>
-        )}
+        <PlaceNavigationActions
+          place={place}
+          userCenter={userCenter}
+          isAtDestination={isAtDestination}
+          showInAppNavigation={showInAppNavigation}
+          onToggleInAppNavigation={() => setShowInAppNavigation((prev) => !prev)}
+          isSpeaking={isSpeaking}
+          onSpeakPlaceDetails={handleSpeakPlaceDetails}
+          tripSegments={tripSegments}
+          shareMsg={shareMsg}
+          onShareMsg={setShareMsg}
+          directWalkRecommended={transitData?.directWalkRecommended}
+          directWalkMessageAr={transitData?.messageAr}
+        />
 
         {/* Adaptive Public Transit Guide */}
         {currentRoute && (
@@ -1028,87 +920,7 @@ export function PlaceDetailDrawer({
           </section>
         )}
 
-        {/* Adaptive Hearing Mode: High-Clarity Visual Checklist */}
-        {accessibilityNeed === 'hearing' && (
-          <div
-            role="status"
-            className="rounded-2xl border-2 border-[#0B4F4A] bg-emerald-50/70 p-4"
-          >
-            <p className="mb-2 text-sm font-extrabold text-[#0B4F4A]">
-              قائمة التحقق البصرية السريعة
-            </p>
-            <ul className="space-y-2 text-sm font-bold text-slate-900">
-              <li className="flex items-center gap-2">
-                <CheckCircle2 className="h-5 w-5 shrink-0 text-emerald-700" aria-hidden="true" />
-                <span>{place.has_ramp ? 'مدخل مستوٍ بدون درج' : 'تحقق من وجود درج عند المدخل'}</span>
-              </li>
-              <li className="flex items-center gap-2">
-                <MessageSquare className="h-5 w-5 shrink-0 text-emerald-700" aria-hidden="true" />
-                <span>تواصل كتابي / إشارة متاح</span>
-              </li>
-              <li className="flex items-center gap-2">
-                <ShieldCheck className="h-5 w-5 shrink-0 text-emerald-700" aria-hidden="true" />
-                <span>لوحات إرشادية بصرية واضحة</span>
-              </li>
-            </ul>
-          </div>
-        )}
-
-        {/* Adaptive Wheelchair / Sensory Banner */}
-        {accessibilityNeed === 'wheelchair' && (
-          <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs font-bold text-emerald-950">
-            أولوية الكرسي المتحرك: {place.has_ramp ? 'منحدر آمن متاح' : 'لا يوجد منحدر مؤكد'} •{' '}
-            {place.has_restroom ? 'دورة مياه مجهزة' : 'دورة مياه غير مؤكدة'} •{' '}
-            {place.has_parking ? 'موقف مخصص قريب' : 'موقف غير مؤكد'}
-          </div>
-        )}
-        {accessibilityNeed === 'sensory' && (
-          <div className="rounded-xl border border-slate-300 bg-slate-100 px-3 py-2 text-xs font-bold text-slate-900">
-            وضع الراحة الحسية: تم تقليل الحركة التلقائية وإبراز المرافق الهادئة.
-          </div>
-        )}
-        {/* Status & Metadata */}
-        <div className="rounded-2xl border border-slate-200 bg-slate-50/70 p-4 text-slate-900">
-          <div className="flex items-center justify-between gap-2">
-            {place.accessibility_tier === 'accessible' ? (
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-100 px-3 py-1 text-xs font-bold text-emerald-900">
-                <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
-                <span>مجهز بالكامل</span>
-              </span>
-            ) : (
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-100 px-3 py-1 text-xs font-bold text-amber-950">
-                <AlertTriangle className="h-4 w-4" aria-hidden="true" />
-                <span>شبه مجهز</span>
-              </span>
-            )}
-            <span className="text-xs font-semibold text-slate-600">
-              {place.lat.toFixed(4)}, {place.lng.toFixed(4)}
-            </span>
-          </div>
-
-          <div className="mt-3 flex flex-wrap gap-2 text-xs font-bold">
-            <span className="inline-flex items-center gap-1 rounded-lg bg-white px-2.5 py-1 shadow-xs">
-              {place.has_ramp ? (
-                <CheckCircle2 className="h-3.5 w-3.5 text-emerald-700" aria-hidden="true" />
-              ) : (
-                <AlertTriangle className="h-3.5 w-3.5 text-amber-600" aria-hidden="true" />
-              )}
-              <span>{place.has_ramp ? 'منحدر متاح' : 'لا يوجد منحدر مؤكد'}</span>
-            </span>
-            <span className="inline-flex items-center gap-1 rounded-lg bg-white px-2.5 py-1 shadow-xs">
-              {place.has_restroom && (
-                <CheckCircle2 className="h-3.5 w-3.5 text-emerald-700" aria-hidden="true" />
-              )}
-              <span>{place.has_restroom ? 'حمام مجهز' : 'حمام غير مؤكد'}</span>
-            </span>
-            <span className="inline-flex items-center gap-1 rounded-lg bg-white px-2.5 py-1 shadow-xs">
-              {place.has_parking && (
-                <CheckCircle2 className="h-3.5 w-3.5 text-emerald-700" aria-hidden="true" />
-              )}
-              <span>{place.has_parking ? 'موقف مخصص' : 'موقف غير مؤكد'}</span>
-            </span>
-          </div>
-        </div>
+        <PlaceAccessibilitySpecs place={place} accessibilityNeed={accessibilityNeed} />
 
         {/* Mini Map + Route + Expand */}
         <div className="overflow-hidden rounded-2xl border border-slate-200">
@@ -1317,74 +1129,19 @@ export function PlaceDetailDrawer({
       </div>
     </motion.aside>
 
-    {/* Show-to-Driver Full-Screen Card Modal (z-[2100]) */}
-    {showDriverCard && currentRoute && (
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-label="بطاقة إرشاد السائق والمرافق"
-        data-testid="show-to-driver-modal"
-        className="fixed inset-0 z-[2100] flex flex-col justify-between bg-slate-950 p-6 text-white overflow-y-auto"
-      >
-        <div className="flex items-center justify-between border-b border-slate-800 pb-4">
-          <div className="flex items-center gap-2 text-amber-400">
-            <Smartphone className="h-6 w-6" aria-hidden="true" />
-            <span className="text-base font-extrabold">بطاقة إرشاد السائق / المرافق</span>
-          </div>
-          <button
-            type="button"
-            onClick={() => setShowDriverCard(false)}
-            aria-label="إغلاق بطاقة السائق"
-            className="inline-flex min-h-[48px] min-w-[48px] items-center justify-center rounded-xl bg-slate-800 text-white hover:bg-slate-700 font-bold"
-          >
-            <X className="h-6 w-6" aria-hidden="true" />
-          </button>
-        </div>
-
-        <div className="my-auto py-8 text-center space-y-6">
-          <p className="text-xl sm:text-2xl font-bold text-slate-300">
-            {accessibilityNeed === 'hearing' || currentRoute.transitMode === 'microbus'
-              ? `على جنب من فضلك عند: ${currentRoute.alightingStop.name_ar}`
-              : 'من فضلك أنزلني عند:'}
-          </p>
-          {(accessibilityNeed === 'hearing' || currentRoute.transitMode === 'microbus') && (
-            <p className="text-sm font-semibold text-slate-400">
-              من فضلك أنزلني عند:
-            </p>
-          )}
-          <h2 className="text-3xl sm:text-5xl font-black text-amber-300 tracking-wide leading-tight">
-            محطة {currentRoute.alightingStop.name_ar}
-          </h2>
-          <div className="flex flex-wrap items-center justify-center gap-3">
-            <div className="inline-flex items-center gap-2 rounded-2xl bg-[#0B4F4A] px-5 py-2.5 text-lg sm:text-2xl font-black text-white shadow-lg">
-              <span>عبر {currentRoute.routeNumber ?? currentRoute.lineName}</span>
-            </div>
-            {currentRoute.estimatedFareEgp !== undefined && (
-              <div className="inline-flex items-center gap-2 rounded-2xl border border-amber-400/50 bg-slate-900 px-4 py-2.5 text-base sm:text-lg font-extrabold text-amber-300">
-                <span>الأجرة: {currentRoute.estimatedFareEgp} ج.م</span>
-              </div>
-            )}
-          </div>
-          {currentRoute.stopsCount && (
-            <p className="text-sm font-bold text-slate-400">
-              المسافة حوالي {formatStopsCountAr(currentRoute.stopsCount)} من محطة الركوب ({currentRoute.boardingStop.name_ar})
-            </p>
-          )}
-        </div>
-
-        <div className="space-y-3 border-t border-slate-800 pt-4 text-center">
-          <p className="text-xs font-semibold text-slate-400">
-            شكراً لتعاونكم ومساعدتكم للأشخاص ذوي الإعاقة للتنقل بأمان.
-          </p>
-          <button
-            type="button"
-            onClick={() => setShowDriverCard(false)}
-            className="flex min-h-[56px] w-full items-center justify-center rounded-2xl bg-amber-400 text-base font-extrabold text-slate-950 hover:bg-amber-300"
-          >
-            إغلاق والعودة للتفاصيل (Esc)
-          </button>
-        </div>
-      </div>
+    {currentRoute && (
+      <ShowToDriverModal
+        isOpen={showDriverCard}
+        onClose={() => setShowDriverCard(false)}
+        accessibilityNeed={accessibilityNeed}
+        transitMode={currentRoute.transitMode}
+        alightingStopName={currentRoute.alightingStop.name_ar}
+        boardingStopName={currentRoute.boardingStop.name_ar}
+        routeLabel={currentRoute.routeNumber ?? currentRoute.lineName}
+        estimatedFareEgp={currentRoute.estimatedFareEgp}
+        stopsCount={currentRoute.stopsCount}
+        stopsCountLabel={currentRoute.stopsCount ? formatStopsCountAr(currentRoute.stopsCount) : undefined}
+      />
     )}
     </>
   );

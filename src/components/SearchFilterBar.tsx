@@ -3,6 +3,9 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { ChevronDown, LocateFixed, Mic, Search, SlidersHorizontal, Sparkles, X } from 'lucide-react';
 import { SuggestPlaceModal } from '@/components/places/SuggestPlaceModal';
+import { FilterPopover } from '@/components/search/FilterPopover';
+import { ParkingSubFilters } from '@/components/search/ParkingSubFilters';
+import { StatusSegmentedControl } from '@/components/search/StatusSegmentedControl';
 import { useAccessibility } from '@/context/AccessibilityContext';
 import type { AccessibilityFeature, PlaceCategory } from '@/lib/places-service';
 import {
@@ -365,268 +368,54 @@ export function SearchFilterBar({
               </span>
             </button>
 
-            {isFiltersOpen && (
-              <>
-                {/* Clickable Backdrop */}
-                <div
-                  className="fixed inset-0 z-[1990] bg-slate-900/30"
-                  onClick={() => {
-                    setIsFiltersOpen(false);
-                    filterBtnRef.current?.focus();
-                  }}
-                  aria-hidden="true"
-                />
-
-                <div
-                  role="dialog"
-                  aria-label="خيارات التصفية المتقدمة"
-                  className={`fixed inset-x-3 top-20 z-[2000] max-h-[75dvh] overflow-y-auto rounded-xl border p-4 shadow-xl sm:absolute sm:inset-x-auto sm:top-auto sm:left-0 sm:mt-2 sm:w-72 ${
-                    isHighContrast
-                      ? 'border-yellow-300 bg-black text-white'
-                      : 'border-slate-200 bg-white text-slate-900'
-                  }`}
-                >
-                  {/* Header Row with Title and Close Button */}
-                  <div className="mb-3 flex items-center justify-between border-b border-slate-200 pb-2">
-                    <h3 className="text-sm font-extrabold">خيارات التصفية</h3>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setIsFiltersOpen(false);
-                        filterBtnRef.current?.focus();
-                      }}
-                      aria-label="إغلاق النافذة"
-                      className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg border border-slate-300 hover:bg-slate-100"
-                    >
-                      <X className="h-4 w-4" aria-hidden="true" />
-                    </button>
-                  </div>
-
-                  <div className="space-y-3">
-                    {/* City */}
-                    <div>
-                      <label htmlFor="filter-city" className="mb-1 block text-xs font-bold">
-                        المدينة
-                      </label>
-                      <div className="relative">
-                        <select
-                          id="filter-city"
-                          aria-label="اختيار المدينة"
-                          value={city}
-                          onChange={(e) => onCityChange(e.target.value as CityKey)}
-                          className="min-h-[44px] w-full appearance-none rounded-lg border border-slate-300 bg-white pr-3 pl-9 text-sm font-semibold text-slate-900"
-                        >
-                          <option value="alexandria">الإسكندرية</option>
-                        </select>
-                        <ChevronDown
-                          className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500"
-                          aria-hidden="true"
-                        />
-                      </div>
-                    </div>
-
-                    {/* Radius */}
-                    <div>
-                      <label htmlFor="filter-radius" className="mb-1 block text-xs font-bold">
-                        نطاق البحث
-                      </label>
-                      <div className="relative">
-                        <select
-                          id="filter-radius"
-                          aria-label="نطاق البحث بالكيلومتر"
-                          value={radiusMeters}
-                          onChange={(e) => onRadiusChange(Number(e.target.value))}
-                          className="min-h-[44px] w-full appearance-none rounded-lg border border-slate-300 bg-white pr-3 pl-9 text-sm font-semibold text-slate-900"
-                        >
-                          <option value={1500}>1.5 كم</option>
-                          <option value={3000}>3 كم</option>
-                          <option value={5000}>5 كم</option>
-                          <option value={10000}>10 كم</option>
-                        </select>
-                        <ChevronDown
-                          className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500"
-                          aria-hidden="true"
-                        />
-                      </div>
-                    </div>
-
-                    {/* Category */}
-                    <div>
-                      <label htmlFor="filter-category" className="mb-1 block text-xs font-bold">
-                        التصنيف
-                      </label>
-                      <div className="relative">
-                        <select
-                          id="filter-category"
-                          aria-label="تصنيف المكان"
-                          value={selectedCategory}
-                          onChange={(e) =>
-                            onCategoryChange(e.target.value as PlaceCategory | 'all')
-                          }
-                          className="min-h-[44px] w-full appearance-none rounded-lg border border-slate-300 bg-white pr-3 pl-9 text-sm font-semibold text-slate-900"
-                        >
-                          <option value="all">جميع التصنيفات</option>
-                          <option value="health">صحة</option>
-                          <option value="dining">مطاعم</option>
-                          <option value="services">خدمات</option>
-                          <option value="shopping">تسوق</option>
-                          <option value="parks">حدائق</option>
-                          <option value="education">تعليم</option>
-                        </select>
-                        <ChevronDown
-                          className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500"
-                          aria-hidden="true"
-                        />
-                      </div>
-                    </div>
-
-                    {/* Accessibility Features */}
-                    <div>
-                      <p className="mb-1 text-xs font-bold">تجهيزات إمكانية الوصول</p>
-                      <div className="grid grid-cols-2 gap-1.5">
-                        {(
-                          [
-                            { id: 'ramp', label: 'منحدر' },
-                            { id: 'restroom', label: 'حمام مجهز' },
-                            { id: 'parking', label: 'موقف قريب' },
-                            { id: 'kids', label: 'صديق للأطفال' },
-                          ] as const
-                        ).map((feat) => (
-                          <label
-                            key={feat.id}
-                            className="flex min-h-[40px] cursor-pointer items-center gap-2 rounded-lg px-2 text-xs font-bold hover:bg-slate-50"
-                          >
-                            <input
-                              type="checkbox"
-                              checked={selectedFeatures.includes(feat.id)}
-                              onChange={() => toggleFeature(feat.id)}
-                              className="h-4 w-4 rounded accent-[#0B4F4A]"
-                            />
-                            <span>{feat.label}</span>
-                          </label>
-                        ))}
-                      </div>
-                    </div>
-
-                    {/* Bottom Action Row: Clear All & Done/Close Button */}
-                    <div className="mt-3 flex flex-col gap-2 border-t border-slate-200 pt-3">
-                      <button
-                        type="button"
-                        onClick={() => {
-                          onFeaturesChange([]);
-                          onCategoryChange('all');
-                          onCityChange('alexandria');
-                          onRadiusChange(3000);
-                        }}
-                        disabled={activeFilterCount === 0}
-                        className="min-h-[40px] w-full rounded-lg border border-slate-300 text-xs font-bold hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-40"
-                      >
-                        مسح الكل
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setIsFiltersOpen(false);
-                          filterBtnRef.current?.focus();
-                        }}
-                        className="inline-flex min-h-[48px] w-full items-center justify-center rounded-lg bg-[#0B4F4A] text-sm font-bold text-white shadow-sm hover:bg-[#083b37]"
-                      >
-                        تم / إغلاق
-                      </button>
-                    </div>
-                  </div>
-                </div>
-              </>
-            )}
+            <FilterPopover
+              isOpen={isFiltersOpen}
+              onClose={() => {
+                setIsFiltersOpen(false);
+                filterBtnRef.current?.focus();
+              }}
+              isHighContrast={isHighContrast}
+              city={city}
+              onCityChange={onCityChange}
+              radiusMeters={radiusMeters}
+              onRadiusChange={onRadiusChange}
+              selectedCategory={selectedCategory}
+              onCategoryChange={onCategoryChange}
+              selectedFeatures={selectedFeatures}
+              onToggleFeature={toggleFeature}
+              onClearAll={() => {
+                onFeaturesChange([]);
+                onCategoryChange('all');
+                onCityChange('alexandria');
+                onRadiusChange(3000);
+              }}
+              activeFilterCount={activeFilterCount}
+            />
           </div>
 
           <SuggestPlaceModal />
         </div>
 
-        {/* Row 2 on mobile / Right side on desktop: Unified Segmented Control */}
-        <div className="flex items-center justify-between gap-3">
-          <div
-            role="group"
-            aria-label="تصنيف النتائج"
-            className={`inline-flex w-full items-center gap-1 rounded-lg p-1 lg:w-auto ${
-              isHighContrast ? 'border border-yellow-300 bg-black' : 'bg-slate-100'
-            }`}
-          >
-            {FILTER_CHIPS.map((chip) => {
-              const isActive = activeFilter === chip.id;
-              return (
-                <button
-                  key={chip.id}
-                  type="button"
-                  aria-pressed={isActive}
-                  aria-label={chip.ariaLabel}
-                  onClick={() => onFilterChange(chip.id)}
-                  className={`min-h-[38px] flex-1 whitespace-nowrap rounded-md px-3 text-xs transition-all sm:text-sm lg:flex-initial ${
-                    isActive
-                      ? isHighContrast
-                        ? 'bg-yellow-300 font-bold text-black'
-                        : 'bg-white font-semibold text-[#0B4F4A] shadow-sm'
-                      : isHighContrast
-                        ? 'text-white hover:text-yellow-300'
-                        : 'font-medium text-slate-600 hover:text-slate-900'
-                  }`}
-                >
-                  {chip.label}
-                </button>
-              );
-            })}
-          </div>
-        </div>
+        <StatusSegmentedControl
+          chips={FILTER_CHIPS}
+          activeFilter={activeFilter}
+          onFilterChange={onFilterChange}
+          isHighContrast={isHighContrast}
+        />
       </div>
 
-      {/* Contextual Parking Filter Sub-Bar */}
       {activeFilter === 'parking' && (
-        <div
-          role="group"
-          aria-label="فلاتر المواقف المتاحة"
-          className="mt-2.5 flex flex-nowrap items-center gap-2 overflow-x-auto pt-1 scrollbar-none sm:flex-wrap"
-        >
-          {[
-            {
-              label: 'متاح حالياً فقط',
-              active: onlyAvailable,
-              onToggle: () => onOnlyAvailableChange?.(!onlyAvailable),
-            },
-            {
-              label: 'مواقف مغطاة / مظللة',
-              active: coveredOnly,
-              onToggle: () => onCoveredOnlyChange?.(!coveredOnly),
-            },
-            {
-              label: 'مناسب لسيارة برفع (≥ 220 سم)',
-              active: minHeight220,
-              onToggle: () => onMinHeight220Change?.(!minHeight220),
-            },
-            {
-              label: 'قريب جداً من المدخل (≤ 150 م)',
-              active: maxHub150,
-              onToggle: () => onMaxHub150Change?.(!maxHub150),
-            },
-          ].map((chip) => (
-            <button
-              key={chip.label}
-              type="button"
-              aria-pressed={chip.active}
-              onClick={chip.onToggle}
-              className={`min-h-[40px] shrink-0 whitespace-nowrap rounded-lg border px-3 text-xs font-bold transition-colors ${
-                chip.active
-                  ? isHighContrast
-                    ? 'border-yellow-300 bg-yellow-300 text-black'
-                    : 'border-[#0B4F4A] bg-[#0B4F4A] text-white'
-                  : isHighContrast
-                    ? 'border-white bg-black text-white hover:border-yellow-300'
-                    : 'border-slate-300 bg-white text-slate-800 hover:bg-slate-50'
-              }`}
-            >
-              {chip.label}
-            </button>
-          ))}
-        </div>
+        <ParkingSubFilters
+          isHighContrast={isHighContrast}
+          onlyAvailable={onlyAvailable}
+          onOnlyAvailableChange={onOnlyAvailableChange}
+          coveredOnly={coveredOnly}
+          onCoveredOnlyChange={onCoveredOnlyChange}
+          minHeight220={minHeight220}
+          onMinHeight220Change={onMinHeight220Change}
+          maxHub150={maxHub150}
+          onMaxHub150Change={onMaxHub150Change}
+        />
       )}
 
       {/* Subtle live region */}

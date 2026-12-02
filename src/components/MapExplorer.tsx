@@ -13,6 +13,9 @@ import {
 } from 'lucide-react';
 import { KidsExplorer } from '@/components/kids/KidsExplorer';
 import { ParkingOccupancyControl } from '@/components/parking/ParkingOccupancyControl';
+import { MapLegend } from '@/components/map/MapLegend';
+import { ParkingListCard } from '@/components/map/ParkingListCard';
+import { PlaceListCard } from '@/components/map/PlaceListCard';
 import { PlaceDetailDrawer } from '@/components/places/PlaceDetailDrawer';
 import {
   SearchFilterBar,
@@ -412,130 +415,28 @@ export function MapExplorer() {
           {isLoading && <TareeqWheelchairLoader />}
 
           {!isLoading &&
-            filteredPlaces.map((place) => {
-            const isSelected = selectedId === place.id;
-            return (
-              <article
+            filteredPlaces.map((place) => (
+              <PlaceListCard
                 key={place.id}
-                className={`rounded-2xl border p-4 transition-colors ${
-                  isSelected
-                    ? isHighContrast
-                      ? 'border-yellow-300 bg-black text-white'
-                      : 'border-emerald-800 bg-emerald-50/60'
-                    : isHighContrast
-                      ? 'border-white bg-black text-white'
-                      : 'border-slate-200 bg-white hover:border-slate-300'
-                }`}
-              >
-                <div className="flex items-start justify-between gap-2">
-                  <h2 className="text-base font-extrabold">{place.name_ar}</h2>
-                  <StatusPill
-                    kind={
-                      place.accessibility_tier === 'accessible'
-                        ? 'accessible'
-                        : 'partial'
-                    }
-                  />
-                </div>
+                place={place}
+                isSelected={selectedId === place.id}
+                isHighContrast={isHighContrast}
+                onSelect={handleSelectPlace}
+              />
+            ))}
 
-                <p className="mt-1 flex items-center gap-1 text-xs opacity-75">
-                  <MapPin className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                  <span>على بُعد {place.distance_m} متر</span>
-                </p>
-
-                <div className="mt-2.5 flex flex-wrap gap-1.5 text-xs font-semibold">
-                  {place.has_ramp && (
-                    <span className="rounded-md bg-slate-100 px-2 py-0.5 text-slate-800">
-                      منحدر
-                    </span>
-                  )}
-                  {place.has_restroom && (
-                    <span className="rounded-md bg-slate-100 px-2 py-0.5 text-slate-800">
-                      حمام مجهز
-                    </span>
-                  )}
-                  {place.has_parking && (
-                    <span className="rounded-md bg-slate-100 px-2 py-0.5 text-slate-800">
-                      موقف
-                    </span>
-                  )}
-                </div>
-
-                <button
-                  type="button"
-                  onClick={() => handleSelectPlace(place)}
-                  aria-label={`التفاصيل والتقييم لمكان ${place.name_ar}`}
-                  className={`mt-3 inline-flex min-h-[44px] items-center text-xs font-extrabold hover:underline ${
-                    isHighContrast ? 'text-yellow-300' : 'text-emerald-800'
-                  }`}
-                >
-                  التفاصيل والتقييم ←
-                </button>
-              </article>
-            );
-          })}
-
-          {filteredParking.map((lot) => {
-            const isSelected = selectedId === lot.id;
-            return (
-              <article
-                key={lot.id}
-                className={`rounded-2xl border p-4 transition-colors ${
-                  isSelected
-                    ? isHighContrast
-                      ? 'border-yellow-300 bg-black text-white'
-                      : 'border-blue-800 bg-blue-50/50'
-                    : isHighContrast
-                      ? 'border-white bg-black text-white'
-                      : 'border-slate-200 bg-white hover:border-slate-300'
-                }`}
-              >
-                <div className="flex items-start justify-between gap-2">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setSelectedId(lot.id);
-                      setCenter({ lat: lot.lat, lng: lot.lng });
-                    }}
-                    className="flex min-h-[44px] items-center gap-1.5 text-start text-base font-extrabold hover:underline"
-                  >
-                    <ParkingSquare
-                      className={`h-4 w-4 shrink-0 ${
-                        isHighContrast ? 'text-yellow-300' : 'text-blue-700'
-                      }`}
-                      aria-hidden="true"
-                    />
-                    <span>{lot.name_ar}</span>
-                  </button>
-                  <StatusPill kind="parking" />
-                </div>
-
-                <div className="mt-2 flex flex-wrap gap-1.5 text-xs font-semibold">
-                  <span className="rounded-md bg-blue-50 px-2 py-0.5 text-blue-900">
-                    متاح {lot.available_spots_est} من {lot.total_accessible_spots} موقف
-                  </span>
-                  {lot.is_covered && (
-                    <span className="rounded-md bg-emerald-50 px-2 py-0.5 text-emerald-900">
-                      مغطى
-                    </span>
-                  )}
-                  <span className="rounded-md bg-slate-100 px-2 py-0.5 text-slate-800">
-                    {lot.max_height_cm ? `ارتفاع حتى ${lot.max_height_cm} سم` : 'مفتوح'}
-                  </span>
-                  <span className="rounded-md bg-slate-100 px-2 py-0.5 text-slate-800">
-                    {lot.distance_m} م
-                  </span>
-                </div>
-
-                <ParkingOccupancyControl
-                  parkingId={lot.id}
-                  parkingName={lot.name_ar}
-                  initialAvailable={lot.available_spots_est}
-                  totalSpots={lot.total_accessible_spots}
-                />
-              </article>
-            );
-          })}
+          {filteredParking.map((lot) => (
+            <ParkingListCard
+              key={lot.id}
+              lot={lot}
+              isSelected={selectedId === lot.id}
+              isHighContrast={isHighContrast}
+              onSelect={(selectedLot) => {
+                setSelectedId(selectedLot.id);
+                setCenter({ lat: selectedLot.lat, lng: selectedLot.lng });
+              }}
+            />
+          ))}
 
           {!isLoading &&
             filteredPlaces.length === 0 &&
@@ -592,24 +493,7 @@ export function MapExplorer() {
               }}
             />
 
-            {/* Floating Map Legend Pill */}
-            <div
-              data-testid="map-legend"
-              className="pointer-events-none absolute bottom-20 right-3 z-10 flex items-center gap-3 rounded-full bg-white/95 px-3 py-1.5 text-xs font-bold text-slate-900 shadow-md lg:bottom-4 lg:right-4"
-            >
-              <span className="flex items-center gap-1">
-                <span className="h-2.5 w-2.5 rounded-full bg-emerald-600" />
-                مجهز
-              </span>
-              <span className="flex items-center gap-1">
-                <span className="h-2.5 w-2.5 rounded-full bg-amber-600" />
-                شبه مجهز
-              </span>
-              <span className="flex items-center gap-1">
-                <span className="h-2.5 w-2.5 rounded-full bg-blue-600" />
-                جراج
-              </span>
-            </div>
+            <MapLegend />
           </div>
         )}
       </div>

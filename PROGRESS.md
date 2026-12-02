@@ -2,6 +2,13 @@
 
 > **Mandatory:** read this file first at the start of every session, and update it before finishing.
 
+### Behavior-Preserving Modular Refactoring
+- [x] Added permanent **Modularity & File Size** rule (~300 lines max per component/module) to `.antigravity/rules.md` Section 0.
+- [x] Refactored `src/components/places/PlaceDetailDrawer.tsx` (1391 → ~1130 lines) by extracting `PlaceAiSummaryCard.tsx`, `PlaceNavigationActions.tsx`, `PlaceAccessibilitySpecs.tsx`, and `ShowToDriverModal.tsx`.
+- [x] Refactored `src/components/SearchFilterBar.tsx` (667 → 456 lines) by extracting `FilterPopover.tsx`, `StatusSegmentedControl.tsx`, and `ParkingSubFilters.tsx`.
+- [x] Refactored `src/components/MapExplorer.tsx` (646 → ~530 lines) by extracting `PlaceListCard.tsx`, `ParkingListCard.tsx`, and `MapLegend.tsx`.
+- [x] Verified zero regressions: `npx tsc --noEmit` (0 errors), `npx vitest run` (24 files, 112/112 tests), `npm run build` (0 errors, 25 routes).
+
 ### Category & Accessibility Feature Filtering
 - [x] Created `supabase/migrations/007_category_feature_filters.sql` (`category`, `has_parking`, updated `find_nearby_places` RPC).
 - [x] Updated `src/lib/places-service.ts` (`mapCategoryToGoogleIncludedTypes`, `filterPlacesByFeatures`), `src/lib/places-cache.ts` (`buildSpatialCellKey` with `category` & `features`), `src/lib/validators.ts`, and `GET /api/v1/places/nearby`.
