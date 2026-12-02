@@ -24,6 +24,28 @@ describe('GET /api/v1/transit/route', () => {
     expect(body.googleTransitUrl).not.toContain('travelmode=transit');
   });
 
+  it('returns multi-option transit routes from Al Wardiyan to Raml Station', async () => {
+    const url =
+      'http://localhost:3000/api/v1/transit/route?originLat=31.1711&originLng=29.8754&destLat=31.1994&destLng=29.9009';
+    const res = await GET(new NextRequest(url));
+    expect(res.status).toBe(200);
+    const body = (await res.json()) as {
+      routes: Array<{
+        transitMode: string;
+        waypoints: string[];
+        walkToStopM: number;
+        walkFromStopM: number;
+      }>;
+    };
+    expect(Array.isArray(body.routes)).toBe(true);
+    expect(body.routes.length).toBeGreaterThanOrEqual(2);
+    for (const r of body.routes) {
+      expect(r.waypoints.length).toBeGreaterThan(0);
+      expect(r.walkToStopM).toBeGreaterThanOrEqual(0);
+      expect(r.walkFromStopM).toBeGreaterThanOrEqual(0);
+    }
+  });
+
   it('recommends taxi when walkToStopM > 300 for wheelchair mode', async () => {
     // Origin far from any stop
     const url =

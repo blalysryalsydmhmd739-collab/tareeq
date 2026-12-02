@@ -2,6 +2,13 @@
 
 > **Mandatory:** read this file first at the start of every session, and update it before finishing.
 
+### West Alexandria Transit Coverage (Stops & Lines)
+- [x] Created idempotent migration `supabase/migrations/019_west_alexandria_transit.sql` adding 20 West Alexandria stops (Al Wardiyan, Al Max St, Mina Al Basal, Al Qabbari, Al Metras, Karmouz, Pompey's Pillar, Gheit Al Enab, Ragheb, Al Max, Al Dekheila, Bitash, Hanoville, plus Mansheya, Mahatet Masr, Raml Station, Shatby, Sidi Gaber links) and 8 transit lines (Yellow City Tram, Microbus/مشروع, Bus, Minibus).
+- [x] Added West Alexandria stops (`موقف الورديان`, `موقف القباري`, `محطة ترام كرموز`) to `FALLBACK_STOPS` in `src/app/api/v1/transit/route/route.ts`.
+- [x] Added automated test in `tests/unit/transit-route.test.ts` verifying Al Wardiyan (`31.1711, 29.8754`) → Raml Station (`31.1994, 29.9009`) returns multi-option transit routes.
+- [x] Verified `npx tsc --noEmit` (0 errors), `npx vitest run` (29 files, 122/122 tests), and `npm run build` (25/25 routes, 0 errors).
+- **Manual Actions Required:** Apply `supabase/migrations/019_west_alexandria_transit.sql` to live Supabase (`kmnbdcdkbxmtveugajbz`) via Supabase SQL Editor or MCP (`npx supabase db push` failed because local Docker stack `127.0.0.1:54322` is not running).
+
 ### Google Maps Transit URL Removal (Alexandria GTFS Fix)
 - [x] Removed `travelmode=transit` from `src/app/api/v1/transit/route/route.ts` (now uses `travelmode=walking` for direct-walk fallback) and removed the external "بالمواصلات (خارجي)" Google Maps transit button from `src/components/places/PlaceDetailDrawer.tsx` so transit routing stays inside Tareeq's Alexandria transit planner.
 - [x] Updated `tests/unit/transit-route.test.ts` and verified zero occurrences of `travelmode=transit` or `!3e3` remain in `src/`.
