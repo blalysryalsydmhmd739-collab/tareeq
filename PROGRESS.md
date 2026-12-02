@@ -94,7 +94,7 @@
 - **Next session starts at:** MongoDB cluster replacement (optional) and Supabase auth URL configuration.
 
 ## 4. Known Issues / Manual Actions Required
-- **Unapplied Supabase Migrations:** `supabase/migrations/013_more_transit_stops.sql`, `014_fix_sea_coords_and_local_transit.sql`, and `015_cleanup_offshore_and_osm_sync.sql` are ready on disk but `npx supabase db push` targeted local `127.0.0.1:54322` (project not linked and `SUPABASE_DB_URL` not set in `.env.local`). Run all three in the live Supabase SQL Editor (`kmnbdcdkbxmtveugajbz`) — then re-run `npx tsx scripts/import-osm-transit.ts` so the remaining `microbus` stops insert cleanly.
+- **Unapplied Supabase Migrations:** `supabase/migrations/013_more_transit_stops.sql`, `014_fix_sea_coords_and_local_transit.sql`, `015_cleanup_offshore_and_osm_sync.sql`, and `016_fix_places_rpc_and_seed.sql` are ready on disk but `npx supabase db push` targeted local `127.0.0.1:54322` (project not linked and `SUPABASE_DB_URL` not set in `.env.local`). Run all four in the live Supabase SQL Editor (`kmnbdcdkbxmtveugajbz`) — then re-run `npx tsx scripts/import-osm-transit.ts` so the remaining `microbus` stops insert cleanly.
 - **MongoDB Atlas (only remaining backend gap):** `_mongodb._tcp.cluster0.ehznvmv.mongodb.net` returns `NXDOMAIN` — the cluster was deleted or the hostname is wrong. Cache, `report_details` and `parking_occupancy_logs` writes are skipped gracefully; `/api/health` reports `mongodb: "error"`.
 - **Supabase Auth URLs:** Need to add `https://tareeq-rouge.vercel.app/**` to Supabase Authentication > URL Configuration > Redirect URLs.
 - **Google Maps API Key:** Should restrict `NEXT_PUBLIC_GOOGLE_MAPS_KEY` to `tareeq-rouge.vercel.app` domain in Google Cloud Console for security.
@@ -438,3 +438,12 @@
 - Installed `ui-ux-pro-max` (`ui-ux-pro-max-cli@2.15.0`) into `.agents/skills/ui-ux-pro-max/SKILL.md`.
 - Registered `ui-ux-pro-max` as the primary UI/UX design intelligence skill in `.antigravity/rules.md` Section 0 alongside the other 10 skills.
 - Verified `npm run build` passes with 0 errors.
+
+### 38. Fix West-Alexandria Sparse Places & `PGRST203` RPC Overload Regression
+- **Root Cause (`systematic-debugging`)**:
+  1. Live Supabase `find_nearby_places` had a `PGRST203` function overloading ambiguity between the 4-arg and 9-arg signatures (`007_category_feature_filters.sql`), and live Supabase `places` contained only 2 `accessible` (green) rows vs. 120 in `alexandria-places.json`.
+  2. `fetchFallbackSeededPlaces` in `src/lib/places-service.ts` skipped `alexandria-places.json` whenever Supabase returned `> 0` rows and did not auto-expand radius when local results in West Alexandria (Qabbari/Wardian) were sparse (`< 20` or 0 `accessible`).
+- **Fixes**:
+  - Updated `fetchFallbackSeededPlaces` in `src/lib/places-service.ts` to call the 9-arg `find_nearby_places` RPC, merge Supabase rows with `alexandria-places.json` (461 places, 120 `accessible`), and auto-expand search radius up to 15km when `< 20` places or 0 `accessible` places appear in the local radius.
+  - Created `supabase/migrations/016_fix_places_rpc_and_seed.sql` dropping the legacy 4-arg `find_nearby_places` overload and ensuring `Public read places` RLS & grants.
+  - Added regression test `tests/unit/places-service-regression.test.ts` verifying Qabbari (`31.185, 29.885`) and El-Max/Wardian (`31.16, 29.84`) return > 50 / > 20 places including both `accessible` (green) and `partial` (orange) places.

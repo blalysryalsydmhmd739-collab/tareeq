@@ -1,17 +1,17 @@
 # Graph Report - Tareeq  (2026-12-02)
 
 ## Corpus Check
-- 148 files · ~86,908 words
+- 164 files · ~89,177 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 3 file(s) not represented in the graph (top: (none) 1, .ico 1, .css 1)
 
 ## Summary
-- 594 nodes · 1320 edges · 25 communities (24 shown, 1 thin omitted)
-- Extraction: 96% EXTRACTED · 4% INFERRED · 0% AMBIGUOUS · INFERRED: 48 edges (avg confidence: 0.95)
+- 635 nodes · 1434 edges · 25 communities (24 shown, 1 thin omitted)
+- Extraction: 96% EXTRACTED · 4% INFERRED · 0% AMBIGUOUS · INFERRED: 53 edges (avg confidence: 0.95)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `16098e80`
+- Built from commit: `6fa78736`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -25,11 +25,11 @@
 - @playwright/test
 - Tareeq (طريق)
 - compilerOptions
-- route/route.ts
+- profile/page.tsx
 - package.json
 - import-osm-transit.ts
 - places-service.ts
-- tts/route.ts
+- SearchFilterBar.tsx
 - طريق (Tareeq) — Project Architecture & Accessibility Rules
 - قائمة التحقق للإطلاق الإنتاجي (Vercel + Supabase + MongoDB Atlas) — طريق (Tareeq)
 - dependencies
@@ -43,24 +43,24 @@
 - scripts
 
 ## God Nodes (most connected - your core abstractions)
-1. `next` - 34 edges
-2. `useAccessibility()` - 31 edges
-3. `6. Bug Fixes` - 31 edges
-4. `getSupabaseServerClient()` - 29 edges
-5. `react` - 28 edges
-6. `vitest` - 27 edges
-7. `@playwright/test` - 21 edges
-8. `getSupabaseBrowserClient()` - 20 edges
-9. `lucide-react` - 18 edges
-10. `PlaceDetailDrawer()` - 17 edges
+1. `react` - 36 edges
+2. `next` - 35 edges
+3. `6. Bug Fixes` - 33 edges
+4. `getSupabaseServerClient()` - 31 edges
+5. `vitest` - 30 edges
+6. `useAccessibility()` - 29 edges
+7. `lucide-react` - 23 edges
+8. `@playwright/test` - 21 edges
+9. `getSupabaseBrowserClient()` - 21 edges
+10. `PlaceDetailDrawer()` - 20 edges
 
 ## Surprising Connections (you probably didn't know these)
+- `38. Fix West-Alexandria Sparse Places & `PGRST203` RPC Overload Regression` --references--> `fetchFallbackSeededPlaces()`  [INFERRED]
+  PROGRESS.md → src/lib/places-service.ts
 - `Agent Skills Installation & Production Deployment` --references--> `ExplorerPlace`  [INFERRED]
   PROGRESS.md → src/components/MapExplorer.tsx
 - `4. Interactive Kids Mode (`وضع الأطفال`)` --references--> `TareeqMascot()`  [INFERRED]
   README.md → src/components/kids/TareeqMascot.tsx
-- `Weeks 1–6 (Foundation, APIs, Kids Mode, Auth/RBAC, Reporting, Live Parking, CI/CD)` --references--> `ParkingOccupancyControl()`  [INFERRED]
-  PROGRESS.md → src/components/parking/ParkingOccupancyControl.tsx
 - `21. Interactive Leaflet Map Fallback (Zero `<iframe>`)` --references--> `PlaceDetailDrawer()`  [INFERRED]
   PROGRESS.md → src/components/places/PlaceDetailDrawer.tsx
 - `24. Leaflet Map z-index Stacking & Overlay Protection` --references--> `PlaceDetailDrawer()`  [INFERRED]
@@ -73,27 +73,27 @@
 
 ### Community 0 - "MapExplorer.tsx"
 Cohesion: 0.06
-Nodes (79): 24. Leaflet Map z-index Stacking & Overlay Protection, 30. Comprehensive Documentation Synchronization (`README.md`), 36. Voice Search Native Microphone Permission Prompt (`SearchFilterBar.tsx` & `src/lib/voice-search.ts`), Brand Identity, Custom SVG Logo & Playful Framer Motion Animations, UI Craftsmanship, Zero-Emoji Audit & Profile Polish, framer-motion, lucide-react, react (+71 more)
+Nodes (63): 24. Leaflet Map z-index Stacking & Overlay Protection, 30. Comprehensive Documentation Synchronization (`README.md`), Brand Identity, Custom SVG Logo & Playful Framer Motion Animations, UI Craftsmanship, Zero-Emoji Audit & Profile Polish, Weeks 1–6 (Foundation, APIs, Kids Mode, Auth/RBAC, Reporting, Live Parking, CI/CD), framer-motion, leaflet, lucide-react (+55 more)
 
 ### Community 1 - "next"
-Cohesion: 0.09
-Nodes (37): nextConfig, next, zod, GET(), ServiceStatus, moderateReportSchema, PATCH(), PATCH() (+29 more)
+Cohesion: 0.07
+Nodes (54): 7. Architecture & Code Quality Guardrails (Mandatory), nextConfig, 26. 4 Public Transit Experience Upgrades (Fares, Low-Floor, Show-to-Driver, Route Options, Stop Reports), next, GET(), ServiceStatus, moderateReportSchema, PATCH() (+46 more)
 
 ### Community 2 - "summarize-place/route.ts"
-Cohesion: 0.09
-Nodes (38): @google/genai, AnalyzeReportResponse, AnalyzeReportSchema, POST(), ruleBasedAnalysisFallback(), runtime, InspectPhotoRequestSchema, PhotoInspectResponse (+30 more)
+Cohesion: 0.06
+Nodes (51): @google/genai, mongodb, msedge-tts, zod, AnalyzeReportResponse, AnalyzeReportSchema, POST(), ruleBasedAnalysisFallback() (+43 more)
 
 ### Community 3 - "5. Last Verified Build & Test Status"
 Cohesion: 0.05
-Nodes (58): 10. Mobile Responsiveness & Zero Horizontal Overflow (360px–430px), 11. Dedicated Accessible Parking Filters, 12. End-to-End Search & Filter Controls Fix, 13. Sleek SaaS Toolbar Redesign (`SearchFilterBar.tsx`), 14. Documentation (`README.md`), 15. Profile-Driven Adaptive Experience Engine, 16. Strict QA & Accessibility Audit (`QA_REPORT.md`), 17. Turn-by-Turn Navigation Handoff & Spoken Compass Guidance (+50 more)
+Nodes (54): 10. Mobile Responsiveness & Zero Horizontal Overflow (360px–430px), 11. Dedicated Accessible Parking Filters, 12. End-to-End Search & Filter Controls Fix, 13. Sleek SaaS Toolbar Redesign (`SearchFilterBar.tsx`), 14. Documentation (`README.md`), 15. Profile-Driven Adaptive Experience Engine, 16. Strict QA & Accessibility Audit (`QA_REPORT.md`), 17. Turn-by-Turn Navigation Handoff & Spoken Compass Guidance (+46 more)
 
 ### Community 4 - "database.ts"
-Cohesion: 0.09
-Nodes (27): AdminDashboardPage(), cairo, ibmPlexArabic, metadata, RootLayout(), MODE_OPTIONS, ModeOption, ModeSwitcher() (+19 more)
+Cohesion: 0.11
+Nodes (20): main(), mapTier(), tierLabelAr(), AdminDashboardPage(), AuthenticatedUserWithRole, PRIMARY_ADMIN_EMAIL, AccessibilityReportRow, Database (+12 more)
 
 ### Community 5 - "FamilyQrLinker.tsx"
-Cohesion: 0.33
-Nodes (7): jsqr, qrcode, FamilyQrLinker(), LinkedChild, QrPayload, THREE_DAYS_MS, validateFamilyQrPayload()
+Cohesion: 0.36
+Nodes (6): jsqr, qrcode, LinkedChild, QrPayload, THREE_DAYS_MS, validateFamilyQrPayload()
 
 ### Community 6 - "@playwright/test"
 Cohesion: 0.11
@@ -107,25 +107,25 @@ Nodes (18): 1. Clone & Install, 1. Interactive Maps, Smart Search & Parking (`ا
 Cohesion: 0.11
 Nodes (18): compilerOptions, allowJs, esModuleInterop, incremental, isolatedModules, jsx, lib, module (+10 more)
 
-### Community 9 - "route/route.ts"
-Cohesion: 0.24
-Nodes (13): 26. 4 Public Transit Experience Upgrades (Fares, Low-Floor, Show-to-Driver, Route Options, Stop Reports), buildRouteOption(), computeLastDepartureAlert(), FALLBACK_LINES, FALLBACK_STOPS, findNearestStop(), GET(), haversineM() (+5 more)
+### Community 9 - "profile/page.tsx"
+Cohesion: 0.10
+Nodes (29): Extended User Accessibility Preferences (5 Settings), cairo, ibmPlexArabic, metadata, RootLayout(), MODERATION_LABELS_AR, ProfilePage(), ROLE_LABELS_AR (+21 more)
 
 ### Community 10 - "package.json"
-Cohesion: 0.12
-Nodes (15): name, private, version, eslint, eslint-config-next, react-dom, tailwindcss, @tailwindcss/postcss (+7 more)
+Cohesion: 0.13
+Nodes (14): name, private, version, eslint, eslint-config-next, react-dom, tailwindcss, @tailwindcss/postcss (+6 more)
 
 ### Community 11 - "import-osm-transit.ts"
-Cohesion: 0.12
-Nodes (19): 34. Sea-Coordinate Sanitization & Egyptian Local Transit (`microbus` & `minibus`), @supabase/supabase-js, main(), mapTier(), tierLabelAr(), deduplicateNearbyStops(), fetchOverpassBbox(), haversineMeters() (+11 more)
+Cohesion: 0.20
+Nodes (16): 34. Sea-Coordinate Sanitization & Egyptian Local Transit (`microbus` & `minibus`), @supabase/supabase-js, deduplicateNearbyStops(), fetchOverpassBbox(), haversineMeters(), loadEnvLocal(), main(), mapOverpassElement() (+8 more)
 
 ### Community 12 - "places-service.ts"
-Cohesion: 0.13
-Nodes (24): Category & Accessibility Feature Filtering, vitest, GET(), NearbyPlacesResponsePayload, buildSpatialCellKey(), getCachedNearbyPlaces(), setCachedNearbyPlaces(), AccessibilityFeature (+16 more)
+Cohesion: 0.09
+Nodes (31): Category & Accessibility Feature Filtering, vitest, PhotoInspectResponse, GET(), GET(), NearbyPlacesResponsePayload, haversineMeters(), buildSpatialCellKey() (+23 more)
 
-### Community 13 - "tts/route.ts"
-Cohesion: 0.18
-Nodes (13): mongodb, msedge-tts, computeCacheKey(), memoryCache, POST(), runtime, synthesizeAudio(), TtsRequestSchema (+5 more)
+### Community 13 - "SearchFilterBar.tsx"
+Cohesion: 0.15
+Nodes (19): 36. Voice Search Native Microphone Permission Prompt (`SearchFilterBar.tsx` & `src/lib/voice-search.ts`), FilterPopover(), FilterPopoverProps, ParkingSubFilters(), ParkingSubFiltersProps, FilterChipItem, StatusSegmentedControl(), StatusSegmentedControlProps (+11 more)
 
 ### Community 14 - "طريق (Tareeq) — Project Architecture & Accessibility Rules"
 Cohesion: 0.22
@@ -136,8 +136,8 @@ Cohesion: 0.25
 Nodes (7): 1. النشر على Vercel وإعداد متغيرات البيئة, 2. تأمين MongoDB Atlas, 3. إعداد روابط Supabase Authentication, 4. تقييد مفاتيح Google Cloud Console, 5. تشغيل مخطط قاعدة البيانات (إلزامي قبل النشر), 6. التحقق بعد النشر, قائمة التحقق للإطلاق الإنتاجي (Vercel + Supabase + MongoDB Atlas) — طريق (Tareeq)
 
 ### Community 16 - "dependencies"
-Cohesion: 0.12
-Nodes (16): dependencies, framer-motion, @google/genai, jsqr, leaflet, lucide-react, mongodb, msedge-tts (+8 more)
+Cohesion: 0.13
+Nodes (15): dependencies, framer-motion, @google/genai, jsqr, leaflet, lucide-react, mongodb, msedge-tts (+7 more)
 
 ### Community 17 - "devDependencies"
 Cohesion: 0.14
@@ -156,8 +156,8 @@ Cohesion: 0.50
 Nodes (3): framework, headers, $schema
 
 ### Community 22 - "طريق (Tareeq) — Project Progress"
-Cohesion: 0.17
-Nodes (11): 1. Current Phase / Week, 2. Completed Tasks, 3. Pending / Next Immediate Step, 4. Known Issues / Manual Actions Required, 5. Last Verified Build & Test Status, Agent Skills Installation & Production Deployment, Extended User Accessibility Preferences (5 Settings), Split-Screen Map-First UI/UX Redesign (+3 more)
+Cohesion: 0.15
+Nodes (12): 1. Current Phase / Week, 2. Completed Tasks, 3. Pending / Next Immediate Step, 4. Known Issues / Manual Actions Required, 5. Last Verified Build & Test Status, Agent Skills Installation & Production Deployment, Architectural Hardening (Security, Rate Limiting, Caching & Guardrails), Behavior-Preserving Modular Refactoring (+4 more)
 
 ### Community 23 - "eslint.config.mjs"
 Cohesion: 0.25
@@ -168,24 +168,24 @@ Cohesion: 0.29
 Nodes (7): scripts, build, dev, lint, start, test, test:e2e
 
 ## Knowledge Gaps
-- **12 isolated node(s):** `@types/leaflet`, `@vis.gl/react-google-maps`, `react-dom`, `@tailwindcss/postcss`, `@types/node` (+7 more)
-  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 236 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
+- **11 isolated node(s):** `@types/leaflet`, `react-dom`, `@tailwindcss/postcss`, `@types/node`, `@types/qrcode` (+6 more)
+  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 245 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
 - **1 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `next` connect `next` to `MapExplorer.tsx`, `summarize-place/route.ts`, `5. Last Verified Build & Test Status`, `database.ts`, `route/route.ts`, `package.json`, `places-service.ts`, `tts/route.ts`?**
-  _High betweenness centrality (0.210) - this node is a cross-community bridge._
+- **Why does `next` connect `next` to `MapExplorer.tsx`, `summarize-place/route.ts`, `5. Last Verified Build & Test Status`, `database.ts`, `profile/page.tsx`, `package.json`, `places-service.ts`?**
+  _High betweenness centrality (0.213) - this node is a cross-community bridge._
 - **Are the 3 inferred relationships involving `6. Bug Fixes` (e.g. with `formatTransitNarration()` and `buildSearchParserPrompt()`) actually correct?**
   _`6. Bug Fixes` has 3 INFERRED edges - model-reasoned connections that need verification._
-- **What connects `@types/leaflet`, `@vis.gl/react-google-maps`, `react-dom` to the rest of the system?**
-  _12 weakly-connected nodes found - possible documentation gaps or missing edges._
+- **What connects `@types/leaflet`, `react-dom`, `@tailwindcss/postcss` to the rest of the system?**
+  _11 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `MapExplorer.tsx` be split into smaller, more focused modules?**
-  _Cohesion score 0.05563853622106049 - nodes in this community are weakly interconnected._
-- **Why does `vitest` connect `places-service.ts` to `MapExplorer.tsx`, `next`, `summarize-place/route.ts`, `5. Last Verified Build & Test Status`, `database.ts`, `FamilyQrLinker.tsx`, `route/route.ts`, `package.json`, `import-osm-transit.ts`, `tts/route.ts`?**
-  _High betweenness centrality (0.092) - this node is a cross-community bridge._
+  _Cohesion score 0.06484268125854993 - nodes in this community are weakly interconnected._
+- **Why does `vitest` connect `places-service.ts` to `MapExplorer.tsx`, `next`, `summarize-place/route.ts`, `5. Last Verified Build & Test Status`, `database.ts`, `FamilyQrLinker.tsx`, `profile/page.tsx`, `package.json`, `import-osm-transit.ts`, `SearchFilterBar.tsx`?**
+  _High betweenness centrality (0.098) - this node is a cross-community bridge._
 - **Should `next` be split into smaller, more focused modules?**
-  _Cohesion score 0.09497882637628555 - nodes in this community are weakly interconnected._
-- **Why does `react` connect `MapExplorer.tsx` to `package.json`, `5. Last Verified Build & Test Status`, `database.ts`, `FamilyQrLinker.tsx`?**
-  _High betweenness centrality (0.079) - this node is a cross-community bridge._
+  _Cohesion score 0.06736842105263158 - nodes in this community are weakly interconnected._
+- **Why does `react` connect `MapExplorer.tsx` to `5. Last Verified Build & Test Status`, `database.ts`, `FamilyQrLinker.tsx`, `profile/page.tsx`, `package.json`, `SearchFilterBar.tsx`?**
+  _High betweenness centrality (0.092) - this node is a cross-community bridge._

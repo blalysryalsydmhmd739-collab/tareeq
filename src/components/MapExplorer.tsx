@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { isKidFriendlyPlace } from '@/lib/places-service';
 import dynamic from 'next/dynamic';
 import {
   Accessibility,
@@ -300,13 +301,21 @@ export function MapExplorer() {
         selectedFeatures.length === 0 ||
         ((!selectedFeatures.includes('ramp') || place.has_ramp) &&
           (!selectedFeatures.includes('restroom') || place.has_restroom) &&
-          (!selectedFeatures.includes('parking') || place.has_parking));
+          (!selectedFeatures.includes('parking') || place.has_parking) &&
+          (!selectedFeatures.includes('kids') || isKidFriendlyPlace(place)));
       return matchesTier && matchesQuery && matchesFeatures;
     });
   }, [places, activeFilter, searchQuery, selectedFeatures]);
 
   const filteredParking = useMemo(() => {
     if (activeFilter === 'accessible' || activeFilter === 'partial') return [];
+    // Hide generic parking garages when user is filtering places by attributes or category
+    if (
+      activeFilter !== 'parking' &&
+      (selectedFeatures.length > 0 || selectedCategory !== 'all')
+    ) {
+      return [];
+    }
     const heightNum = Number.parseInt(vehicleHeightCm || '0', 10) || 0;
     return parkingLots.filter((lot) => {
       const matchesHeight =
@@ -316,7 +325,7 @@ export function MapExplorer() {
         !searchQuery.trim() || lot.name_ar.includes(searchQuery.trim());
       return matchesHeight && matchesQuery;
     });
-  }, [parkingLots, activeFilter, vehicleHeightCm, searchQuery]);
+  }, [parkingLots, activeFilter, selectedFeatures, selectedCategory, vehicleHeightCm, searchQuery]);
 
   const handleCityChange = (nextCity: CityKey) => {
     setCity(nextCity);
@@ -441,8 +450,8 @@ export function MapExplorer() {
           {!isLoading &&
             filteredPlaces.length === 0 &&
             filteredParking.length === 0 && (
-              <p className="rounded-2xl border border-dashed border-slate-300 p-6 text-center text-sm font-bold">
-                لا توجد نتائج مطابقة لخيارات البحث الحالية.
+              <p className="rounded-2xl border border-dashed border-slate-300 p-6 text-center text-sm font-bold text-slate-600">
+                لا توجد أماكن مطابقة لخيارات التصفية الحالية. جرّب توسيع نطاق البحث أو إزالة بعض الفلاتر.
               </p>
             )}
         </div>

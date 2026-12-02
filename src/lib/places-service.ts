@@ -55,12 +55,36 @@ export function mapCategoryToGoogleIncludedTypes(
   return GOOGLE_INCLUDED_TYPES_MAP[category] ?? [];
 }
 
+const FAMILY_STROLLER_CATEGORIES = new Set<PlaceCategory>([
+  'parks',
+  'shopping',
+  'dining',
+  'education',
+]);
+
+/**
+ * Returns true when a place is explicitly tagged kids_friendly or is a
+ * stroller-accessible (ramped) family venue (parks, malls, dining, education).
+ */
+export function isKidFriendlyPlace(place: {
+  kids_friendly?: boolean;
+  has_ramp?: boolean;
+  category?: PlaceCategory;
+}): boolean {
+  if (place.kids_friendly) return true;
+  if (place.has_ramp && place.category && FAMILY_STROLLER_CATEGORIES.has(place.category)) {
+    return true;
+  }
+  return false;
+}
+
 export function filterPlacesByFeatures<
   T extends {
     has_ramp: boolean;
     has_restroom: boolean;
     has_parking: boolean;
     kids_friendly: boolean;
+    category?: PlaceCategory;
   },
 >(places: T[], features: AccessibilityFeature[]): T[] {
   if (features.length === 0) return places;
@@ -68,7 +92,7 @@ export function filterPlacesByFeatures<
     if (features.includes('ramp') && !p.has_ramp) return false;
     if (features.includes('restroom') && !p.has_restroom) return false;
     if (features.includes('parking') && !p.has_parking) return false;
-    if (features.includes('kids') && !p.kids_friendly) return false;
+    if (features.includes('kids') && !isKidFriendlyPlace(p)) return false;
     return true;
   });
 }
@@ -278,45 +302,56 @@ async function fetchCommunityReportsByPlaceIds(
   return reportMap;
 }
 
-async function fetchFallbackSeededPlaces(
+export async function fetchFallbackSeededPlaces(
   lat: number,
   lng: number,
   radius: number,
   status?: AccessibilityTier
 ): Promise<UnifiedNearbyPlace[]> {
-  if (!process.env.NEXT_PUBLIC_SUPABASE_URL || !process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY) {
-    return [];
+  let supabaseRows: UnifiedNearbyPlace[] = [];
+
+  if (process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY) {
+    try {
+      const supabase = getSupabaseServerClient();
+      const { data, error } = await supabase.rpc('find_nearby_places', {
+        p_lat: lat,
+        p_lng: lng,
+        p_radius_m: radius,
+        p_tier: status ?? null,
+        p_category: null,
+        p_require_ramp: false,
+        p_require_restroom: false,
+        p_require_parking: false,
+        p_kids_friendly: false,
+      });
+
+      if (!error && Array.isArray(data) && data.length > 0) {
+        supabaseRows = data.map((row) => ({
+          id: row.id,
+          google_place_id: row.google_place_id,
+          name_ar: row.name_ar,
+          lat: row.lat,
+          lng: row.lng,
+          distance_m: Math.round(row.distance_m),
+          accessibility_tier: row.accessibility_tier,
+          confidence: 0.85,
+          has_ramp: row.has_ramp,
+          has_restroom: row.has_restroom,
+          has_parking: row.accessibility_tier === 'accessible',
+          kids_friendly: row.kids_friendly,
+          reports_count: 0,
+          data_source: 'supabase_seed' as const,
+          category: mapGoogleTypesToCategory([], row.name_ar),
+        }));
+      }
+    } catch (err) {
+      console.warn('[places-service] Supabase RPC fallback failed, using JSON dataset:', err);
+    }
   }
 
-  const supabase = getSupabaseServerClient();
-  const { data, error } = await supabase.rpc('find_nearby_places', {
-    p_lat: lat,
-    p_lng: lng,
-    p_radius_m: radius,
-    p_tier: status ?? null,
-  });
-
-  if (!error && data && data.length > 0) {
-    return data.map((row) => ({
-      id: row.id,
-      google_place_id: row.google_place_id,
-      name_ar: row.name_ar,
-      lat: row.lat,
-      lng: row.lng,
-      distance_m: Math.round(row.distance_m),
-      accessibility_tier: row.accessibility_tier,
-      confidence: 0.85,
-      has_ramp: row.has_ramp,
-      has_restroom: row.has_restroom,
-      has_parking: row.accessibility_tier === 'accessible',
-      kids_friendly: row.kids_friendly,
-      reports_count: 0,
-      data_source: 'supabase_seed',
-    }));
-  }
-
-  // Fallback to verified OpenStreetMap Alexandria dataset (286 real places)
-  return (alexandriaPlacesJson as Array<{
+  // Always merge with verified OpenStreetMap Alexandria dataset (461 real places)
+  // so partial Supabase seeds never hide green 'accessible' places.
+  const allJsonPlaces: UnifiedNearbyPlace[] = (alexandriaPlacesJson as Array<{
     id: string;
     google_place_id: string;
     name_ar: string;
@@ -328,17 +363,49 @@ async function fetchFallbackSeededPlaces(
     has_parking: boolean;
     kids_friendly: boolean;
     formatted_address?: string;
-  }>)
-    .map((p) => ({
-      ...p,
-      distance_m: haversineDistanceMeters(lat, lng, p.lat, p.lng),
-      confidence: 0.8,
-      reports_count: 0,
-      data_source: 'supabase_seed' as const,
-      category: mapGoogleTypesToCategory([], p.name_ar),
-    }))
-    .filter((p) => p.distance_m <= radius && (!status || p.accessibility_tier === status))
+  }>).map((p) => ({
+    ...p,
+    distance_m: haversineDistanceMeters(lat, lng, p.lat, p.lng),
+    confidence: 0.8,
+    reports_count: 0,
+    data_source: 'supabase_seed' as const,
+    category: mapGoogleTypesToCategory([], p.name_ar),
+  }));
+
+  const seenKeys = new Set<string>();
+  const merged: UnifiedNearbyPlace[] = [];
+
+  for (const row of supabaseRows) {
+    seenKeys.add(row.google_place_id || row.name_ar);
+    merged.push(row);
+  }
+  for (const item of allJsonPlaces) {
+    const key = item.google_place_id || item.name_ar;
+    if (!seenKeys.has(key)) {
+      seenKeys.add(key);
+      merged.push(item);
+    }
+  }
+
+  const tierFiltered = status
+    ? merged.filter((p) => p.accessibility_tier === status)
+    : merged;
+
+  const inRadius = tierFiltered
+    .filter((p) => p.distance_m <= radius)
     .sort((a, b) => a.distance_m - b.distance_m);
+
+  // Auto-expand radius up to 15km when local results are sparse (< 20)
+  // or when no green 'accessible' places appear in a small local radius.
+  const hasAccessible = inRadius.some((p) => p.accessibility_tier === 'accessible');
+  if (inRadius.length < 20 || (!status && !hasAccessible)) {
+    const expandedRadius = Math.max(radius, 15000);
+    return tierFiltered
+      .filter((p) => p.distance_m <= expandedRadius)
+      .sort((a, b) => a.distance_m - b.distance_m);
+  }
+
+  return inRadius;
 }
 
 /**
