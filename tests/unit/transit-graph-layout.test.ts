@@ -73,9 +73,9 @@ describe('buildTransitGraph', () => {
       for (let j = i + 1; j < nodes.length; j++) {
         const a = nodes[i];
         const b = nodes[j];
-        expect(Math.hypot(a.x - b.x, a.y - b.y)).toBeGreaterThanOrEqual(
-          a.radius + b.radius
-        );
+        const pairwiseDistance = Math.hypot(a.x - b.x, a.y - b.y);
+        expect(pairwiseDistance).toBeGreaterThanOrEqual(a.radius + b.radius);
+        expect(pairwiseDistance).toBeGreaterThanOrEqual(100);
         const labelsOverlap =
           Math.abs(a.labelX - b.labelX) * 2 < a.labelWidth + b.labelWidth &&
           Math.abs(a.labelY - b.labelY) * 2 < a.labelHeight + b.labelHeight;

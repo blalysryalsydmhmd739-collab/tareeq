@@ -134,7 +134,7 @@ export const FALLBACK_LINES: TransitLineSchedule[] = [
     lastDeparture: '01:00 ص',
     frequencyMinutes: 4,
     isWheelchairAccessible: false,
-    estimatedFareEgp: 6.0,
+    estimatedFareEgp: 7.0,
     isLowFloor: false,
   },
   {

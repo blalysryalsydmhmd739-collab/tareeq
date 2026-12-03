@@ -15,6 +15,7 @@ import {
   Wallet,
   X,
 } from 'lucide-react';
+import { formatFareEgp } from '@/lib/transit/fare';
 import {
   MODE_COLORS,
   MODE_LABELS_AR,
@@ -183,7 +184,7 @@ export function TransitStopInspector({
                           <div className={`mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 border-t pt-2 text-[11px] font-bold ${isHighContrast ? 'border-yellow-300/30' : 'border-slate-200'}`}>
                             <span className="inline-flex items-center gap-1">
                               <Wallet className="h-3.5 w-3.5" aria-hidden="true" />
-                              {line.fareEgp.toFixed(2)} ج.م
+                              {formatFareEgp(line.fareEgp)}
                             </span>
                             <span className="inline-flex items-center gap-1">
                               <Clock3 className="h-3.5 w-3.5" aria-hidden="true" />

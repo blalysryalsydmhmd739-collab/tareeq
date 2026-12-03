@@ -11,7 +11,8 @@ import {
 import { TransitGraphStatus } from '@/components/transit-graph/TransitGraphStatus';
 import { TransitStopInspector } from '@/components/transit-graph/TransitStopInspector';
 import { useTransitNetwork } from '@/components/transit-graph/useTransitNetwork';
-import { findShortestTransitPath, normalizeStopName } from '@/lib/transit/graph-layout';
+import { findShortestTransitPath } from '@/lib/transit/graph-layout';
+import { matchesArabicQuery } from '@/lib/arabic-search';
 import {
   CANVAS_HEIGHT,
   CANVAS_WIDTH,
@@ -47,11 +48,11 @@ export function TransitNetworkGraph({ initialStopName }: TransitNetworkGraphProp
   const { nodes, edges } = graph;
 
   const searchResults = useMemo<TransitSearchResult[]>(() => {
-    const query = normalizeStopName(searchQuery);
+    const query = searchQuery.trim();
     if (query.length < 2) return [];
 
     const stops = nodes
-      .filter((node) => normalizeStopName(node.name).includes(query))
+      .filter((node) => matchesArabicQuery(node.name, query))
       .slice(0, 5)
       .map<TransitSearchResult>((node) => ({
         id: `search-stop-${node.id}`,
@@ -64,8 +65,8 @@ export function TransitNetworkGraph({ initialStopName }: TransitNetworkGraphProp
     const linesByName = new Map<string, TransitSearchResult>();
     for (const edge of edges) {
       if (linesByName.has(edge.lineId)) continue;
-      const haystack = normalizeStopName(`${edge.routeNumber} ${edge.lineName}`);
-      if (!haystack.includes(query)) continue;
+      const haystack = `${edge.routeNumber} ${edge.lineName}`;
+      if (!matchesArabicQuery(haystack, query)) continue;
       linesByName.set(edge.lineId, {
         id: `search-line-${edge.lineId}`,
         type: 'line',
@@ -118,9 +119,12 @@ export function TransitNetworkGraph({ initialStopName }: TransitNetworkGraphProp
   useEffect(() => {
     if (initialStopApplied.current || nodes.length === 0 || !initialStopName) return;
     initialStopApplied.current = true;
-    const query = normalizeStopName(initialStopName);
-    const match = nodes.find((node) => normalizeStopName(node.name).includes(query));
+    const query = initialStopName?.trim() ?? '';
+    const match =
+      nodes.find((node) => node.id === query) ??
+      nodes.find((node) => matchesArabicQuery(node.name, query));
     if (!match) return;
+    setSearchQuery(match.name);
     setActiveNodeId(match.id);
     setSearchSelection({ type: 'stop', nodeId: match.id });
     focusNode(match.id);

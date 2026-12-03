@@ -22,8 +22,8 @@ export {
   simplifyStopName,
 } from '@/lib/transit/graph-normalize';
 
-const PADDING_X = 120;
-const PADDING_Y = 105;
+const PADDING_X = 160;
+const PADDING_Y = 140;
 
 export function buildTransitGraph(
   stops: NetworkStop[],
@@ -102,7 +102,34 @@ export function buildTransitGraph(
     };
   });
 
-  const anchors = nodes.map((node) => ({ x: node.x, y: node.y }));
+  function enforceMinSpacing(nodes: GraphNode[], width: number, height: number, minDistance = 115): void {
+  for (let pass = 0; pass < 100; pass++) {
+    let moved = false;
+    for (let i = 0; i < nodes.length; i++) {
+      for (let j = i + 1; j < nodes.length; j++) {
+        let dx = nodes[j].x - nodes[i].x;
+        let dy = nodes[j].y - nodes[i].y;
+        let distance = Math.hypot(dx, dy);
+        if (distance < 0.01) { dx = 0.5 + (i % 3) * 0.25; dy = 0.5 + (j % 3) * 0.25; distance = Math.hypot(dx, dy); }
+        const need = Math.max(minDistance, nodes[i].radius + nodes[j].radius + 18);
+        if (distance >= need) continue;
+        moved = true;
+        const push = (need - distance) / distance;
+        nodes[i].x -= dx * push;
+        nodes[i].y -= dy * push;
+        nodes[j].x += dx * push;
+        nodes[j].y += dy * push;
+        nodes[i].x = Math.max(PADDING_X * 0.55, Math.min(width - PADDING_X * 0.55, nodes[i].x));
+        nodes[i].y = Math.max(PADDING_Y * 0.55, Math.min(height - PADDING_Y * 0.55, nodes[i].y));
+        nodes[j].x = Math.max(PADDING_X * 0.55, Math.min(width - PADDING_X * 0.55, nodes[j].x));
+        nodes[j].y = Math.max(PADDING_Y * 0.55, Math.min(height - PADDING_Y * 0.55, nodes[j].y));
+      }
+    }
+    if (!moved) break;
+  }
+}
+
+const anchors = nodes.map((node) => ({ x: node.x, y: node.y }));
   for (let iteration = 0; iteration < 52; iteration++) {
     for (let i = 0; i < nodes.length; i++) {
       for (let j = i + 1; j < nodes.length; j++) {
@@ -116,7 +143,7 @@ export function buildTransitGraph(
           dy = 0.012 + (j % 3) * 0.004;
           distance = Math.hypot(dx, dy);
         }
-        const minDistance = nodes[i].radius + nodes[j].radius + 18;
+        const minDistance = Math.max(115, nodes[i].radius + nodes[j].radius + 18);
         if (distance >= minDistance) continue;
         const push = ((minDistance - distance) / distance) * 0.42;
         nodes[i].x -= dx * push;
@@ -130,6 +157,7 @@ export function buildTransitGraph(
       nodes[i].y = Math.max(PADDING_Y * 0.55, Math.min(height - PADDING_Y * 0.55, nodes[i].y));
     }
   }
+  enforceMinSpacing(nodes, width, height, 115);
   placeLabels(nodes, width, height);
 
   const nodeById = new Map(nodes.map((node) => [node.id, node]));

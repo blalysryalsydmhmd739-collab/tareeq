@@ -1,3 +1,5 @@
+import { normalizeArabicQuery } from '@/lib/arabic-search';
+
 export const MIC_DENIED_MESSAGE_AR =
   'تم رفض إذن الميكروفون. يمكنك تفعيله من أيقونة الإعدادات بجانب رابط الموقع.';
 
@@ -34,4 +36,8 @@ export async function requestMicPermissionAndStart(
   configure?.(recognition);
   recognition.start();
   return recognition;
+}
+
+export function normalizeVoiceTranscript(transcript: string): string {
+  return normalizeArabicQuery(transcript);
 }

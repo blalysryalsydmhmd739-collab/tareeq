@@ -1,8 +1,8 @@
 'use client';
 
-import React from 'react';
+import { TrainFront } from 'lucide-react';
 
-export function MapLegend() {
+export function MapLegend({ showTransit = false }: { showTransit?: boolean }) {
   return (
     <div
       data-testid="map-legend"
@@ -20,6 +20,12 @@ export function MapLegend() {
         <span className="h-2.5 w-2.5 rounded-full bg-blue-600" />
         جراج
       </span>
+      {showTransit && (
+        <span className="flex items-center gap-1">
+          <TrainFront className="h-3.5 w-3.5 text-[#D97706]" aria-hidden="true" />
+          محطات
+        </span>
+      )}
     </div>
   );
 }

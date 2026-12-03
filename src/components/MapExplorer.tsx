@@ -17,7 +17,6 @@ import { ParkingOccupancyControl } from '@/components/parking/ParkingOccupancyCo
 import { MapLegend } from '@/components/map/MapLegend';
 import { ParkingListCard } from '@/components/map/ParkingListCard';
 import { PlaceListCard } from '@/components/map/PlaceListCard';
-import { PlaceDetailDrawer } from '@/components/places/PlaceDetailDrawer';
 import {
   SearchFilterBar,
   type CityKey,
@@ -27,6 +26,7 @@ import { TareeqWheelchairLoader } from '@/components/ui/TareeqWheelchairLoader';
 import { useAccessibility } from '@/context/AccessibilityContext';
 import { speakPlaceReadout } from '@/lib/i18n';
 import type { AccessibilityFeature, PlaceCategory } from '@/lib/places-service';
+import { matchesArabicQuery } from '@/lib/arabic-search';
 import type { AccessibilityTier } from '@/types/database';
 
 export interface ExplorerPlace {
@@ -41,6 +41,9 @@ export interface ExplorerPlace {
   has_restroom: boolean;
   has_parking: boolean;
   has_elevator?: boolean;
+  kids_friendly?: boolean;
+  kid_friendly?: boolean;
+  category?: PlaceCategory;
   formatted_address?: string;
 }
 
@@ -90,6 +93,11 @@ const DEMO_PARKING_FALLBACK: ExplorerParking[] = [
 
 const LeafletFallbackMap = dynamic(
   () => import('@/components/map/LeafletFallbackMap').then((m) => m.LeafletFallbackMap),
+  { ssr: false }
+);
+
+const PlaceDetailDrawer = dynamic(
+  () => import('@/components/places/PlaceDetailDrawer').then((m) => m.PlaceDetailDrawer),
   { ssr: false }
 );
 
@@ -149,6 +157,7 @@ export function MapExplorer() {
     lng: CITIES.alexandria.lng,
   });
   const [activeFilter, setActiveFilter] = useState<ExplorerFilter>('all');
+  const [showTransitStops, setShowTransitStops] = useState(false);
   const [selectedCategory, setSelectedCategory] = useState<
     PlaceCategory | 'all'
   >('all');
@@ -156,6 +165,7 @@ export function MapExplorer() {
     AccessibilityFeature[]
   >([]);
   const [searchQuery, setSearchQuery] = useState('');
+  const [visibleCount, setVisibleCount] = useState(24);
   const [radiusMeters, setRadiusMeters] = useState<number>(defaultRadiusM);
 
   useEffect(() => {
@@ -289,14 +299,14 @@ export function MapExplorer() {
   }, [fetchSpatialData]);
 
   const filteredPlaces = useMemo(() => {
-    if (activeFilter === 'parking') return [];
+    if (activeFilter === 'parking' || activeFilter === 'transit') return [];
     return places.filter((place) => {
       const matchesTier =
         activeFilter === 'all' || place.accessibility_tier === activeFilter;
       const matchesQuery =
         !searchQuery.trim() ||
-        place.name_ar.includes(searchQuery.trim()) ||
-        (place.formatted_address?.includes(searchQuery.trim()) ?? false);
+        matchesArabicQuery(place.name_ar, searchQuery) ||
+        matchesArabicQuery(place.formatted_address ?? '', searchQuery);
       const matchesFeatures =
         selectedFeatures.length === 0 ||
         ((!selectedFeatures.includes('ramp') || place.has_ramp) &&
@@ -307,8 +317,12 @@ export function MapExplorer() {
     });
   }, [places, activeFilter, searchQuery, selectedFeatures]);
 
+  useEffect(() => {
+    setVisibleCount(24);
+  }, [searchQuery, activeFilter, selectedCategory, selectedFeatures]);
+
   const filteredParking = useMemo(() => {
-    if (activeFilter === 'accessible' || activeFilter === 'partial') return [];
+    if (activeFilter === 'accessible' || activeFilter === 'partial' || activeFilter === 'transit') return [];
     // Hide generic parking garages when user is filtering places by attributes or category
     if (
       activeFilter !== 'parking' &&
@@ -322,10 +336,12 @@ export function MapExplorer() {
         heightNum <= 0 ||
         (lot.max_height_cm !== null && lot.max_height_cm >= heightNum);
       const matchesQuery =
-        !searchQuery.trim() || lot.name_ar.includes(searchQuery.trim());
+        !searchQuery.trim() || matchesArabicQuery(lot.name_ar, searchQuery);
       return matchesHeight && matchesQuery;
     });
   }, [parkingLots, activeFilter, selectedFeatures, selectedCategory, vehicleHeightCm, searchQuery]);
+
+  const visiblePlaces = useMemo(() => filteredPlaces.slice(0, visibleCount), [filteredPlaces, visibleCount]);
 
   const handleCityChange = (nextCity: CityKey) => {
     setCity(nextCity);
@@ -399,6 +415,8 @@ export function MapExplorer() {
         onMinHeight220Change={setMinHeight220}
         maxHub150={maxHub150}
         onMaxHub150Change={setMaxHub150}
+        showTransitStops={showTransitStops}
+        onToggleTransitStops={() => setShowTransitStops((v) => !v)}
       />
 
       {/* Full-Height Split-Screen Explorer */}
@@ -424,7 +442,7 @@ export function MapExplorer() {
           {isLoading && <TareeqWheelchairLoader />}
 
           {!isLoading &&
-            filteredPlaces.map((place) => (
+            visiblePlaces.map((place) => (
               <PlaceListCard
                 key={place.id}
                 place={place}
@@ -495,6 +513,7 @@ export function MapExplorer() {
               center={center}
               places={filteredPlaces}
               parkingLots={filteredParking}
+              showTransitStops={activeFilter === 'transit' || showTransitStops}
               onSelectPlace={handleSelectPlace}
               onSelectParking={(lot) => {
                 setSelectedId(lot.id);
@@ -502,7 +521,7 @@ export function MapExplorer() {
               }}
             />
 
-            <MapLegend />
+            <MapLegend showTransit={activeFilter === 'transit' || showTransitStops} />
           </div>
         )}
       </div>

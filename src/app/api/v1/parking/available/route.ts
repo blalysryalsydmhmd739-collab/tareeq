@@ -5,6 +5,10 @@ import { haversineDistanceMeters } from '@/lib/places-service';
 import { getSupabaseServerClient } from '@/lib/supabase';
 import { availableParkingQuerySchema } from '@/lib/validators';
 
+const PUBLIC_CACHE_HEADERS = {
+  'Cache-Control': 'public, s-maxage=300, stale-while-revalidate=3600',
+};
+
 export async function GET(request: NextRequest) {
   const { searchParams } = new URL(request.url);
   const parsed = availableParkingQuerySchema.safeParse({
@@ -85,10 +89,7 @@ export async function GET(request: NextRequest) {
           })
       );
 
-      return NextResponse.json({
-        parking_lots: parkingLots,
-        count: parkingLots.length,
-      });
+      return NextResponse.json({ parking_lots: parkingLots, count: parkingLots.length }, { headers: PUBLIC_CACHE_HEADERS });
     }
 
     const fallbackLots = deduplicateParkingLots(
@@ -129,10 +130,7 @@ export async function GET(request: NextRequest) {
       })
     );
 
-    return NextResponse.json({
-      parking_lots: fallbackLots,
-      count: fallbackLots.length,
-    });
+    return NextResponse.json({ parking_lots: fallbackLots, count: fallbackLots.length }, { headers: PUBLIC_CACHE_HEADERS });
   } catch (error) {
     console.error('[GET /api/v1/parking/available] Unexpected error:', error);
     return NextResponse.json(

@@ -13,12 +13,17 @@ import {
 } from '@/lib/places-service';
 import { nearbyPlacesQuerySchema } from '@/lib/validators';
 import { clampInlandAlexandria } from '@/lib/geo-bounds';
+import { matchesArabicQuery } from '@/lib/arabic-search';
 
 interface NearbyPlacesResponsePayload {
   places: Array<UnifiedNearbyPlace & { tier_label_ar: string }>;
   source: 'google_places_new' | 'supabase_seed';
   cached: boolean;
 }
+
+const PUBLIC_CACHE_HEADERS = {
+  'Cache-Control': 'public, s-maxage=300, stale-while-revalidate=3600',
+};
 
 export async function GET(request: NextRequest) {
   const { searchParams } = new URL(request.url);
@@ -53,10 +58,10 @@ export async function GET(request: NextRequest) {
 
   const cachedPayload = await getCachedNearbyPlaces<NearbyPlacesResponsePayload>(cellKey);
   if (cachedPayload) {
-    return NextResponse.json({
-      ...cachedPayload,
-      cached: true,
-    });
+    return NextResponse.json(
+      { ...cachedPayload, cached: true },
+      { headers: PUBLIC_CACHE_HEADERS }
+    );
   }
 
   try {
@@ -72,7 +77,7 @@ export async function GET(request: NextRequest) {
     let filtered = filterPlacesByFeatures(places, featureList);
     if (q) {
       filtered = filtered.filter(
-        (p) => p.name_ar.includes(q) || (p.formatted_address?.includes(q) ?? false)
+        (p) => matchesArabicQuery(p.name_ar, q) || matchesArabicQuery(p.formatted_address ?? '', q)
       );
     }
 
@@ -96,7 +101,7 @@ export async function GET(request: NextRequest) {
       await setCachedNearbyPlaces(cellKey, payload);
     }
 
-    return NextResponse.json(payload);
+    return NextResponse.json(payload, { headers: PUBLIC_CACHE_HEADERS });
   } catch (error) {
     console.error('[GET /api/v1/places/nearby] Unexpected error:', error);
     return NextResponse.json(

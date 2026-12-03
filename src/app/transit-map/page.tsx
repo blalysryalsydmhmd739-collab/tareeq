@@ -1,19 +1,18 @@
-import type { Metadata } from 'next';
+'use client';
+
+import dynamic from 'next/dynamic';
 import { Navbar } from '@/components/Navbar';
-import { TransitNetworkGraph } from '@/components/transit-graph/TransitNetworkGraph';
 
-export const metadata: Metadata = {
-  title: 'شبكة المواصلات — طريق',
-  description:
-    'رسم تفاعلي لشبكة ترام وأتوبيس وميني باص ومشروع الإسكندرية مع المسارات والأجرة وإمكانية الوصول.',
-};
+const TransitNetworkGraph = dynamic(
+  () => import('@/components/transit-graph/TransitNetworkGraph').then((m) => m.TransitNetworkGraph),
+  { ssr: false }
+);
 
-export default async function TransitMapPage({
+export default function TransitMapPage({
   searchParams,
 }: {
-  searchParams: Promise<{ stop?: string }>;
+  searchParams: { stop?: string };
 }) {
-  const params = await searchParams;
 
   return (
     <div dir="rtl" className="flex h-[100dvh] flex-col overflow-hidden bg-slate-50">
@@ -25,7 +24,7 @@ export default async function TransitMapPage({
         className="flex h-[calc(100dvh-4rem)] min-h-0 flex-1 flex-col focus:outline-none"
       >
         <div className="min-h-0 flex-1">
-          <TransitNetworkGraph initialStopName={params.stop ?? null} />
+          <TransitNetworkGraph initialStopName={searchParams.stop ?? null} />
         </div>
       </main>
     </div>

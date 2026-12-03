@@ -64,3 +64,9 @@
 6. **Context & Render Discipline**: Keep React Contexts split (state vs. actions, static prefs vs. volatile audio/live state) and memoize heavy Leaflet map layers to prevent full-tree re-renders.
 7. **Lazy Static Fallbacks**: Always load large static JSON fallback datasets via dynamic `await import(...)` only on DB fallback paths.
 8. **Dead Code & Dependency Hygiene**: Whenever a component or library is replaced, delete the old file and uninstall unused npm packages in the same commit.
+9. **Mandatory Path, Docs & Graph Sync on Refactor** (NEW): Whenever any file is created, renamed, split, moved, or deleted:
+   - Run `grep -r "oldPath" README.md PROGRESS.md docs/ .antigravity/ tests/ scripts/` to find all stale references
+   - Update every stale path in the same commit
+   - If `graphify` is installed, run it to refresh `graphify-out/graph.json`, `graphify-out/GRAPH_REPORT.md`, and `graphify-out/graph.html`
+   - Commit message example: `refactor: split PlaceDetailDrawer + sync paths/docs/graph`
+   - Verification: Run `scripts/verify-paths.sh` (if available) before pushing to ensure no broken paths remain

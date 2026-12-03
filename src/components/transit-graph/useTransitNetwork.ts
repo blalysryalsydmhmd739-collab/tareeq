@@ -9,6 +9,7 @@ import {
   type GraphNode,
   type TransitNetworkResponse,
 } from '@/lib/transit/types';
+import { cachedFetchJson } from '@/lib/services/client-cache';
 
 const EMPTY_GRAPH: { nodes: GraphNode[]; edges: GraphEdge[] } = { nodes: [], edges: [] };
 
@@ -26,11 +27,10 @@ export function useTransitNetwork() {
     let cancelled = false;
     setLoading(true);
     setError(false);
-    fetch('/api/v1/transit/network')
-      .then(async (response) => {
-        if (!response.ok) throw new Error('network');
-        return (await response.json()) as TransitNetworkResponse;
-      })
+    cachedFetchJson<TransitNetworkResponse>(
+      `transit-network-${reloadToken}`,
+      '/api/v1/transit/network'
+    )
       .then((payload) => {
         if (!cancelled) {
           setData(payload);

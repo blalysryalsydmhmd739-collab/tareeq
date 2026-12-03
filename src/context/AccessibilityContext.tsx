@@ -1,7 +1,7 @@
 'use client';
 
 import React, { createContext, useContext, useEffect, useState } from 'react';
-import { MotionConfig } from 'framer-motion';
+import { domAnimation, LazyMotion, MotionConfig } from 'framer-motion';
 import {
   getDirectionForLanguage,
   type AccessibilityNeed,
@@ -191,8 +191,9 @@ export function AccessibilityProvider({
 
   return (
     <MotionConfig reducedMotion={reducedMotion}>
-      <AccessibilityContext.Provider
-        value={{
+      <LazyMotion features={domAnimation}>
+        <AccessibilityContext.Provider
+          value={{
           themeMode,
           setThemeMode: setThemeModeState,
           toggleHighContrast: () =>
@@ -229,7 +230,8 @@ export function AccessibilityProvider({
         >
           {children}
         </div>
-      </AccessibilityContext.Provider>
+        </AccessibilityContext.Provider>
+      </LazyMotion>
     </MotionConfig>
   );
 }

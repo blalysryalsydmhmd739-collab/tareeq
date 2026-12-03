@@ -2,6 +2,8 @@
  * Shared geospatial distance and coordinate utilities.
  */
 
+import { normalizeArabic } from '@/lib/arabic-search';
+
 const EARTH_RADIUS_M = 6371000;
 
 /**
@@ -34,7 +36,7 @@ export function deduplicateParkingLots<
   const seenNames = new Set<string>();
 
   for (const lot of lots) {
-    const normalizedName = lot.name_ar.trim().toLowerCase();
+    const normalizedName = normalizeArabic(lot.name_ar);
     if (seenNames.has(normalizedName)) continue;
 
     const isTooClose = unique.some(

@@ -1,9 +1,10 @@
 'use client';
 
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import type { ExplorerParking, ExplorerPlace } from '@/components/MapExplorer';
+import { TransitStopsLayer } from '@/components/map/TransitStopsLayer';
 
 interface LeafletFallbackMapProps {
   center: { lat: number; lng: number };
@@ -11,9 +12,14 @@ interface LeafletFallbackMapProps {
   parkingLots: ExplorerParking[];
   onSelectPlace: (place: ExplorerPlace) => void;
   onSelectParking: (lot: ExplorerParking) => void;
+  showTransitStops?: boolean;
 }
 
+const markerIconCache = new Map<string, L.DivIcon>();
+
 function createMarkerIcon(kind: 'accessible' | 'partial' | 'parking'): L.DivIcon {
+  const cached = markerIconCache.get(kind);
+  if (cached) return cached;
   const color =
     kind === 'accessible' ? '#059669' : kind === 'partial' ? '#D97706' : '#2563EB';
   const symbol =
@@ -25,12 +31,14 @@ function createMarkerIcon(kind: 'accessible' | 'partial' | 'parking'): L.DivIcon
 
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32"><circle cx="16" cy="16" r="14" fill="${color}" stroke="white" stroke-width="2.5"/>${symbol}</svg>`;
 
-  return L.divIcon({
+  const icon = L.divIcon({
     html: svg,
     className: 'tareeq-leaflet-marker',
     iconSize: [32, 32],
     iconAnchor: [16, 16],
   });
+  markerIconCache.set(kind, icon);
+  return icon;
 }
 
 export function LeafletFallbackMap({
@@ -39,10 +47,12 @@ export function LeafletFallbackMap({
   parkingLots,
   onSelectPlace,
   onSelectParking,
+  showTransitStops = false,
 }: LeafletFallbackMapProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<L.Map | null>(null);
   const layerGroupRef = useRef<L.LayerGroup | null>(null);
+  const [mapInstance, setMapInstance] = useState<L.Map | null>(null);
 
   useEffect(() => {
     if (!containerRef.current || mapRef.current) return;
@@ -51,6 +61,7 @@ export function LeafletFallbackMap({
       center: [center.lat, center.lng],
       zoom: 13,
       zoomControl: true,
+      preferCanvas: true,
     });
 
     L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
@@ -61,6 +72,7 @@ export function LeafletFallbackMap({
     const layerGroup = L.layerGroup().addTo(map);
     mapRef.current = map;
     layerGroupRef.current = layerGroup;
+    setMapInstance(map);
 
     const handleResize = () => map.invalidateSize();
     window.addEventListener('resize', handleResize);
@@ -79,6 +91,7 @@ export function LeafletFallbackMap({
       map.remove();
       mapRef.current = null;
       layerGroupRef.current = null;
+      setMapInstance(null);
     };
   }, [center.lat, center.lng]);
 
@@ -129,6 +142,11 @@ export function LeafletFallbackMap({
         ref={containerRef}
         className="h-full w-full"
         aria-label="خريطة تفاعلية للأماكن والمواقف"
+      />
+      <TransitStopsLayer
+        map={mapInstance}
+        show={showTransitStops}
+        userCenter={{ lat: center.lat, lng: center.lng }}
       />
     </div>
   );

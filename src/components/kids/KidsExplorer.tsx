@@ -2,8 +2,8 @@
 
 import React, { useEffect, useMemo, useState } from 'react';
 import { Sparkles } from 'lucide-react';
+import dynamic from 'next/dynamic';
 import type { ExplorerPlace } from '@/components/MapExplorer';
-import { KidsBadgeDrawer } from '@/components/kids/KidsBadgeDrawer';
 import { KidsPlaceCard } from '@/components/kids/KidsPlaceCard';
 import { TareeqMascot } from '@/components/kids/TareeqMascot';
 import { TareeqWheelchairLoader } from '@/components/ui/TareeqWheelchairLoader';
@@ -15,6 +15,11 @@ import {
   saveGuestBadges,
   type KidsBadgeCode,
 } from '@/lib/kids-badges';
+
+const KidsBadgeDrawer = dynamic(
+  () => import('@/components/kids/KidsBadgeDrawer').then((m) => m.KidsBadgeDrawer),
+  { ssr: false }
+);
 
 interface KidsExplorerProps {
   places: ExplorerPlace[];

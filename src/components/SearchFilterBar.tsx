@@ -1,19 +1,21 @@
 'use client';
 
 import React, { useEffect, useRef, useState } from 'react';
-import { ChevronDown, LocateFixed, Mic, Search, SlidersHorizontal, Sparkles, X } from 'lucide-react';
+import { ChevronDown, LocateFixed, Mic, Search, SlidersHorizontal, Sparkles, TrainFront, X } from 'lucide-react';
 import { SuggestPlaceModal } from '@/components/places/SuggestPlaceModal';
 import { FilterPopover } from '@/components/search/FilterPopover';
 import { ParkingSubFilters } from '@/components/search/ParkingSubFilters';
 import { StatusSegmentedControl } from '@/components/search/StatusSegmentedControl';
 import { useAccessibility } from '@/context/AccessibilityContext';
 import type { AccessibilityFeature, PlaceCategory } from '@/lib/places-service';
+import { shouldTriggerAiSearch, type AiSearchTrigger } from '@/lib/arabic-search';
+import { normalizeVoiceTranscript } from '@/lib/voice-search';
 import {
   MIC_DENIED_MESSAGE_AR,
   requestMicPermissionAndStart,
 } from '@/lib/voice-search';
 
-export type ExplorerFilter = 'all' | 'accessible' | 'partial' | 'parking';
+export type ExplorerFilter = 'all' | 'accessible' | 'partial' | 'parking' | 'transit';
 export type CityKey = 'alexandria';
 
 interface SearchFilterBarProps {
@@ -41,6 +43,8 @@ interface SearchFilterBarProps {
   onMinHeight220Change?: (v: boolean) => void;
   maxHub150?: boolean;
   onMaxHub150Change?: (v: boolean) => void;
+  showTransitStops?: boolean;
+  onToggleTransitStops?: () => void;
 }
 
 const FILTER_CHIPS: Array<{
@@ -63,6 +67,11 @@ const FILTER_CHIPS: Array<{
     id: 'parking',
     label: 'الجراجات',
     ariaLabel: 'عرض الجراجات ومواقف السيارات المخصصة فقط',
+  },
+  {
+    id: 'transit',
+    label: 'المواصلات',
+    ariaLabel: 'عرض محطات الترام والأتوبيس والميني باص والمشروع',
   },
 ];
 
@@ -102,6 +111,8 @@ export function SearchFilterBar({
   onMinHeight220Change,
   maxHub150 = false,
   onMaxHub150Change,
+  showTransitStops = false,
+  onToggleTransitStops,
 }: SearchFilterBarProps) {
   const { themeMode, preferredLanguage } = useAccessibility();
   const isHighContrast = themeMode === 'high_contrast';
@@ -114,6 +125,18 @@ export function SearchFilterBar({
   const [isFiltersOpen, setIsFiltersOpen] = useState(false);
   const filterBtnRef = useRef<HTMLButtonElement | null>(null);
   const recognitionRef = useRef<BrowserSpeechRecognition | null>(null);
+  const [inputValue, setInputValue] = useState(searchQuery);
+  const searchTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    setInputValue(searchQuery);
+  }, [searchQuery]);
+
+  useEffect(() => {
+    return () => {
+      if (searchTimerRef.current !== null) window.clearTimeout(searchTimerRef.current);
+    };
+  }, []);
 
   useEffect(() => {
     if (!isFiltersOpen) return;
@@ -127,40 +150,73 @@ export function SearchFilterBar({
     return () => document.removeEventListener('keydown', handleKeyDown);
   }, [isFiltersOpen]);
 
-  const handleAiSearch = async (queryToParse?: string) => {
-    const q = (queryToParse ?? searchQuery).trim();
+  const handleAiSearch = async (queryToParse?: string, _trigger: AiSearchTrigger = 'sparkles') => {
+    const q = (queryToParse ?? inputValue).trim();
     if (!q || isAiParsing) return;
 
     setIsAiParsing(true);
     setAiParsedNotice(null);
     try {
-      const res = await fetch('/api/v1/ai/parse-search', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ query: q }),
-      });
-      if (res.ok) {
-        const data = await res.json();
-        if (data.searchQuery !== undefined && data.searchQuery !== q) {
-          onSearchQueryChange(data.searchQuery);
-        }
-        if (data.category && data.category !== 'all') {
-          onCategoryChange(data.category);
-        }
-        if (data.status && data.status !== 'all') {
-          onFilterChange(data.status);
-        }
-        if (Array.isArray(data.features) && data.features.length > 0) {
-          onFeaturesChange(data.features);
-        }
-        setAiParsedNotice('تم تحليل البحث وتطبيق الفلاتر المناسبة بالذكاء الاصطناعي');
-        setTimeout(() => setAiParsedNotice(null), 4000);
+      const controller = new AbortController();
+      const timer = window.setTimeout(() => controller.abort(), 3000);
+      let data: Record<string, unknown> = {};
+      try {
+        const res = await fetch('/api/v1/ai/search', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ query: q }),
+          signal: controller.signal,
+        });
+        if (!res.ok) throw new Error('ai-search-failed');
+        data = (await res.json()) as Record<string, unknown>;
+      } finally {
+        window.clearTimeout(timer);
       }
+
+      if (data.searchQuery !== undefined && data.searchQuery !== q) {
+        onSearchQueryChange(String(data.searchQuery));
+      } else if (data.area && typeof data.area === 'string') {
+        onSearchQueryChange(data.area);
+      }
+      if (data.category && data.category !== 'all') onCategoryChange(data.category as Parameters<typeof onCategoryChange>[0]);
+      if (data.status && data.status !== 'all') onFilterChange(data.status as ExplorerFilter);
+
+      const appliedFeatures = new Set<AccessibilityFeature>(selectedFeatures);
+      if (Array.isArray(data.features)) {
+        for (const feature of data.features) {
+          if (feature === 'ramp' || feature === 'restroom' || feature === 'parking' || feature === 'kids') {
+            appliedFeatures.add(feature);
+          }
+        }
+      }
+      if (Array.isArray(data.accessibilityFilters)) {
+        for (const filter of data.accessibilityFilters) {
+          if (filter === 'wheelchair') appliedFeatures.add('ramp');
+          if (filter === 'kid_friendly') appliedFeatures.add('kids');
+          if (filter === 'fully_accessible') onFilterChange('accessible');
+        }
+      }
+      onFeaturesChange(Array.from(appliedFeatures));
+      setAiParsedNotice('تمت التصفية: المطابقات المطبقة بالذكاء الاصطناعي');
     } catch {
-      // Graceful fallback to normal search
+      // Graceful fallback to Tier 1 local search on rate limit/timeout.
     } finally {
       setIsAiParsing(false);
     }
+  };
+
+  const handleQueryChange = (value: string) => {
+    setInputValue(value);
+    if (searchTimerRef.current !== null) window.clearTimeout(searchTimerRef.current);
+    searchTimerRef.current = window.setTimeout(() => onSearchQueryChange(value), 250);
+  };
+
+  const flushQuery = () => {
+    if (searchTimerRef.current !== null) {
+      window.clearTimeout(searchTimerRef.current);
+      searchTimerRef.current = null;
+    }
+    onSearchQueryChange(inputValue);
   };
 
   const toggleFeature = (feat: AccessibilityFeature) => {
@@ -202,7 +258,7 @@ export function SearchFilterBar({
           rec.onresult = (event) => {
             const transcript = event.results[0]?.[0]?.transcript ?? '';
             if (transcript) {
-              onSearchQueryChange(transcript);
+              onSearchQueryChange(normalizeVoiceTranscript(transcript));
               setVoiceMessage(null);
             }
           };
@@ -281,12 +337,15 @@ export function SearchFilterBar({
             <input
               id="tareeq-search-input"
               type="search"
-              value={searchQuery}
-              onChange={(e) => onSearchQueryChange(e.target.value)}
+              value={inputValue}
+              onChange={(e) => handleQueryChange(e.target.value)}
               onKeyDown={(e) => {
                 if (e.key === 'Enter') {
                   e.preventDefault();
-                  void handleAiSearch();
+                  flushQuery();
+                  if (shouldTriggerAiSearch(inputValue, placesCount + parkingCount, 'enter')) {
+                    void handleAiSearch(inputValue, 'enter');
+                  }
                 }
               }}
               placeholder="ابحث عن مكان، أو اكتب طلبك باللغة الطبيعية..."
@@ -300,7 +359,7 @@ export function SearchFilterBar({
             {/* AI Natural Language Search Parser Button */}
             <button
               type="button"
-              onClick={() => void handleAiSearch()}
+              onClick={() => void handleAiSearch(undefined, 'sparkles')}
               disabled={isAiParsing}
               aria-label="بحث ذكي بالذكاء الاصطناعي (Gemini)"
               title="بحث ذكي بالذكاء الاصطناعي"
@@ -394,6 +453,21 @@ export function SearchFilterBar({
           </div>
 
           <SuggestPlaceModal />
+
+          <button
+            type="button"
+            onClick={onToggleTransitStops}
+            aria-pressed={showTransitStops}
+            aria-label="إظهار محطات المواصلات"
+            className={`inline-flex min-h-12 shrink-0 items-center justify-center gap-1.5 rounded-lg border px-3 text-xs font-bold ${
+              showTransitStops
+                ? 'border-[#0B4F4A] bg-[#0B4F4A] text-white'
+                : 'border-slate-300 bg-white text-slate-800 hover:bg-slate-50'
+            }`}
+          >
+            <TrainFront className="h-4 w-4" aria-hidden="true" />
+            <span className="hidden sm:inline">محطات المواصلات</span>
+          </button>
         </div>
 
         <StatusSegmentedControl
@@ -426,6 +500,26 @@ export function SearchFilterBar({
         className="mt-1.5 flex flex-wrap items-center gap-2 text-xs font-semibold opacity-80"
       >
         <span>{aiParsedNotice ?? voiceMessage ?? liveAnnouncement}</span>
+        {aiParsedNotice && (
+          <button
+            type="button"
+            onClick={() => setAiParsedNotice(null)}
+            aria-label="إخفاء رسالة البحث الذكي"
+            className="inline-flex h-7 w-7 items-center justify-center rounded-md border border-current/30 hover:opacity-70"
+          >
+            <X className="h-3.5 w-3.5" aria-hidden="true" />
+          </button>
+        )}
+        {!isLoading && !isAiParsing && inputValue.trim().length >= 2 && placesCount + parkingCount === 0 && (
+          <button
+            type="button"
+            onClick={() => void handleAiSearch(inputValue, 'zero-result-pill')}
+            className="inline-flex items-center gap-1 rounded-full border border-emerald-700 bg-emerald-50 px-2.5 py-1 text-xs font-bold text-emerald-900 hover:bg-emerald-100"
+          >
+            <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+            جرّب البحث الذكي بالـ AI
+          </button>
+        )}
         {voicePermissionDenied && (
           <button
             type="button"

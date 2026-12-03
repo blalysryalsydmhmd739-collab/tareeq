@@ -2,10 +2,15 @@
 
 import React from 'react';
 import { MapPin, Navigation, Share2 } from 'lucide-react';
+import dynamic from 'next/dynamic';
 import type { ExplorerPlace } from '@/components/MapExplorer';
-import { AnimatedTripTimeline } from '@/components/transit/AnimatedTripTimeline';
 import type { TripSegment } from '@/hooks/useLiveTripTracker';
 import { buildGoogleMapsDirectionsUrl } from '@/lib/geo-directions';
+
+const AnimatedTripTimeline = dynamic(
+  () => import('@/components/transit/AnimatedTripTimeline').then((m) => m.AnimatedTripTimeline),
+  { ssr: false }
+);
 
 interface PlaceNavigationActionsProps {
   place: ExplorerPlace;

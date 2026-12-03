@@ -92,8 +92,7 @@
 | :--- | :--- | :--- |
 | **Framework & UI** | Next.js `15.5.29` (Turbopack, App Router) | React `19.1.0`, TypeScript `5`, Tailwind CSS `4` |
 | **Motion & Icons** | Framer Motion `14.14.0`, Lucide React `1.82.0` | Accessible animations wrapped in `MotionConfig reducedMotion="user"`, zero raw emojis |
-| **Primary Maps** | `@vis.gl/react-google-maps` `1.10.2` | Google Maps JavaScript API & Google Places API (New) |
-| **Fallback Maps** | Leaflet `1.9.4`, OpenStreetMap | Zero-`<iframe>` interactive map fallback with custom color-coded SVG markers |
+| **Maps** | Leaflet `1.9.4` + OpenStreetMap (Fallback), Google Maps API for directions | Zero-iframe interactive map with custom SVG markers; Google Maps for turn-by-turn directions only |
 | **AI Engine** | `@google/genai` `3.6.1` (`gemini-2.5-flash`) | Server-side natural language search parsing, Vision Alt-Text, and adaptive summaries |
 | **Neural TTS** | `msedge-tts` `2.1.1` (`ar-EG-SalmaNeural`) | Zero-cloud-cost Egyptian Arabic neural speech synthesis with MongoDB caching |
 | **Auth & Spatial DB**| Supabase (`@supabase/supabase-js` `2.119.2`) | PostgreSQL `15` + PostGIS, Google OAuth, Storage (`report-photos`), RLS |
@@ -166,14 +165,15 @@ tareeq/
 │   │   ├── places/                   # PlaceDetailDrawer, SuggestPlaceModal
 │   │   ├── profile/                  # FamilyQrLinker UI
 │   │   ├── reports/                  # ReportPlaceForm & AI photo analysis
+│   │   ├── search/                   # SearchFilterBar, voice search, AI search controls
+│   │   ├── transit/                  # AnimatedTripTimeline, transit-related UI
+│   │   ├── transit-graph/            # TransitNetworkGraph, graph canvas, stop inspector
 │   │   ├── ui/                       # TareeqLogo, TareeqWheelchairLoader
-│   │   ├── AccessibilityToolbar.tsx
 │   │   ├── AuthButton.tsx
 │   │   ├── MapExplorer.tsx           # Split-screen orchestrator & view replacement
-│   │   ├── ModeSwitcher.tsx
 │   │   ├── Navbar.tsx                # Sticky navbar & quick accessibility popover
 │   │   ├── Providers.tsx
-│   │   └── SearchFilterBar.tsx       # Search, AI parser & filter controls
+│   │   └── [Deleted] AccessibilityToolbar.tsx, ModeSwitcher.tsx (merged into unified UI)
 │   ├── context/
 │   │   └── AccessibilityContext.tsx  # Global accessibility state provider
 │   ├── hooks/

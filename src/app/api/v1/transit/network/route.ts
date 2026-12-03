@@ -10,7 +10,7 @@ import type {
 const ALEXANDRIA_CENTER = { lat: 31.2, lng: 29.92 };
 const ALEXANDRIA_RADIUS_M = 60_000;
 const CACHE_HEADERS = {
-  'Cache-Control': 'public, s-maxage=300, stale-while-revalidate=600',
+  'Cache-Control': 'public, s-maxage=300, stale-while-revalidate=3600',
 };
 
 function toMode(value: unknown): TransitMode {

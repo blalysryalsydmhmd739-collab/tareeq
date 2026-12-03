@@ -2,6 +2,7 @@
 
 import { ArrowLeftRight, ChevronDown, MapPin } from 'lucide-react';
 import type { GraphNode, ShortestPathResult } from '@/lib/transit/types';
+import { OFFICIAL_2026_TARIFF_NOTE_AR, formatFareEgp } from '@/lib/transit/fare';
 
 interface TransitPathPlannerProps {
   nodes: GraphNode[];
@@ -148,8 +149,9 @@ export function TransitPathPlanner({
                 : `تحويل عند: ${path.transferHubs.join('، ')}`}
             </span>
             <span className="opacity-40" aria-hidden="true">|</span>
-            <span>الأجرة: {path.estimatedFareEgp.toFixed(2)} ج.م</span>
+            <span>الأجرة: {formatFareEgp(path.estimatedFareEgp)}</span>
             <span className="opacity-40" aria-hidden="true">|</span>
+            <span className="opacity-80">{OFFICIAL_2026_TARIFF_NOTE_AR}</span>
             <span className="opacity-80">{path.linesUsed.join(' ← ')}</span>
           </div>
         ) : pathRequested ? (

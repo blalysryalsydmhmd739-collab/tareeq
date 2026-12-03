@@ -3,6 +3,7 @@
 import { AlertTriangle, RotateCw, Route, X } from 'lucide-react';
 import { TareeqWheelchairLoader } from '@/components/ui/TareeqWheelchairLoader';
 import type { ShortestPathResult, TransitNetworkResponse } from '@/lib/transit/types';
+import { formatFareEgp } from '@/lib/transit/fare';
 
 interface TransitGraphStatusProps {
   loading: boolean;
@@ -14,10 +15,6 @@ interface TransitGraphStatusProps {
   path: ShortestPathResult | null;
   onOpenPathDetails: () => void;
   onClearPath: () => void;
-}
-
-function formatFareEgp(value: number): string {
-  return Number.isInteger(value) ? String(value) : value.toFixed(2);
 }
 
 export function TransitGraphStatus({
@@ -90,7 +87,7 @@ export function TransitGraphStatus({
               : `تحويل: ${path.transferHubs.join('، ')}`}
           </span>
           <span aria-hidden="true" className="opacity-40">•</span>
-          <span>{formatFareEgp(path.estimatedFareEgp)} ج.م</span>
+          <span>{formatFareEgp(path.estimatedFareEgp)}</span>
           <button
             type="button"
             onClick={onOpenPathDetails}

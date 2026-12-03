@@ -68,10 +68,11 @@ const FAMILY_STROLLER_CATEGORIES = new Set<PlaceCategory>([
  */
 export function isKidFriendlyPlace(place: {
   kids_friendly?: boolean;
+  kid_friendly?: boolean;
   has_ramp?: boolean;
   category?: PlaceCategory;
 }): boolean {
-  if (place.kids_friendly) return true;
+  if (place.kids_friendly || place.kid_friendly) return true;
   if (place.has_ramp && place.category && FAMILY_STROLLER_CATEGORIES.has(place.category)) {
     return true;
   }
