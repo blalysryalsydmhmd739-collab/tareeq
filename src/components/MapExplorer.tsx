@@ -103,14 +103,17 @@ const DEMO_PARKING_FALLBACK: ExplorerParking[] = [
   },
 ];
 
-// Code-split heavy map & detail components to reduce main thread blocking
+// Code-split heavy map & detail components to improve LCP and reduce main thread blocking
 const LeafletFallbackMap = dynamic(
   () => import('@/components/map/LeafletFallbackMap').then((m) => m.LeafletFallbackMap),
   { 
     ssr: false,
     loading: () => (
       <div className="flex h-full w-full items-center justify-center bg-slate-50">
-        <TareeqWheelchairLoader />
+        <div className="text-center">
+          <TareeqWheelchairLoader />
+          <p className="mt-2 text-sm text-slate-600">جاري تحميل الخريطة...</p>
+        </div>
       </div>
     ),
   }
@@ -121,8 +124,11 @@ const PlaceDetailDrawer = dynamic(
   { 
     ssr: false,
     loading: () => (
-      <div className="flex h-full w-full items-center justify-center">
-        <TareeqWheelchairLoader />
+      <div className="flex h-full w-full items-center justify-center bg-white">
+        <div className="text-center">
+          <TareeqWheelchairLoader />
+          <p className="mt-2 text-sm text-slate-600">جاري تحميل التفاصيل...</p>
+        </div>
       </div>
     ),
   }

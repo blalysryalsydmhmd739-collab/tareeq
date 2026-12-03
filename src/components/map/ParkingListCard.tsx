@@ -1,6 +1,6 @@
 'use client';
 
-import React from 'react';
+import React, { memo } from 'react';
 import { ParkingSquare } from 'lucide-react';
 import type { ExplorerParking } from '@/components/MapExplorer';
 import { ParkingOccupancyControl } from '@/components/parking/ParkingOccupancyControl';
@@ -12,14 +12,19 @@ interface ParkingListCardProps {
   onSelect: (lot: ExplorerParking) => void;
 }
 
-export function ParkingListCard({
+// Memoized to prevent unnecessary re-renders during list updates
+const ParkingListCardComponent = ({
   lot,
   isSelected,
   isHighContrast,
   onSelect,
-}: ParkingListCardProps) {
+}: ParkingListCardProps) => {
   return (
     <article
+      style={{
+        contentVisibility: 'auto',
+        containIntrinsicSize: '140px',
+      }}
       className={`rounded-2xl border p-4 shadow-sm transition-all hover:shadow-md ${
         isSelected
           ? isHighContrast
@@ -74,4 +79,7 @@ export function ParkingListCard({
       />
     </article>
   );
-}
+};
+
+// Export memoized version for performance
+export const ParkingListCard = memo(ParkingListCardComponent);
