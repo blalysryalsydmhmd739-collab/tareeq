@@ -2,9 +2,9 @@
 
 > **Mandatory:** read this file first at the start of every session, and update it before finishing.
 
-## 1. Latest Session: Path Audit & Documentation Sync
+## 1. Latest Session: Path Audit + Phase 2 Preparation
 
-### Documentation & Path Sync Audit (Complete)
+### Documentation & Path Sync Audit (Complete ✅)
 - [x] Identified 8 stale path references in README.md, PROGRESS.md, and `.antigravity/rules.md` post-modular refactoring.
 - [x] Updated README.md:
   - Removed references to deleted `AccessibilityToolbar.tsx` and `ModeSwitcher.tsx`
@@ -25,6 +25,28 @@
 - [x] Verified: `npm test` (133/133 passing ✅), `npx tsc --noEmit` (0 errors ✅), `npm run build` (28 routes, 0 errors ✅)
 - [x] Committed & pushed: `refactor: audit & sync paths/docs after modular refactoring` → `origin main`
 
+### Phase 2 Preparation (Ready for Execution ⏳)
+- [x] **Installed Supabase CLI** globally (`npm install -g supabase`)
+- [x] **Created consolidated migration script**: `supabase/migrations/CONSOLIDATED_ALEXANDRIA_NETWORK.sql`
+  - Merges 020_exact_alexandria_2026_fares.sql + 021_full_alexandria_network.sql
+  - Adds 77 transit stops across all Alexandria corridors (Coastal, Middle, Inland)
+  - Adds 20 cross-city connector lines with exact 2026 official fares (4.00–15.00 EGP)
+  - Idempotent (safe to re-run), includes verification queries
+- [x] **Created Phase 2 implementation plan**: `PHASE_2_PLAN.md`
+  - **Phase 2A**: Hybrid Arabic Search (Tier 1 local + Tier 2 AI on-demand) — 6-8 hours
+  - **Phase 2B**: Transit Stops Layer on Main Map (toggle, clustering, integration) — 6 hours
+  - **Phase 2C**: 60fps Performance Optimizations (virtualization, memoization, throttling) — 7 hours
+  - **Phase 2D**: Verification & Deployment (E2E tests, docs, smoke tests) — 4.5 hours
+  - **Total**: 17 tasks, ~24 hours effort
+- [x] **Verified API route structure**: `src/app/api/v1/transit/network/route.ts` confirmed ready for Phase 2B integration
+
+### 🚨 BLOCKING: Database Migration (5 minutes)
+**Action Required Before Phase 2 Start:**
+1. Go to: https://supabase.com/dashboard/project/kmnbdcdkbxmtveugajbz/sql/new
+2. Copy from: `supabase/migrations/CONSOLIDATED_ALEXANDRIA_NETWORK.sql`
+3. Paste and click "RUN"
+4. Verify: `SELECT COUNT(*) FROM transit_stops;` (should return 77+)
+
 ### New Files & Modules Discovered During Audit
 - ✅ `src/lib/arabic-search.ts` (exists; Tier 1 forgiving search + Tier 2 AI on user click)
 - ✅ `src/app/api/v1/ai/search/route.ts` (AI search endpoint)
@@ -33,6 +55,8 @@
 - ✅ `src/lib/transit/fare.ts` (2026 Alexandria fare calculations)
 - ✅ `supabase/migrations/020_exact_alexandria_2026_fares.sql` (live Alexandria fares)
 - ✅ `supabase/migrations/021_full_alexandria_network.sql` (full-city 77 stops, 12 lines)
+- ✅ `supabase/migrations/CONSOLIDATED_ALEXANDRIA_NETWORK.sql` (combined migration for easy deployment)
+- ✅ `PHASE_2_PLAN.md` (comprehensive 17-task roadmap for next features)
 
 ---
 
