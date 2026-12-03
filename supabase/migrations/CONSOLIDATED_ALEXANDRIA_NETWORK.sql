@@ -3,6 +3,22 @@
 -- https://supabase.com/dashboard/project/kmnbdcdkbxmtveugajbz/sql/new
 
 -- ============================================================================
+-- PART 0: Helper Function (Ensure coastline function exists)
+-- ============================================================================
+
+CREATE OR REPLACE FUNCTION public.alexandria_coastline_lat(p_lng DOUBLE PRECISION)
+RETURNS DOUBLE PRECISION
+LANGUAGE SQL
+IMMUTABLE
+AS $$
+  SELECT CASE
+    WHEN p_lng <= 29.915 THEN 31.198 + ((p_lng - 29.88) / (29.915 - 29.88)) * (31.215 - 31.198)
+    WHEN p_lng <= 29.965 THEN 31.215 + ((p_lng - 29.915) / (29.965 - 29.915)) * (31.245 - 31.215)
+    ELSE 31.245 + ((p_lng - 29.965) / (30.01 - 29.965)) * (31.275 - 31.245)
+  END;
+$$;
+
+-- ============================================================================
 -- PART 1: Exact Official Alexandria 2026 Transit Fares
 -- ============================================================================
 
