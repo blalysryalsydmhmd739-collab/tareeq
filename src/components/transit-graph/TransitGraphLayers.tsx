@@ -133,18 +133,14 @@ export const GraphEdgesLayer = memo(function GraphEdgesLayer({
         const modeMatches = activeMode === 'all' || edge.mode === activeMode;
         const accessMatches = !accessibleOnly || edge.isWheelchairAccessible;
 
-        let opacity = 0.8;
-        if (hasPath) opacity = inPath ? 1 : 0.13;
-        else if (hasEmphasis) opacity = inEmphasis ? 1 : 0.13;
+        let opacity = 0.82;
+        if (hasPath) opacity = inPath ? 1 : 0.14;
+        else if (hasEmphasis) opacity = inEmphasis ? 1 : 0.14;
         else if (focusNodeId) opacity = connected ? 1 : 0.15;
-        else if (!modeMatches || !accessMatches) opacity = 0.12;
+        else if (!modeMatches || !accessMatches) opacity = 0.14;
 
-        const baseWidth = isHighContrast ? 3.6 : 2.1;
-        const strokeWidth = inPath
-          ? baseWidth + (isHighContrast ? 2.5 : 2)
-          : connected && focusNodeId
-            ? baseWidth + 0.9
-            : baseWidth;
+        const baseWidth = 4.5;
+        const strokeWidth = inPath || (connected && focusNodeId) ? 6.5 : baseWidth;
         const color = isHighContrast
           ? MODE_HIGH_CONTRAST_COLORS[edge.mode]
           : MODE_COLORS[edge.mode];
@@ -155,9 +151,9 @@ export const GraphEdgesLayer = memo(function GraphEdgesLayer({
               <path
                 d={edge.pathD}
                 fill="none"
-                stroke="#000000"
-                strokeWidth={strokeWidth + 5}
-                strokeOpacity={opacity}
+                stroke="#ffffff"
+                strokeWidth={strokeWidth + 4}
+                strokeOpacity={inPath || connected ? 1 : 0}
                 strokeLinecap="round"
               />
             )}
@@ -168,9 +164,11 @@ export const GraphEdgesLayer = memo(function GraphEdgesLayer({
               strokeWidth={strokeWidth}
               strokeOpacity={opacity}
               strokeLinecap="round"
+              strokeLinejoin="round"
               strokeDasharray={inPath ? '11 7' : undefined}
               markerEnd={`url(#transit-arrow-${edge.mode})`}
               className={inPath && !isReducedMotion ? 'transit-flow-line' : undefined}
+              style={{ paintOrder: 'stroke fill' }}
             />
           </g>
         );

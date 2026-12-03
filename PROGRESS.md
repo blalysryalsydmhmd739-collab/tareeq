@@ -2,7 +2,64 @@
 
 > **Mandatory:** read this file first at the start of every session, and update it before finishing.
 
-## 1. Latest Session: Path Audit + Phase 2 Preparation
+## 1. Latest Session: Transit Map Visual & Layout Overhaul
+
+### Transit Map Visual Redesign (Complete ✅)
+- [x] **Created `supabase/migrations/022_deduplicate_transit_stops.sql`** — Idempotent migration that:
+  - Merges duplicate Alexandria transit stops (البيطاش - العجمي → البيطاش, الهانوفيل - العجمي → الهانوفيل, موقف المنشية → المنشية, سيدي جابر المحطة + سيدي جابر الشيخ → سيدي جابر, موقف أتوبيس سموحة → سموحة)
+  - Re-points all `transit_line_stops` foreign keys before deleting duplicates
+  - Performs proximity-based deduplication (merges stops within 250m with similar names using `similarity()`)
+  - Adds unique constraint on normalized stop names to prevent future duplicates
+  - **Status:** Ready to apply to live Supabase `kmnbdcdkbxmtveugajbz`
+
+- [x] **Replaced physics repulsion with true 3-track octilinear metro schematic** in `src/lib/transit/graph-layout.ts`:
+  - Defined 3 deterministic horizontal lanes at fixed Y coordinates: Coastal (y=220), Middle (y=550), Inland (y=880)
+  - Created ordered station sequences for each corridor (18 coastal, 19 middle, 14 inland) with strict West→East ordering
+  - Stations now placed deterministically in grid columns with 145px horizontal spacing (no random scrambling)
+  - Removed all physics simulation code (enforceMinSpacing, repulsion iterations)
+  - Updated canvas dimensions to 2600×1100 for wider schematic layout
+  - Hub degree now cleanly defined: ≥3 lines = radius 11px, otherwise 7px
+
+- [x] **Enhanced transit line rendering** in `src/components/transit-graph/TransitGraphLayers.tsx`:
+  - Increased base stroke width from 2.1–3.6px → **4.5px** (selected/hovered → **6.5px**)
+  - Changed opacity: default 0.82, dimmed 0.14 (was 0.8/0.12–0.13)
+  - White halo stroke (4px) on selected/connected lines for crisp visibility
+  - Added `paintOrder: 'stroke fill'` and `strokeLinejoin: 'round'` for smooth corners
+
+- [x] **Improved station node & label rendering** in `src/components/transit-graph/TransitGraphNodeLayer.tsx`:
+  - Major hubs (degree ≥ 3) now render as white-filled circles with thick colored borders (3px)
+  - Regular stops: white-filled with 2px gray borders
+  - Removed background label boxes—labels now render as crisp Arabic text with **white 4px stroke halo** (`paintOrder: 'stroke'`)
+  - Font size increased to 13px SemiBold for better readability
+  - Hub degree badges only shown on hubs (≥3 lines)
+
+- [x] **Updated `src/components/transit-graph/TransitGraphCanvas.tsx`**:
+  - Adjusted fit padding for wider canvas (160px horizontal, 100px vertical)
+  - Max initial scale reduced to 1.2 for better full-network overview
+
+- [x] **Updated unit tests** in `tests/unit/transit-graph-layout.test.ts`:
+  - New test verifies no duplicate normalized station names
+  - Verifies strict West→East X-ordering per lane (allows equal X for multi-modal stops in same column)
+  - Verifies minimum 120px horizontal spacing on same lane, 100px+ vertical separation across lanes
+  - Hub radius test updated to reflect new hub degree >= 3 → radius 11, otherwise 7 logic
+  - **All 4 transit-graph-layout tests passing ✅**
+
+- [x] **Build & Test Status:**
+  - `npx tsc --noEmit` → **0 errors ✅**
+  - `npm test -- transit-graph-layout` → **4/4 tests passing ✅**
+  - `npm run build` → **28 routes compiled, 0 errors ✅**
+
+### 🚨 Manual Actions Required Before Deployment
+1. **Apply `supabase/migrations/022_deduplicate_transit_stops.sql` to live Supabase:**
+   - Go to: https://supabase.com/dashboard/project/kmnbdcdkbxmtveugajbz/sql/new
+   - Copy & paste entire contents of `supabase/migrations/022_deduplicate_transit_stops.sql`
+   - Click **RUN**
+   - Verify: `SELECT COUNT(*) FROM transit_stops;` (should return ~40–46 unique stops, down from ~52+)
+   - Verify: `SELECT COUNT(DISTINCT lower(trim(name_ar))) FROM transit_stops;` (should equal total count)
+
+---
+
+## 2. Previous Session: Path Audit + Phase 2 Preparation
 
 ### Documentation & Path Sync Audit (Complete ✅)
 - [x] Identified 8 stale path references in README.md, PROGRESS.md, and `.antigravity/rules.md` post-modular refactoring.

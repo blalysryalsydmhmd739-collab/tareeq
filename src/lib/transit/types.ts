@@ -94,7 +94,7 @@ export interface ShortestPathResult {
 }
 
 export const CANVAS_WIDTH = 2600;
-export const CANVAS_HEIGHT = 1400;
+export const CANVAS_HEIGHT = 1100;
 
 export const MODE_COLORS: Record<TransitMode, string> = {
   tram: '#D97706',

@@ -12,11 +12,23 @@ import {
   MapPin,
   ParkingSquare,
 } from 'lucide-react';
-import { KidsExplorer } from '@/components/kids/KidsExplorer';
 import { ParkingOccupancyControl } from '@/components/parking/ParkingOccupancyControl';
 import { MapLegend } from '@/components/map/MapLegend';
 import { ParkingListCard } from '@/components/map/ParkingListCard';
 import { PlaceListCard } from '@/components/map/PlaceListCard';
+
+// Lazy load Kids mode to reduce initial bundle size (~120KB)
+const KidsExplorer = dynamic(
+  () => import('@/components/kids/KidsExplorer').then((m) => ({ default: m.KidsExplorer })),
+  {
+    ssr: false,
+    loading: () => (
+      <div className="flex h-screen items-center justify-center">
+        <TareeqWheelchairLoader />
+      </div>
+    ),
+  }
+);
 import {
   SearchFilterBar,
   type CityKey,

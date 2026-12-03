@@ -25,11 +25,99 @@ export {
 const PADDING_X = 160;
 const PADDING_Y = 140;
 
+// Deterministic 3-lane octilinear metro schematic layout (West → East)
+const LANE_Y = {
+  COASTAL: 220,     // Top lane: محور البحر / الكورنيش
+  MIDDLE: 550,      // Middle lane: محور أبوقير والترام
+  INLAND: 880,      // Bottom lane: المحور الداخلي والجنوبي
+};
+
+const METRO_CANVAS = { width: 2600, height: 1100 };
+const STATION_SPACING = 145; // Min horizontal gap between consecutive stations
+
+// Ordered station sequences per corridor (strict West → East)
+const COASTAL_STATIONS = [
+  'الهانوفيل', 'البيطاش', 'المكس', 'بحري', 'الأنفوشي', 'المنشية', 'محطة الرمل',
+  'الشاطبي', 'سبورتنج', 'ستانلي', 'جليم', 'سان ستيفانو', 'سيدي بشر', 'ميامي',
+  'المندرة', 'المنتزه', 'المعمورة', 'أبوقير',
+];
+
+const MIDDLE_STATIONS = [
+  'الدخيلة', 'الورديان', 'القباري', 'مينا البصل', 'كرموز', 'محطة مصر', 'الإبراهيمية',
+  'كامب شيزار', 'سيدي جابر', 'مصطفى كامل', 'بولكلي', 'فلمنج', 'باكوس', 'شدس',
+  'جناكليس', 'لوران', 'فيكتوريا', 'السيوف', 'العصافرة',
+];
+
+const INLAND_STATIONS = [
+  'العامرية', 'الكيلو 21', 'وادي القمر', 'غيط العنب', 'راغب', 'محرم بك', 'الموقف الجديد',
+  'سموحة', 'النزهة', 'العوايد', 'الساعة', 'أبو سليمان', '15 مايو', 'طوسون',
+];
+
+function normalizeStopForLayout(name: string): string {
+  const n = name.trim().toLowerCase();
+  // Remove common prefixes
+  const cleaned = n
+    .replace(/^موقف\s+/, '')
+    .replace(/^محطة\s+/, '')
+    .replace(/\s*-\s*العجمي$/, '')
+    .replace(/\s*المحطة$/, '')
+    .replace(/\s*الشيخ$/, '');
+  return cleaned;
+}
+
+function assignLaneAndColumn(
+  stop: { name: string }
+): { lane: number; column: number } {
+  const normalized = normalizeStopForLayout(stop.name);
+  
+  let column = -1;
+  let lane = -1;
+
+  // Check coastal corridor
+  for (let i = 0; i < COASTAL_STATIONS.length; i++) {
+    if (normalizeStopForLayout(COASTAL_STATIONS[i]) === normalized) {
+      lane = LANE_Y.COASTAL;
+      column = i;
+      break;
+    }
+  }
+
+  // Check middle corridor
+  if (column === -1) {
+    for (let i = 0; i < MIDDLE_STATIONS.length; i++) {
+      if (normalizeStopForLayout(MIDDLE_STATIONS[i]) === normalized) {
+        lane = LANE_Y.MIDDLE;
+        column = i;
+        break;
+      }
+    }
+  }
+
+  // Check inland corridor
+  if (column === -1) {
+    for (let i = 0; i < INLAND_STATIONS.length; i++) {
+      if (normalizeStopForLayout(INLAND_STATIONS[i]) === normalized) {
+        lane = LANE_Y.INLAND;
+        column = i;
+        break;
+      }
+    }
+  }
+
+  // Fallback: place unmapped stops at the end of middle lane
+  if (column === -1) {
+    lane = LANE_Y.MIDDLE;
+    column = MIDDLE_STATIONS.length;
+  }
+
+  return { lane, column };
+}
+
 export function buildTransitGraph(
   stops: NetworkStop[],
   lines: NetworkLine[],
-  width = CANVAS_WIDTH,
-  height = CANVAS_HEIGHT
+  width = METRO_CANVAS.width,
+  height = METRO_CANVAS.height
 ): { nodes: GraphNode[]; edges: GraphEdge[] } {
   const working = mergeDuplicateStops(stops);
   if (working.length === 0) return { nodes: [], edges: [] };
@@ -37,22 +125,8 @@ export function buildTransitGraph(
   const fallback = working[0]
     ? { lat: working[0].lat, lng: working[0].lng }
     : { lat: 31.2, lng: 29.92 };
-  const sequences = buildLineSequences(lines, working, fallback);
 
-  let minLat = Infinity;
-  let maxLat = -Infinity;
-  let minLng = Infinity;
-  let maxLng = -Infinity;
-  for (const stop of working) {
-    minLat = Math.min(minLat, stop.lat);
-    maxLat = Math.max(maxLat, stop.lat);
-    minLng = Math.min(minLng, stop.lng);
-    maxLng = Math.max(maxLng, stop.lng);
-  }
-  const latSpan = Math.max(maxLat - minLat, 0.012);
-  const lngSpan = Math.max(maxLng - minLng, 0.012);
-  const usableW = width - PADDING_X * 2;
-  const usableH = height - PADDING_Y * 2;
+  const sequences = buildLineSequences(lines, working, fallback);
 
   const lineSummaries = new Map<string, GraphLineSummary[]>();
   for (const { line, nodeIds } of sequences) {
@@ -72,92 +146,63 @@ export function buildTransitGraph(
     }
   }
 
+  // Assign deterministic lane + column positions
+  const stationPositions = new Map<string, { x: number; y: number; column: number }>();
+  const laneColumns = new Map<number, number[]>(); // lane → sorted list of columns
+
+  for (const stop of working) {
+    const { lane, column } = assignLaneAndColumn(stop);
+    if (!laneColumns.has(lane)) laneColumns.set(lane, []);
+    laneColumns.get(lane)!.push(column);
+  }
+
+  // Sort columns per lane and compute X positions
+  for (const [lane, columns] of laneColumns) {
+    const sorted = Array.from(new Set(columns)).sort((a, b) => a - b);
+    const startX = PADDING_X + 80;
+    for (let i = 0; i < sorted.length; i++) {
+      const col = sorted[i];
+      const x = startX + i * STATION_SPACING;
+      // Find all stops in this lane+column
+      for (const stop of working) {
+        const pos = assignLaneAndColumn(stop);
+        if (pos.lane === lane && pos.column === col) {
+          stationPositions.set(stop.id, { x, y: lane, column: col });
+        }
+      }
+    }
+  }
+
   const nodes: GraphNode[] = working
     .filter((stop) => (lineSummaries.get(stop.id)?.length ?? 0) > 0)
     .map((stop) => {
-    const passingLines = lineSummaries.get(stop.id) ?? [];
-    const hubDegree = passingLines.length;
-    const radius = 6.5 + Math.min(12, hubDegree * 2.25);
-    const x = PADDING_X + ((stop.lng - minLng) / lngSpan) * usableW;
-    const y = PADDING_Y + ((maxLat - stop.lat) / latSpan) * usableH;
-    return {
-      id: stop.id,
-      name: stop.name,
-      x: Number.isFinite(x) ? x : width / 2,
-      y: Number.isFinite(y) ? y : height / 2,
-      lat: stop.lat,
-      lng: stop.lng,
-      hubDegree,
-      radius,
-      isWheelchairAccessible: stop.isWheelchairAccessible,
-      hasVisualDisplays: stop.hasVisualDisplays,
-      hasAudioAnnouncements: stop.hasAudioAnnouncements,
-      isQuietFriendly: stop.isQuietFriendly,
-      lines: passingLines,
-      zone: getTransitZone(stop.lng),
-      labelX: x,
-      labelY: y + radius + 20,
-      labelWidth: estimateLabel(stop.name).width,
-      labelHeight: 22,
-    };
-  });
+      const passingLines = lineSummaries.get(stop.id) ?? [];
+      const hubDegree = passingLines.length;
+      const radius = hubDegree >= 3 ? 11 : 7;
+      const pos = stationPositions.get(stop.id) ?? { x: width / 2, y: height / 2, column: 0 };
+      return {
+        id: stop.id,
+        name: stop.name,
+        x: pos.x,
+        y: pos.y,
+        lat: stop.lat,
+        lng: stop.lng,
+        hubDegree,
+        radius,
+        isWheelchairAccessible: stop.isWheelchairAccessible,
+        hasVisualDisplays: stop.hasVisualDisplays,
+        hasAudioAnnouncements: stop.hasAudioAnnouncements,
+        isQuietFriendly: stop.isQuietFriendly,
+        lines: passingLines,
+        zone: getTransitZone(stop.lng),
+        labelX: pos.x,
+        labelY: pos.y + radius + 20,
+        labelWidth: estimateLabel(stop.name).width,
+        labelHeight: 22,
+      };
+    });
 
-  function enforceMinSpacing(nodes: GraphNode[], width: number, height: number, minDistance = 115): void {
-  for (let pass = 0; pass < 100; pass++) {
-    let moved = false;
-    for (let i = 0; i < nodes.length; i++) {
-      for (let j = i + 1; j < nodes.length; j++) {
-        let dx = nodes[j].x - nodes[i].x;
-        let dy = nodes[j].y - nodes[i].y;
-        let distance = Math.hypot(dx, dy);
-        if (distance < 0.01) { dx = 0.5 + (i % 3) * 0.25; dy = 0.5 + (j % 3) * 0.25; distance = Math.hypot(dx, dy); }
-        const need = Math.max(minDistance, nodes[i].radius + nodes[j].radius + 18);
-        if (distance >= need) continue;
-        moved = true;
-        const push = (need - distance) / distance;
-        nodes[i].x -= dx * push;
-        nodes[i].y -= dy * push;
-        nodes[j].x += dx * push;
-        nodes[j].y += dy * push;
-        nodes[i].x = Math.max(PADDING_X * 0.55, Math.min(width - PADDING_X * 0.55, nodes[i].x));
-        nodes[i].y = Math.max(PADDING_Y * 0.55, Math.min(height - PADDING_Y * 0.55, nodes[i].y));
-        nodes[j].x = Math.max(PADDING_X * 0.55, Math.min(width - PADDING_X * 0.55, nodes[j].x));
-        nodes[j].y = Math.max(PADDING_Y * 0.55, Math.min(height - PADDING_Y * 0.55, nodes[j].y));
-      }
-    }
-    if (!moved) break;
-  }
-}
-
-const anchors = nodes.map((node) => ({ x: node.x, y: node.y }));
-  for (let iteration = 0; iteration < 52; iteration++) {
-    for (let i = 0; i < nodes.length; i++) {
-      for (let j = i + 1; j < nodes.length; j++) {
-        let dx = nodes[j].x - nodes[i].x;
-        let dy = nodes[j].y - nodes[i].y;
-        let distance = Math.hypot(dx, dy);
-        if (distance < 0.01) {
-          // Coincident stops (e.g. tram + microbus stands) need a stable
-          // deterministic direction so repulsion can separate them.
-          dx = 0.012 + (i % 3) * 0.004;
-          dy = 0.012 + (j % 3) * 0.004;
-          distance = Math.hypot(dx, dy);
-        }
-        const minDistance = Math.max(115, nodes[i].radius + nodes[j].radius + 18);
-        if (distance >= minDistance) continue;
-        const push = ((minDistance - distance) / distance) * 0.42;
-        nodes[i].x -= dx * push;
-        nodes[i].y -= dy * push;
-        nodes[j].x += dx * push;
-        nodes[j].y += dy * push;
-      }
-      nodes[i].x += (anchors[i].x - nodes[i].x) * 0.07;
-      nodes[i].y += (anchors[i].y - nodes[i].y) * 0.07;
-      nodes[i].x = Math.max(PADDING_X * 0.55, Math.min(width - PADDING_X * 0.55, nodes[i].x));
-      nodes[i].y = Math.max(PADDING_Y * 0.55, Math.min(height - PADDING_Y * 0.55, nodes[i].y));
-    }
-  }
-  enforceMinSpacing(nodes, width, height, 115);
+  // No physics repulsion—stations are deterministically placed on 3-lane grid
   placeLabels(nodes, width, height);
 
   const nodeById = new Map(nodes.map((node) => [node.id, node]));

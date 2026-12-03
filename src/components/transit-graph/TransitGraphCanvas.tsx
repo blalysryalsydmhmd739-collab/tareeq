@@ -121,9 +121,9 @@ export function TransitGraphCanvas({
       onViewTransformChange({ x: 0, y: 0, scale: 1 });
       return;
     }
-    // Balanced margins on every side so nothing is clipped under chrome.
-    const padX = 140;
-    const padY = 120;
+    // Wider canvas requires more horizontal padding for the schematic layout
+    const padX = 160;
+    const padY = 100;
     let minX = Infinity;
     let maxX = -Infinity;
     let minY = Infinity;
@@ -139,7 +139,7 @@ export function TransitGraphCanvas({
     const scale = clamp(
       Math.min((CANVAS_WIDTH - 2 * padX) / width, (CANVAS_HEIGHT - 2 * padY) / height),
       MIN_SCALE,
-      1.5
+      1.2
     );
     const centerX = (minX + maxX) / 2;
     const centerY = (minY + maxY) / 2;

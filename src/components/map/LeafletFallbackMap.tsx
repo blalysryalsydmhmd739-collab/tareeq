@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useRef, useState, useMemo } from 'react';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import type { ExplorerParking, ExplorerPlace } from '@/components/MapExplorer';
@@ -102,31 +102,53 @@ export function LeafletFallbackMap({
     map.invalidateSize();
   }, [center.lat, center.lng]);
 
+  // Memoize marker creation to avoid expensive re-renders
+  // Only recreate when places/parkingLots arrays change length or specific IDs change
+  const placeMarkers = useMemo(() => {
+    return places.map((place) => ({
+      position: [place.lat, place.lng] as [number, number],
+      icon: createMarkerIcon(
+        place.accessibility_tier === 'accessible' ? 'accessible' : 'partial'
+      ),
+      title: `${place.name_ar} — ${place.tier_label_ar}`,
+      data: place,
+    }));
+  }, [places.length, places.map(p => p.id).join(',')]);
+
+  const parkingMarkers = useMemo(() => {
+    return parkingLots.map((lot) => ({
+      position: [lot.lat, lot.lng] as [number, number],
+      icon: createMarkerIcon('parking'),
+      title: `${lot.name_ar} — جراج متاح`,
+      data: lot,
+    }));
+  }, [parkingLots.length, parkingLots.map(p => p.id).join(',')]);
+
   useEffect(() => {
     const layerGroup = layerGroupRef.current;
     if (!layerGroup) return;
     layerGroup.clearLayers();
 
-    for (const place of places) {
-      const marker = L.marker([place.lat, place.lng], {
-        icon: createMarkerIcon(
-          place.accessibility_tier === 'accessible' ? 'accessible' : 'partial'
-        ),
-        title: `${place.name_ar} — ${place.tier_label_ar}`,
+    // Add place markers from memoized data
+    for (const markerData of placeMarkers) {
+      const marker = L.marker(markerData.position, {
+        icon: markerData.icon,
+        title: markerData.title,
       });
-      marker.on('click', () => onSelectPlace(place));
+      marker.on('click', () => onSelectPlace(markerData.data));
       marker.addTo(layerGroup);
     }
 
-    for (const lot of parkingLots) {
-      const marker = L.marker([lot.lat, lot.lng], {
-        icon: createMarkerIcon('parking'),
-        title: `${lot.name_ar} — جراج متاح`,
+    // Add parking markers from memoized data
+    for (const markerData of parkingMarkers) {
+      const marker = L.marker(markerData.position, {
+        icon: markerData.icon,
+        title: markerData.title,
       });
-      marker.on('click', () => onSelectParking(lot));
+      marker.on('click', () => onSelectParking(markerData.data));
       marker.addTo(layerGroup);
     }
-  }, [places, parkingLots, onSelectPlace, onSelectParking]);
+  }, [placeMarkers, parkingMarkers, onSelectPlace, onSelectParking]);
 
   return (
     /*

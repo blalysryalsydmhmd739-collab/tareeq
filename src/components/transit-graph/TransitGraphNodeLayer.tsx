@@ -62,8 +62,10 @@ export const GraphNodesLayer = memo(function GraphNodesLayer({
           ? '#FACC15'
           : MODE_COLORS[primaryMode] ?? MODE_COLORS.bus;
         const isHub = node.hubDegree >= 3;
-        const fill = isHighContrast ? '#000000' : isHub ? accent : '#FFFFFF';
-        const innerText = isHighContrast ? '#FACC15' : isHub ? '#FFFFFF' : accent;
+        const fill = isHighContrast ? '#000000' : '#FFFFFF';
+        const stroke = isHighContrast ? '#FACC15' : isHub ? accent : '#475569';
+        const strokeWidth = isHub ? 3 : 2;
+        const innerText = isHighContrast ? '#FACC15' : isHub ? accent : '#475569';
         const localLabelX = node.labelX - node.x;
         const localLabelY = node.labelY - node.y;
         const labelDistance = Math.hypot(localLabelX, localLabelY);
@@ -135,16 +137,16 @@ export const GraphNodesLayer = memo(function GraphNodesLayer({
             <circle
               r={node.radius}
               fill={fill}
-              stroke={isHighContrast ? '#FACC15' : accent}
-              strokeWidth={isHighContrast ? 3 : isHub ? 2.4 : 2.2}
+              stroke={stroke}
+              strokeWidth={strokeWidth}
             />
 
-            {node.hubDegree > 0 && (
+            {isHub && node.hubDegree > 0 && (
               <text
                 y={4}
                 textAnchor="middle"
-                fontSize={node.hubDegree >= 10 ? 10 : 11}
-                fontWeight={800}
+                fontSize={node.hubDegree >= 10 ? 9 : 10}
+                fontWeight={700}
                 fill={innerText}
                 pointerEvents="none"
               >
@@ -190,22 +192,24 @@ export const GraphNodesLayer = memo(function GraphNodesLayer({
 
             {showLabel && (
               <g transform={`translate(${localLabelX}, ${localLabelY})`} pointerEvents="none">
-                <rect
-                  x={-node.labelWidth / 2}
-                  y={-node.labelHeight / 2}
-                  width={node.labelWidth}
-                  height={node.labelHeight}
-                  rx={6}
-                  fill={isHighContrast ? '#000000' : '#FFFFFF'}
-                  fillOpacity={isHighContrast ? 1 : 0.94}
-                  stroke={isHighContrast ? '#FACC15' : isHub ? accent : '#E2E8F0'}
-                  strokeWidth={isHighContrast ? 1.6 : 1}
-                />
                 <text
                   textAnchor="middle"
                   y={4.5}
-                  fontSize={12}
-                  fontWeight={isHub ? 800 : 650}
+                  fontSize={13}
+                  fontWeight={600}
+                  fill="#FFFFFF"
+                  stroke="#FFFFFF"
+                  strokeWidth={4}
+                  paintOrder="stroke"
+                  style={{ paintOrder: 'stroke fill' }}
+                >
+                  {node.name}
+                </text>
+                <text
+                  textAnchor="middle"
+                  y={4.5}
+                  fontSize={13}
+                  fontWeight={600}
                   fill={isHighContrast ? '#FACC15' : '#0F172A'}
                 >
                   {node.name}
