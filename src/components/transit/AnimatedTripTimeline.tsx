@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import { motion, useReducedMotion } from 'framer-motion';
+import { m as motion, useReducedMotion } from 'framer-motion';
 import { Bus, BusFront, CarFront, CarTaxiFront, Flag, Footprints, MapPin, TramFront } from 'lucide-react';
 import { useLiveTripTracker, type TripSegment } from '@/hooks/useLiveTripTracker';
 

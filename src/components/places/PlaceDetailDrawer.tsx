@@ -3,7 +3,7 @@
 import React, { useEffect, useState } from 'react';
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
-import { motion, useReducedMotion } from 'framer-motion';
+import { m as motion, useReducedMotion } from 'framer-motion';
 import {
   AlertTriangle,
   ArrowRight,
@@ -41,16 +41,21 @@ import { PlaceAiSummaryCard } from '@/components/places/PlaceAiSummaryCard';
 import { PlaceNavigationActions } from '@/components/places/PlaceNavigationActions';
 import { ShowToDriverModal } from '@/components/places/ShowToDriverModal';
 import { ReportPlaceForm } from '@/components/reports/ReportPlaceForm';
-import { AnimatedTripTimeline } from '@/components/transit/AnimatedTripTimeline';
 import { useAccessibility } from '@/context/AccessibilityContext';
 import type { TripSegment } from '@/hooks/useLiveTripTracker';
 import { formatPlaceSpeechSummary, formatTransitNarration, usePlaceSpeech } from '@/hooks/usePlaceSpeech';
 import { isFavoritePlace, toggleFavoritePlace } from '@/lib/favorites';
 import { buildGoogleMapsDirectionsUrl } from '@/lib/geo-directions';
 
+// Code-split heavy map and animation components to reduce initial JS execution
 const LeafletFallbackMap = dynamic(
   () => import('@/components/map/LeafletFallbackMap').then((m) => m.LeafletFallbackMap),
   { ssr: false }
+);
+
+const AnimatedTripTimeline = dynamic(
+  () => import('@/components/transit/AnimatedTripTimeline').then((m) => m.AnimatedTripTimeline),
+  { ssr: false, loading: () => <div className="h-24 animate-pulse rounded-xl bg-slate-100" /> }
 );
 
 interface PlaceDetailDrawerProps {

@@ -1,6 +1,7 @@
 'use client';
 
 import React from 'react';
+import { LazyMotion, domAnimation, MotionConfig } from 'framer-motion';
 import {
   AccessibilityProvider,
   useAccessibility,
@@ -12,5 +13,11 @@ export function useAccessibilityMode() {
 }
 
 export function Providers({ children }: { children: React.ReactNode }) {
-  return <AccessibilityProvider>{children}</AccessibilityProvider>;
+  return (
+    <LazyMotion features={domAnimation} strict>
+      <MotionConfig reducedMotion="user">
+        <AccessibilityProvider>{children}</AccessibilityProvider>
+      </MotionConfig>
+    </LazyMotion>
+  );
 }

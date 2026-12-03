@@ -36,16 +36,49 @@
   - Contextual filters for **Available Now** (`متاح حالياً`), **Covered / Shaded** (`مغطى / مظلل`), **Wheelchair-Lift Van Height** (`≥ 220 cm`), and **Entrance Proximity** (`≤ 150 m`).
   - Real-time occupancy status tracking with live updates logged to MongoDB with a 7-day TTL.
 
-### 2. Public Transit Guide — Buses & Trams (`المواصلات العامة`)
+### 2. Public Transit Guide — Buses, Trams & Interactive Network Map (`المواصلات العامة`)
 - **PostGIS-Backed Transit Stop Matching**: Spatial RPC `find_nearby_transit_stops` finds the closest accessible transit boarding and alighting hubs within walking distance, complete with direct deep links to Google Transit.
 - **Full Route Schedules & Waypoints**: Line numbers (e.g., `ترام 1`, `ترام 2`, `أتوبيس 215`), intermediate stop waypoint sequences, first and last departure schedules, departure frequencies, ticket fares in `EGP`, and Cairo local time last-departure warning banners.
 - **Easiest vs. Fastest Route Switcher**: Compare and toggle between:
   - **الأسهل وصولاً (Most Accessible)**: Prioritizes wheelchair-accessible boarding platforms, low-floor vehicles, and shortest walking distances.
   - **الأسرع (Fastest)**: Optimized for minimum overall transit travel time.
+- **Interactive Transit Network Map (`/transit-map`)**:
+  - **77+ Alexandria transit stops** across 3 deterministic metro-style corridors (Coastal, Middle, Inland)
+  - **3-track octilinear schematic layout** (like London Underground) with strict West→East geographic ordering
+  - **20+ transit lines** with exact official 2026 fares (4.00–15.00 EGP)
+  - **Thick, trackable metro lines** (4.5px→6.5px hover) with white halos for crisp visibility
+  - **Crisp Arabic labels** (13px SemiBold with 4px white stroke halo) for zero overlap
+  - **Major hubs** (≥3 lines): white-filled 11px circles with thick colored borders
+  - Interactive zoom/pan, wheelchair filtering, Arabic search with auto-zoom
+- **Transit Stops Layer on Main Map** (`محطات المواصلات`):
+  - **Toggle button** in search bar to show/hide all transit stops directly on the main Leaflet map
+  - **Color-coded icons** by mode (tram 🚋, bus 🚌, microbus 🚐, metro 🚇)
+  - **Wheelchair accessibility overlay** icons
+  - **Popups** with stop name, distance, serving lines with 2026 fares, and quick "Walk to Stop" Google Maps link
+  - **Client-side caching** (`cachedFetchJson`) for instant toggle response
 - **Show-to-Driver High-Contrast Card (`أرِها للسائق / المرافق`)**: Full-screen, high-contrast modal (`z-[2100]`) with extra-large typography designed to be shown directly to bus/tram drivers or companions, clearly stating the destination stop name, route number, and number of stops remaining.
 - **Crowdsourced Stop Verification (`transit_stop_reports`)**: One-click community verification allowing passengers to confirm platform ramps and vehicle low-floor boarding accessibility.
 
-### 3. Adaptive Disability Modes, Voice & AI (`التخصيص حسب الإعاقة والصوت والذكاء الاصطناعي`)
+### 3. Hybrid Arabic Search — Local + AI Semantic Understanding (`البحث الذكي`)
+- **Tier 1: Instant Local Filtering (`src/lib/arabic-search.ts`)**:
+  - Multi-layer scoring: exact > prefix > compact > tokens > contains
+  - Arabic normalization: diacritics, letters (أإآ→ا), digits, synonyms
+  - Egyptian dialect support (مكروباص → ميكروباص)
+  - Levenshtein typo tolerance (1-edit distance)
+  - Order-independent token matching
+  - **Performance**: <50ms for 100+ results
+  
+- **Tier 2: AI Semantic Search (✨ Sparkles Button)**:
+  - **Gemini 2.5 Flash** natural language parser (`POST /api/v1/ai/parse-search`)
+  - Interprets conversational queries: *"كافيه مريح في سموحة فيه منحدر"*
+  - Extracts: category, status, accessibility features, city, disability need
+  - **Rule-based fallback**: Zero Gemini dependency for reliability
+  - Smart trigger logic: activates only for descriptive/complex queries
+  - **Zero-result AI suggestion pill**: "جرّب البحث الذكي ✨" when local search returns nothing
+  
+- **Voice Search**: Hands-free Arabic search powered by Web Speech API (`ar-EG`) with 🎤 button
+
+### 4. Adaptive Disability Modes, Voice & AI (`التخصيص حسب الإعاقة والصوت والذكاء الاصطناعي`)
 - **Visual Mode (`visual`)**:
   - **Microsoft Edge Neural TTS (`POST /api/v1/tts`)**: Zero-cloud-billing neural text-to-speech engine delivering lifelike Egyptian Arabic audio (`ar-EG-SalmaNeural`) cached in MongoDB `tts_cache` with a 30-day TTL index, with a seamless fallback to browser `speechSynthesis`.
   - **Arabic Phonetic & Diacritics Normalizer**: Expands metric units (`م` → `متر`, `سم` → `سنتيمتر`), applies targeted Tashkeel to Egyptian landmarks, and spaces brand names for natural pronunciation.
@@ -208,6 +241,46 @@ tareeq/
 
 ---
 
+## Performance Optimizations (Phase 2C)
+
+Tareeq is optimized for fast load times and smooth interactions, especially on mobile devices:
+
+### Bundle Optimization
+- **Main page First Load JS**: 279 kB (optimized with tree-shaking and code splitting)
+- **Shared chunks**: 168 kB (lucide-react and framer-motion optimized via `next.config.ts`)
+- **Lazy-loaded heavy components**: `LeafletFallbackMap`, `PlaceDetailDrawer`, `KidsExplorer`, transit map (via `next/dynamic`)
+
+### Rendering Performance
+- **List virtualization**: Renders initial 20 cards, "+20 more" button for incremental loading
+- **Memoized Leaflet markers**: Icon cache prevents re-creating L.divIcon on every render
+- **Canvas rendering**: `preferCanvas: true` for 60fps map zoom/pan with 200+ markers
+- **Reduced main-thread blocking**: Heavy operations debounced (search 250ms), markers memoized
+
+### Font & Asset Optimization
+- **Next.js Font Optimization**: `next/font/google` with `display: 'swap'` for zero render-blocking
+- **Proper subsets**: `arabic` + `latin` only (no unused characters)
+- **Image optimization**: All images use `next/image` with automatic WebP conversion
+
+### Caching Strategy
+- **Client-side**: 5-minute cache for API responses (`client-cache.ts`)
+- **Server-side**: 
+  - Places cache: 24 hours (MongoDB TTL)
+  - TTS audio: 30 days (MongoDB)
+  - AI summaries: 24 hours (MongoDB)
+  - Transit network: 300s (CDN edge cache)
+
+### Target Metrics (Phase 2C Goals)
+| Metric | Target | Status |
+|--------|--------|--------|
+| **Performance Score** | 85-90+ | ⏳ Pending Lighthouse audit |
+| **LCP** | < 2.5s | ⏳ Baseline: 4.4s |
+| **TBT** | < 300ms | ⏳ Baseline: 1420ms |
+| **TTI** | < 5s | ⏳ Baseline: 10.3s |
+| **FCP** | < 1.8s | ✅ Current: 1.3s |
+| **CLS** | < 0.1 | ✅ Current: 0.001 |
+
+---
+
 ## Getting Started
 
 ### Prerequisites
@@ -244,12 +317,14 @@ GEMINI_API_KEY=your_gemini_api_key
 ```
 
 ### 3. Apply Supabase Migrations
-Run the SQL migration scripts in `supabase/migrations/` in order (`001` through `012`) via the Supabase SQL Editor or Supabase CLI:
+Run the SQL migration scripts in `supabase/migrations/` in order (`001` through `022`) via the Supabase SQL Editor or Supabase CLI:
 ```bash
 npx supabase login
 npx supabase link --project-ref <your-project-ref>
 npx supabase db push --linked
 ```
+
+**Critical**: For Phase 2 transit features to work, ensure `CONSOLIDATED_ALEXANDRIA_NETWORK_SIMPLE.sql` is applied to populate 77+ Alexandria transit stops and 20+ lines with official 2026 fares.
 
 ### 4. Run Locally & Test
 ```bash

@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
-import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
+import { AnimatePresence, m as motion, useReducedMotion } from 'framer-motion';
 import { Award, ChevronDown, ChevronUp, Lock, Sparkles } from 'lucide-react';
 import { useAccessibility } from '@/context/AccessibilityContext';
 import {

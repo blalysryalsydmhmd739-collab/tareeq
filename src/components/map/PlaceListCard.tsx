@@ -1,6 +1,6 @@
 'use client';
 
-import React from 'react';
+import React, { memo } from 'react';
 import { MapPin } from 'lucide-react';
 import type { ExplorerPlace } from '@/components/MapExplorer';
 
@@ -11,17 +11,22 @@ interface PlaceListCardProps {
   onSelect: (place: ExplorerPlace) => void;
 }
 
-export function PlaceListCard({
+// Memoized to prevent unnecessary re-renders during list updates
+const PlaceListCardComponent = ({
   place,
   isSelected,
   isHighContrast,
   onSelect,
-}: PlaceListCardProps) {
+}: PlaceListCardProps) => {
   const isAccessible = place.accessibility_tier === 'accessible';
 
   return (
     <article
       data-testid={`place-card-${place.id}`}
+      style={{
+        contentVisibility: 'auto',
+        containIntrinsicSize: '140px',
+      }}
       className={`rounded-2xl border p-4 shadow-sm transition-all hover:shadow-md ${
         isSelected
           ? isHighContrast
@@ -80,4 +85,7 @@ export function PlaceListCard({
       </button>
     </article>
   );
-}
+};
+
+// Export memoized version for performance
+export const PlaceListCard = memo(PlaceListCardComponent);
