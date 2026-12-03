@@ -16,6 +16,12 @@ import { ParkingOccupancyControl } from '@/components/parking/ParkingOccupancyCo
 import { MapLegend } from '@/components/map/MapLegend';
 import { ParkingListCard } from '@/components/map/ParkingListCard';
 import { PlaceListCard } from '@/components/map/PlaceListCard';
+import {
+  SearchFilterBar,
+  type CityKey,
+  type ExplorerFilter,
+} from '@/components/SearchFilterBar';
+import { TareeqWheelchairLoader } from '@/components/ui/TareeqWheelchairLoader';
 
 // Lazy load Kids mode to reduce initial bundle size (~120KB)
 const KidsExplorer = dynamic(
@@ -29,12 +35,6 @@ const KidsExplorer = dynamic(
     ),
   }
 );
-import {
-  SearchFilterBar,
-  type CityKey,
-  type ExplorerFilter,
-} from '@/components/SearchFilterBar';
-import { TareeqWheelchairLoader } from '@/components/ui/TareeqWheelchairLoader';
 import { useAccessibility } from '@/context/AccessibilityContext';
 import { speakPlaceReadout } from '@/lib/i18n';
 import type { AccessibilityFeature, PlaceCategory } from '@/lib/places-service';
@@ -103,14 +103,29 @@ const DEMO_PARKING_FALLBACK: ExplorerParking[] = [
   },
 ];
 
+// Code-split heavy map & detail components to reduce main thread blocking
 const LeafletFallbackMap = dynamic(
   () => import('@/components/map/LeafletFallbackMap').then((m) => m.LeafletFallbackMap),
-  { ssr: false }
+  { 
+    ssr: false,
+    loading: () => (
+      <div className="flex h-full w-full items-center justify-center bg-slate-50">
+        <TareeqWheelchairLoader />
+      </div>
+    ),
+  }
 );
 
 const PlaceDetailDrawer = dynamic(
   () => import('@/components/places/PlaceDetailDrawer').then((m) => m.PlaceDetailDrawer),
-  { ssr: false }
+  { 
+    ssr: false,
+    loading: () => (
+      <div className="flex h-full w-full items-center justify-center">
+        <TareeqWheelchairLoader />
+      </div>
+    ),
+  }
 );
 
 function haversineMeters(lat1: number, lng1: number, lat2: number, lng2: number): number {
@@ -463,6 +478,17 @@ export function MapExplorer() {
                 onSelect={handleSelectPlace}
               />
             ))}
+
+          {/* Show More button for places list (performance optimization) */}
+          {!isLoading && filteredPlaces.length > visibleCount && (
+            <button
+              onClick={() => setVisibleCount((prev) => Math.min(prev + 20, filteredPlaces.length))}
+              className="mx-4 my-2 rounded-xl border-2 border-slate-300 bg-white px-6 py-3 text-sm font-bold text-slate-700 transition-colors hover:border-emerald-600 hover:bg-emerald-50 hover:text-emerald-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 focus-visible:ring-offset-2"
+              aria-label={`عرض المزيد من الأماكن — ${filteredPlaces.length - visibleCount} متبقية`}
+            >
+              عرض المزيد ({filteredPlaces.length - visibleCount} أماكن)
+            </button>
+          )}
 
           {filteredParking.map((lot) => (
             <ParkingListCard

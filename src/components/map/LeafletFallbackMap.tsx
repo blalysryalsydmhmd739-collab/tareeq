@@ -1,10 +1,16 @@
 'use client';
 
 import React, { useEffect, useRef, useState, useMemo } from 'react';
+import dynamic from 'next/dynamic';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import type { ExplorerParking, ExplorerPlace } from '@/components/MapExplorer';
-import { TransitStopsLayer } from '@/components/map/TransitStopsLayer';
+
+// Lazy-load transit layer only when user toggles it ON
+const TransitStopsLayer = dynamic(
+  () => import('@/components/map/TransitStopsLayer').then((m) => m.TransitStopsLayer),
+  { ssr: false }
+);
 
 interface LeafletFallbackMapProps {
   center: { lat: number; lng: number };
@@ -15,11 +21,14 @@ interface LeafletFallbackMapProps {
   showTransitStops?: boolean;
 }
 
+// Module-level icon cache (persistent across re-renders, reduces DOM thrashing)
 const markerIconCache = new Map<string, L.DivIcon>();
 
 function createMarkerIcon(kind: 'accessible' | 'partial' | 'parking'): L.DivIcon {
+  // Check cache first to avoid rebuilding identical icons
   const cached = markerIconCache.get(kind);
   if (cached) return cached;
+  
   const color =
     kind === 'accessible' ? '#059669' : kind === 'partial' ? '#D97706' : '#2563EB';
   const symbol =
