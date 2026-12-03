@@ -77,8 +77,6 @@
   - **Zero-result AI suggestion pill**: "جرّب البحث الذكي ✨" when local search returns nothing
   
 - **Voice Search**: Hands-free Arabic search powered by Web Speech API (`ar-EG`) with 🎤 button
-
-### 4. Adaptive Disability Modes, Voice & AI (`التخصيص حسب الإعاقة والصوت والذكاء الاصطناعي`)
 - **Visual Mode (`visual`)**:
   - **Microsoft Edge Neural TTS (`POST /api/v1/tts`)**: Zero-cloud-billing neural text-to-speech engine delivering lifelike Egyptian Arabic audio (`ar-EG-SalmaNeural`) cached in MongoDB `tts_cache` with a 30-day TTL index, with a seamless fallback to browser `speechSynthesis`.
   - **Arabic Phonetic & Diacritics Normalizer**: Expands metric units (`م` → `متر`, `سم` → `سنتيمتر`), applies targeted Tashkeel to Egyptian landmarks, and spaces brand names for natural pronunciation.
