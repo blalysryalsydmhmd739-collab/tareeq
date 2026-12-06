@@ -37,7 +37,7 @@ export default function RootLayout({
         <a
           href="#main-content"
           aria-label="تخطي إلى المحتوى الرئيسي"
-          className="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:right-4 focus:z-50 focus:inline-flex focus:min-h-12 focus:min-w-12 focus:items-center focus:justify-center focus:rounded-xl focus:bg-emerald-800 focus:px-5 focus:py-3 focus:text-base focus:font-bold focus:text-white focus:shadow-lg"
+          className="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:right-4 focus:z-50 focus:inline-flex focus:min-h-12 focus:min-w-12 focus:items-center focus:justify-center focus:rounded-full focus:bg-[#111111] focus:px-5 focus:py-3 focus:text-base focus:font-bold focus:text-white focus:shadow-lg"
         >
           تخطي إلى المحتوى الرئيسي
         </a>

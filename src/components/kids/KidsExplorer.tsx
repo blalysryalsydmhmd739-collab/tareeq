@@ -88,7 +88,7 @@ export function KidsExplorer({ places, isLoading = false }: KidsExplorerProps) {
       className="flex flex-col gap-6"
     >
       <div className="flex items-center gap-3">
-        <Sparkles className="h-7 w-7 shrink-0 text-emerald-900" aria-hidden="true" />
+        <Sparkles className="h-7 w-7 shrink-0 text-[#111111]" aria-hidden="true" />
         <h2
           id="kids-explorer-heading"
           className="text-2xl font-extrabold text-slate-950"

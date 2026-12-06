@@ -139,12 +139,17 @@ export function AccessibilityProvider({
   }, [themeMode]);
 
   useEffect(() => {
+    const effective =
+      reducedMotion === 'always' || accessibilityNeed === 'sensory'
+        ? 'always'
+        : 'user';
+    document.documentElement.setAttribute('data-reduced-motion', effective);
     try {
       window.localStorage.setItem(MOTION_STORAGE_KEY, reducedMotion);
     } catch {
       // Ignore
     }
-  }, [reducedMotion]);
+  }, [reducedMotion, accessibilityNeed]);
 
   useEffect(() => {
     document.documentElement.lang = preferredLanguage;
@@ -189,8 +194,13 @@ export function AccessibilityProvider({
     }
   }, [defaultRadiusM]);
 
+  const effectiveReducedMotion: ReducedMotionPref =
+    reducedMotion === 'always' || accessibilityNeed === 'sensory'
+      ? 'always'
+      : 'user';
+
   return (
-    <MotionConfig reducedMotion={reducedMotion}>
+    <MotionConfig reducedMotion={effectiveReducedMotion}>
       <LazyMotion features={domAnimation}>
         <AccessibilityContext.Provider
           value={{
@@ -224,8 +234,8 @@ export function AccessibilityProvider({
             themeMode === 'high_contrast'
               ? 'min-h-screen bg-black text-white'
               : themeMode === 'kids'
-                ? 'min-h-screen bg-amber-50 text-slate-900'
-                : 'min-h-screen bg-slate-50 text-slate-900'
+                ? 'min-h-screen bg-[radial-gradient(circle_at_15%_10%,#fef3c7_0%,#f3f4f6_45%,#e0f2fe_100%)] text-slate-900'
+                : 'min-h-screen bg-[radial-gradient(circle_at_15%_10%,#e2e8f0_0%,#f3f4f6_45%,#eef2ff_100%)] text-slate-900'
           }
         >
           {children}

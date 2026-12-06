@@ -240,7 +240,7 @@ export function TransitNetworkGraph({ initialStopName }: TransitNetworkGraphProp
 
   return (
     <MotionConfig reducedMotion={isReducedMotion ? 'always' : 'user'}>
-      <div className={`flex h-full min-h-0 w-full flex-col overflow-hidden ${isHighContrast ? 'bg-black' : 'bg-slate-50'}`}>
+      <div className={`flex h-full min-h-0 w-full flex-col overflow-hidden ${isHighContrast ? 'bg-black' : 'bg-transparent'}`}>
         <TransitGraphControls
           nodes={nodes}
           searchQuery={searchQuery}

@@ -41,21 +41,21 @@ export function KidsPlaceCard({
       transition={transition}
       whileHover={shouldReduce ? undefined : { scale: 1.04 }}
       whileTap={shouldReduce ? undefined : { scale: 0.98 }}
-      className={`rounded-2xl border p-5 shadow-sm transition-colors ${
+      className={`rounded-3xl border p-5 transition-colors ${
         isSelected
-          ? 'border-teal-600 bg-emerald-50/70 text-slate-900'
-          : 'border-slate-200/80 bg-white text-slate-900'
+          ? 'border-[#111111] bg-white/95 text-slate-950 shadow-lg ring-2 ring-[#111111]/15'
+          : 'liquid-glass text-slate-900'
       }`}
     >
       <button
         type="button"
         onClick={() => onSelect(place)}
         aria-pressed={isSelected}
-        className="flex min-h-[64px] min-w-[64px] w-full flex-col items-start gap-3 text-start focus-visible:outline-4 focus-visible:outline-offset-4 focus-visible:outline-emerald-900"
+        className="flex min-h-[64px] min-w-[64px] w-full flex-col items-start gap-3 text-start focus-visible:outline-4 focus-visible:outline-offset-4 focus-visible:outline-[#111111]"
       >
         <div className="flex w-full items-center justify-between gap-2">
           <h3 className="text-xl font-extrabold">{place.name_ar}</h3>
-          <span className="inline-flex min-h-[40px] items-center gap-1 rounded-full border-2 border-slate-900 bg-amber-200 px-3 py-1 text-sm font-extrabold text-slate-950">
+          <span className="inline-flex min-h-[40px] items-center gap-1 rounded-full bg-[#111111] px-3 py-1 text-sm font-extrabold text-white shadow-xs">
             <MapPin className="h-4 w-4 shrink-0" aria-hidden="true" />
             <span>{place.distance_m} م</span>
           </span>

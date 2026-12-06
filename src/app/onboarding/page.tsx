@@ -3,6 +3,7 @@
 import React, { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { LocateFixed, MapPin, Save } from 'lucide-react';
+import { LiquidSegmentedControl } from '@/components/ui/LiquidSegmentedControl';
 import { useAccessibility } from '@/context/AccessibilityContext';
 import { getSupabaseBrowserClient } from '@/lib/supabase';
 import {
@@ -120,10 +121,16 @@ export default function OnboardingPage() {
 
   return (
     <div className="mx-auto flex min-h-screen max-w-2xl flex-col px-4 py-8 sm:px-6">
-      <header className="mb-6 flex items-center gap-3 border-b border-slate-300 pb-4">
+      <header
+        className={`mb-6 flex items-center gap-3 rounded-3xl p-4 sm:px-5 ${
+          isHighContrast ? 'border-2 border-yellow-300 bg-black text-white' : 'liquid-glass text-slate-950'
+        }`}
+      >
         <span
           aria-hidden="true"
-          className="inline-flex h-12 w-12 items-center justify-center rounded-xl bg-emerald-800 text-white"
+          className={`inline-flex h-12 w-12 items-center justify-center rounded-2xl ${
+            isHighContrast ? 'bg-yellow-300 text-black' : 'bg-[#111111] text-white'
+          }`}
         >
           <MapPin className="h-6 w-6" />
         </span>
@@ -139,10 +146,10 @@ export default function OnboardingPage() {
         <form
           onSubmit={(e) => void handleSubmit(e)}
           noValidate
-          className={`flex flex-col gap-6 rounded-2xl border-2 p-6 ${
+          className={`flex flex-col gap-6 rounded-3xl border p-6 ${
             isHighContrast
-              ? 'border-yellow-300 bg-black text-white'
-              : 'border-slate-300 bg-white text-slate-900'
+              ? 'border-2 border-yellow-300 bg-black text-white'
+              : 'liquid-glass text-slate-900'
           }`}
         >
           {/* Age */}
@@ -163,7 +170,7 @@ export default function OnboardingPage() {
               value={age}
               onChange={(e) => setAge(e.target.value)}
               placeholder="مثال: 25"
-              className="mt-2 min-h-[48px] w-full rounded-xl border-2 border-slate-400 px-4 text-base font-bold"
+              className="mt-2 min-h-[48px] w-full rounded-2xl border border-slate-900/15 bg-white/85 px-4 text-base font-bold text-slate-900 shadow-inner"
             />
             {willSuggestKidsMode && (
               <p
@@ -177,39 +184,19 @@ export default function OnboardingPage() {
 
           {/* Gender */}
           <fieldset>
-            <legend className="text-base font-bold">الجنس</legend>
-            <div
-              role="radiogroup"
-              aria-label="اختيار الجنس"
-              className="mt-2 grid grid-cols-1 gap-3 sm:grid-cols-3"
-            >
-              {(
-                [
-                  { id: 'male', label: 'ذكر' },
-                  { id: 'female', label: 'أنثى' },
-                  { id: 'prefer_not_to_say', label: 'أفضل عدم التحديد' },
-                ] as const
-              ).map((option) => (
-                <label
-                  key={option.id}
-                  className={`flex min-h-[48px] cursor-pointer items-center gap-2 rounded-xl border-2 px-4 py-2 font-bold ${
-                    gender === option.id
-                      ? 'border-emerald-800 bg-emerald-50 text-slate-950'
-                      : 'border-slate-300'
-                  }`}
-                >
-                  <input
-                    type="radio"
-                    name="gender"
-                    value={option.id}
-                    checked={gender === option.id}
-                    onChange={() => setGender(option.id)}
-                    className="h-5 w-5"
-                  />
-                  <span>{option.label}</span>
-                </label>
-              ))}
-            </div>
+            <legend className="mb-2 text-base font-bold">الجنس</legend>
+            <LiquidSegmentedControl<UserGender>
+              ariaLabel="اختيار الجنس"
+              fullWidth
+              compactMobile
+              value={gender}
+              onChange={setGender}
+              options={[
+                { value: 'male', label: 'ذكر' },
+                { value: 'female', label: 'أنثى' },
+                { value: 'prefer_not_to_say', label: 'أفضل عدم التحديد' },
+              ]}
+            />
           </fieldset>
 
           {/* City & Geolocation */}
@@ -226,7 +213,7 @@ export default function OnboardingPage() {
                 aria-describedby="city-hint"
                 value={city}
                 onChange={(e) => setCity(e.target.value)}
-                className="min-h-[48px] flex-1 rounded-xl border-2 border-slate-400 px-4 text-base font-bold"
+                className="min-h-[48px] flex-1 rounded-2xl border border-slate-900/15 bg-white/85 px-4 text-base font-bold text-slate-900 shadow-inner"
               >
                 {EGYPT_CITIES.map((c) => (
                   <option key={c} value={c}>
@@ -239,7 +226,7 @@ export default function OnboardingPage() {
                 type="button"
                 onClick={handleDetectLocation}
                 aria-label="تحديد موقعي الحالي تلقائياً"
-                className="inline-flex min-h-[48px] min-w-[48px] items-center justify-center gap-2 rounded-xl border-2 border-emerald-800 bg-white px-4 text-sm font-bold text-emerald-900 hover:bg-emerald-50"
+                className="liquid-sheen liquid-glass-pill inline-flex min-h-[48px] min-w-[48px] items-center justify-center gap-2 rounded-2xl px-4 text-sm font-extrabold text-slate-900 hover:bg-white"
               >
                 <LocateFixed className="h-5 w-5 shrink-0" aria-hidden="true" />
                 <span>تحديد موقعي الحالي تلقائياً</span>
@@ -265,7 +252,11 @@ export default function OnboardingPage() {
             type="submit"
             disabled={isSubmitting}
             aria-label="حفظ الملف الشخصي والانتقال إلى الخريطة"
-            className="inline-flex min-h-[48px] min-w-[48px] items-center justify-center gap-2 rounded-xl bg-emerald-800 px-6 py-3 text-base font-bold text-white hover:bg-emerald-900 disabled:opacity-60"
+            className={`liquid-sheen inline-flex min-h-[48px] min-w-[48px] items-center justify-center gap-2 rounded-2xl px-6 py-3 text-base font-extrabold shadow-md transition-colors disabled:opacity-60 ${
+              isHighContrast
+                ? 'bg-yellow-300 text-black hover:bg-yellow-200'
+                : 'bg-[#111111] text-white hover:bg-black'
+            }`}
           >
             <Save className="h-5 w-5 shrink-0" aria-hidden="true" />
             <span>{isSubmitting ? 'جاري الحفظ...' : 'حفظ والمتابعة'}</span>

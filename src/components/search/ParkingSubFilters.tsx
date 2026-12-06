@@ -58,14 +58,14 @@ export function ParkingSubFilters({
           type="button"
           aria-pressed={chip.active}
           onClick={chip.onToggle}
-          className={`min-h-[40px] shrink-0 whitespace-nowrap rounded-lg border px-3 text-xs font-bold transition-colors ${
+          className={`liquid-sheen min-h-12 shrink-0 whitespace-nowrap rounded-full border px-3.5 text-xs font-extrabold transition-colors ${
             chip.active
               ? isHighContrast
                 ? 'border-yellow-300 bg-yellow-300 text-black'
-                : 'border-[#0B4F4A] bg-[#0B4F4A] text-white'
+                : 'border-[#111111] bg-[#111111] text-white shadow-sm'
               : isHighContrast
                 ? 'border-white bg-black text-white hover:border-yellow-300'
-                : 'border-slate-300 bg-white text-slate-800 hover:bg-slate-50'
+                : 'liquid-glass-pill text-slate-900 hover:bg-white'
           }`}
         >
           {chip.label}

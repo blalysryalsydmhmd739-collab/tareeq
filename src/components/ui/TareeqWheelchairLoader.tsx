@@ -20,7 +20,7 @@ export function TareeqWheelchairLoader({
       role="status"
       aria-live="polite"
       data-testid="tareeq-wheelchair-loader"
-      className="flex flex-col items-center justify-center gap-3 rounded-2xl border border-slate-200 bg-white/90 p-6 text-center text-slate-900"
+      className="liquid-glass flex flex-col items-center justify-center gap-3 rounded-3xl p-6 text-center text-slate-900"
     >
       <svg
         aria-hidden="true"
@@ -34,7 +34,7 @@ export function TareeqWheelchairLoader({
           y1="82"
           x2="152"
           y2="82"
-          stroke="#0B4F4A"
+          stroke="#111111"
           strokeWidth="3"
           strokeLinecap="round"
         />
@@ -44,7 +44,7 @@ export function TareeqWheelchairLoader({
           y1="88"
           x2="148"
           y2="88"
-          stroke="#1E3A8A"
+          stroke="#334155"
           strokeWidth="2.5"
           strokeDasharray="10 8"
           strokeLinecap="round"
@@ -77,14 +77,14 @@ export function TareeqWheelchairLoader({
           {/* Body & seat */}
           <path
             d="M78 33V49H94L100 63"
-            stroke="#1E3A8A"
+            stroke="#111111"
             strokeWidth="4"
             strokeLinecap="round"
             strokeLinejoin="round"
           />
           <path
             d="M78 39H90"
-            stroke="#0B4F4A"
+            stroke="#334155"
             strokeWidth="3.5"
             strokeLinecap="round"
           />
@@ -93,7 +93,7 @@ export function TareeqWheelchairLoader({
           <circle cx="102" cy="71" r="5" fill="#FFFFFF" stroke="#0F172A" strokeWidth="2.5" />
 
           {/* Main wheelchair wheel with rotating spokes */}
-          <circle cx="76" cy="64" r="14" fill="#FFFFFF" stroke="#0B4F4A" strokeWidth="3.5" />
+          <circle cx="76" cy="64" r="14" fill="#FFFFFF" stroke="#111111" strokeWidth="3.5" />
           <motion.g
             style={{ originX: '76px', originY: '64px' }}
             animate={shouldReduce ? undefined : { rotate: 360 }}
@@ -103,8 +103,8 @@ export function TareeqWheelchairLoader({
                 : { duration: 1.6, repeat: Infinity, ease: 'linear' }
             }
           >
-            <line x1="76" y1="51" x2="76" y2="77" stroke="#1E3A8A" strokeWidth="2" />
-            <line x1="63" y1="64" x2="89" y2="64" stroke="#1E3A8A" strokeWidth="2" />
+            <line x1="76" y1="51" x2="76" y2="77" stroke="#334155" strokeWidth="2" />
+            <line x1="63" y1="64" x2="89" y2="64" stroke="#334155" strokeWidth="2" />
           </motion.g>
         </motion.g>
       </svg>

@@ -65,11 +65,11 @@ export function TransitStopInspector({
 
   const panelClass = isHighContrast
     ? 'border-yellow-300 bg-black text-white'
-    : 'border-slate-200 bg-white text-slate-900';
+    : 'liquid-glass text-slate-950';
   const mutedClass = isHighContrast ? 'text-yellow-100/80' : 'text-slate-600';
   const cardClass = isHighContrast
     ? 'border-yellow-300/60 bg-zinc-950'
-    : 'border-slate-200 bg-slate-50';
+    : 'border-slate-900/10 bg-white/75 backdrop-blur-md';
   const walkingUrl = node
     ? `https://www.google.com/maps/dir/?api=1&destination=${node.lat},${node.lng}&travelmode=walking`
     : '#';
@@ -99,9 +99,9 @@ export function TransitStopInspector({
             transition={{ type: 'tween', duration: 0.22, ease: 'easeOut' }}
             className={`fixed inset-y-0 left-0 z-[2000] flex w-full max-w-md flex-col overflow-y-auto border-l shadow-2xl ${panelClass}`}
           >
-            <div className="sticky top-0 z-10 flex items-center justify-between gap-3 border-b border-inherit bg-inherit px-4 py-3">
+            <div className="sticky top-0 z-10 flex items-center justify-between gap-3 border-b border-slate-900/10 bg-white/90 px-4 py-3 backdrop-blur-xl">
               <div className="flex min-w-0 items-center gap-2">
-                <span className={`inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${isHighContrast ? 'bg-yellow-300 text-black' : 'bg-emerald-900 text-white'}`}>
+                <span className={`inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl ${isHighContrast ? 'bg-yellow-300 text-black' : 'bg-[#111111] text-white'}`}>
                   <MapPin className="h-5 w-5" aria-hidden="true" />
                 </span>
                 <div className="min-w-0">
@@ -114,7 +114,7 @@ export function TransitStopInspector({
                 type="button"
                 onClick={onClose}
                 aria-label="إغلاق النافذة"
-                className={`inline-flex min-h-12 min-w-12 shrink-0 items-center justify-center rounded-xl border ${isHighContrast ? 'border-yellow-300 hover:bg-yellow-300 hover:text-black' : 'border-slate-300 hover:bg-slate-100'}`}
+                className={`inline-flex min-h-12 min-w-12 shrink-0 items-center justify-center rounded-full border ${isHighContrast ? 'border-yellow-300 hover:bg-yellow-300 hover:text-black' : 'liquid-glass-pill hover:bg-white'}`}
               >
                 <X className="h-5 w-5" aria-hidden="true" />
               </button>
@@ -123,7 +123,7 @@ export function TransitStopInspector({
             <div className="flex flex-1 flex-col gap-4 p-4">
               <section className={`rounded-2xl border p-3.5 ${cardClass}`} aria-label="حالة الموقف">
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="rounded-full bg-emerald-900 px-2.5 py-1 text-[11px] font-extrabold text-white">
+                  <span className="rounded-full bg-[#111111] px-2.5 py-1 text-[11px] font-extrabold text-white">
                     {ZONE_LABELS_AR[node.zone]}
                   </span>
                   <span className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-extrabold ${node.isWheelchairAccessible ? 'bg-sky-100 text-sky-950' : 'bg-slate-200 text-slate-800'}`}>
@@ -205,7 +205,7 @@ export function TransitStopInspector({
                     onSetOrigin(node.id);
                     onClose();
                   }}
-                  className={`inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl px-4 text-sm font-black shadow-sm ${isHighContrast ? 'bg-yellow-300 text-black' : 'bg-emerald-800 text-white hover:bg-emerald-900'}`}
+                  className={`liquid-sheen inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl px-4 text-sm font-black shadow-md ${isHighContrast ? 'bg-yellow-300 text-black' : 'bg-[#111111] text-white hover:bg-black'}`}
                 >
                   <MapPin className="h-4 w-4" aria-hidden="true" />
                   تعيين كنقطة البداية
@@ -216,7 +216,7 @@ export function TransitStopInspector({
                     onSetDestination(node.id);
                     onClose();
                   }}
-                  className={`inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl px-4 text-sm font-black shadow-sm ${isHighContrast ? 'border-2 border-yellow-300 bg-black text-yellow-300' : 'border-2 border-emerald-800 bg-white text-emerald-900 hover:bg-emerald-50'}`}
+                  className={`liquid-sheen inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl px-4 text-sm font-black shadow-sm ${isHighContrast ? 'border-2 border-yellow-300 bg-black text-yellow-300' : 'liquid-glass-pill text-slate-950 hover:bg-white'}`}
                 >
                   <Target className="h-4 w-4" aria-hidden="true" />
                   تعيين كوجهة
@@ -225,7 +225,7 @@ export function TransitStopInspector({
                   href={walkingUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className={`inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl px-4 text-center text-sm font-black shadow-sm ${isHighContrast ? 'border-2 border-yellow-300 bg-black text-yellow-300' : 'border border-slate-300 bg-slate-100 text-slate-900 hover:bg-slate-200'}`}
+                  className={`liquid-sheen inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl px-4 text-center text-sm font-black shadow-sm ${isHighContrast ? 'border-2 border-yellow-300 bg-black text-yellow-300' : 'liquid-glass-pill text-slate-900 hover:bg-white'}`}
                 >
                   <Footprints className="h-4 w-4" aria-hidden="true" />
                   مشي للموقف عبر خرائط جوجل

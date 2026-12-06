@@ -4,6 +4,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { CheckCircle2, Flag, Sparkles, Upload, X } from 'lucide-react';
 import { AuthButton } from '@/components/AuthButton';
+import { LiquidSegmentedControl } from '@/components/ui/LiquidSegmentedControl';
 import { useAccessibility } from '@/context/AccessibilityContext';
 import { persistKidsBadge } from '@/lib/kids-badges';
 import { getSupabaseBrowserClient } from '@/lib/supabase';
@@ -189,10 +190,10 @@ export function ReportPlaceForm({ placeId, placeName }: ReportPlaceFormProps) {
         type="button"
         onClick={() => setIsOpen(true)}
         aria-label={`تقييم ميداني أو إبلاغ عن حالة المكان ${placeName}`}
-        className={`mt-2 inline-flex w-full items-center justify-center gap-2 rounded-xl border-2 px-4 text-sm font-bold ${btnSize} ${
+        className={`liquid-sheen mt-2 inline-flex w-full items-center justify-center gap-2 rounded-2xl px-4 text-sm font-extrabold transition-colors ${btnSize} ${
           isHighContrast
-            ? 'border-white bg-black text-white hover:border-yellow-300 hover:text-yellow-300'
-            : 'border-slate-700 bg-white text-slate-900 hover:bg-slate-100'
+            ? 'border-2 border-white bg-black text-white hover:border-yellow-300 hover:text-yellow-300'
+            : 'liquid-glass-pill text-slate-900 hover:bg-white'
         }`}
       >
         <Flag className="h-4 w-4 shrink-0" aria-hidden="true" />
@@ -206,13 +207,13 @@ export function ReportPlaceForm({ placeId, placeName }: ReportPlaceFormProps) {
           if (e.target === dialogRef.current) setIsOpen(false);
         }}
         aria-labelledby={`report-title-${placeId}`}
-        className={`m-auto w-full max-w-lg rounded-2xl border-2 p-6 backdrop:bg-slate-900/40 z-[2000] ${
+        className={`z-[2000] m-auto w-[calc(100%-1.5rem)] max-w-lg rounded-3xl border p-6 shadow-2xl backdrop:bg-slate-950/45 backdrop:backdrop-blur-xs ${
           isHighContrast
-            ? 'border-yellow-300 bg-black text-white'
-            : 'border-slate-300 bg-white text-slate-900'
+            ? 'border-2 border-yellow-300 bg-black text-white'
+            : 'liquid-glass text-slate-950'
         }`}
       >
-        <div className="flex items-center justify-between gap-2 border-b border-slate-300 pb-3">
+        <div className="flex items-center justify-between gap-2 border-b border-slate-900/10 pb-3">
           <h3 id={`report-title-${placeId}`} className="text-lg font-extrabold">
             تقييم ميداني: {placeName}
           </h3>
@@ -220,7 +221,7 @@ export function ReportPlaceForm({ placeId, placeName }: ReportPlaceFormProps) {
             type="button"
             onClick={() => setIsOpen(false)}
             aria-label="إغلاق النافذة"
-            className="inline-flex min-h-[48px] min-w-[48px] items-center justify-center rounded-xl border-2 border-slate-400 hover:bg-slate-100"
+            className="liquid-sheen liquid-glass-pill inline-flex min-h-[48px] min-w-[48px] items-center justify-center rounded-full hover:bg-white"
           >
             <X className="h-5 w-5" aria-hidden="true" />
           </button>
@@ -236,33 +237,19 @@ export function ReportPlaceForm({ placeId, placeName }: ReportPlaceFormProps) {
         ) : (
           <form onSubmit={(e) => void handleSubmit(e)} className="mt-4 flex flex-col gap-4">
             <fieldset>
-              <legend className="text-sm font-bold">مستوى التهيئة</legend>
-              <div className="mt-2 grid grid-cols-3 gap-2">
-                {(
-                  [
-                    { id: 'accessible', label: 'مجهز بالكامل' },
-                    { id: 'partial', label: 'شبه مجهز' },
-                    { id: 'not_accessible', label: 'غير مجهز' },
-                  ] as const
-                ).map((opt) => (
-                  <label
-                    key={opt.id}
-                    className={`flex min-h-[48px] cursor-pointer items-center justify-center rounded-xl border-2 px-2 text-center text-xs font-bold ${
-                      tier === opt.id ? 'border-emerald-800 bg-emerald-50 text-slate-950' : 'border-slate-300'
-                    }`}
-                  >
-                    <input
-                      type="radio"
-                      name={`tier-${placeId}`}
-                      value={opt.id}
-                      checked={tier === opt.id}
-                      onChange={() => setTier(opt.id)}
-                      className="sr-only"
-                    />
-                    <span>{opt.label}</span>
-                  </label>
-                ))}
-              </div>
+              <legend className="mb-2 text-sm font-bold">مستوى التهيئة</legend>
+              <LiquidSegmentedControl<AccessibilityTier>
+                ariaLabel="اختيار مستوى التهيئة"
+                fullWidth
+                compactMobile
+                value={tier}
+                onChange={setTier}
+                options={[
+                  { value: 'accessible', label: 'مجهز بالكامل' },
+                  { value: 'partial', label: 'شبه مجهز' },
+                  { value: 'not_accessible', label: 'غير مجهز' },
+                ]}
+              />
             </fieldset>
 
             <div className="grid grid-cols-2 gap-2 text-sm font-bold">
@@ -325,14 +312,14 @@ export function ReportPlaceForm({ placeId, placeName }: ReportPlaceFormProps) {
                 rows={2}
                 value={notes}
                 onChange={(e) => setNotes(e.target.value)}
-                className="mt-1 w-full rounded-xl border-2 border-slate-400 p-2 text-sm"
+                className="mt-1 w-full rounded-2xl border border-slate-900/15 bg-white/85 p-3 text-sm shadow-inner"
               />
             </div>
 
             <div>
               <label
                 htmlFor={`photo-${placeId}`}
-                className="inline-flex min-h-[48px] cursor-pointer items-center gap-2 rounded-xl border-2 border-slate-400 px-4 text-sm font-bold"
+                className="liquid-glass-pill inline-flex min-h-[48px] cursor-pointer items-center gap-2 rounded-2xl px-4 text-sm font-bold text-slate-900"
               >
                 <Upload className="h-4 w-4" aria-hidden="true" />
                 <span>{selectedFile ? selectedFile.name : 'إرفاق صورة (اختياري)'}</span>
@@ -371,7 +358,7 @@ export function ReportPlaceForm({ placeId, placeName }: ReportPlaceFormProps) {
                   value={altText}
                   onChange={(e) => setAltText(e.target.value)}
                   placeholder="مثال: منحدر خرساني عند المدخل الرئيسي"
-                  className="mt-1 min-h-[48px] w-full rounded-xl border-2 border-slate-400 px-3 text-sm"
+                  className="mt-1 min-h-[48px] w-full rounded-2xl border border-slate-900/15 bg-white/85 px-3.5 text-sm shadow-inner"
                 />
               </div>
             )}
@@ -396,7 +383,7 @@ export function ReportPlaceForm({ placeId, placeName }: ReportPlaceFormProps) {
             <button
               type="submit"
               disabled={isSubmitting}
-              className="min-h-[48px] rounded-xl bg-emerald-800 px-4 font-bold text-white hover:bg-emerald-900 disabled:opacity-60"
+              className="liquid-sheen min-h-[48px] rounded-2xl bg-[#111111] px-4 font-extrabold text-white shadow-md hover:bg-black disabled:opacity-60"
             >
               {isSubmitting ? 'جاري الإرسال...' : 'إرسال التقييم الميداني'}
             </button>

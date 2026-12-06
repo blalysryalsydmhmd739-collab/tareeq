@@ -2,14 +2,17 @@
 
 import React, { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
-import { Accessibility, Network, User, X } from 'lucide-react';
+import { usePathname, useRouter } from 'next/navigation';
+import { Accessibility, Map as MapIcon, Network, User, X } from 'lucide-react';
 import { AuthButton } from '@/components/AuthButton';
+import { LiquidSegmentedControl } from '@/components/ui/LiquidSegmentedControl';
 import { TareeqLogo } from '@/components/ui/TareeqLogo';
 import {
   useAccessibility,
   type ReducedMotionPref,
   type ThemeMode,
 } from '@/context/AccessibilityContext';
+import { handleLiquidPointerMove } from '@/lib/liquid-pointer';
 import { getSupabaseBrowserClient } from '@/lib/supabase';
 import type { UserRole } from '@/types/database';
 
@@ -50,7 +53,7 @@ function PillSwitch({
           className={`h-6 w-11 rounded-full border-2 transition-colors peer-focus-visible:outline-3 peer-focus-visible:outline-offset-2 ${
             isHighContrast
               ? 'border-yellow-300 bg-black peer-checked:bg-yellow-300 peer-focus-visible:outline-yellow-300'
-              : 'border-slate-300 bg-slate-200 peer-checked:border-emerald-800 peer-checked:bg-emerald-800 peer-focus-visible:outline-emerald-800'
+              : 'border-slate-300 bg-slate-200 peer-checked:border-[#111111] peer-checked:bg-[#111111] peer-focus-visible:outline-[#111111]'
           }`}
         />
         <span
@@ -66,7 +69,9 @@ function PillSwitch({
   );
 }
 
-export function Navbar() {
+export function Navbar({ floating = false }: { floating?: boolean }) {
+  const pathname = usePathname();
+  const router = useRouter();
   const {
     themeMode,
     setThemeMode,
@@ -177,193 +182,228 @@ export function Navbar() {
     }
   };
 
+  const navValue: 'map' | 'transit' =
+    pathname?.startsWith('/transit-map') ? 'transit' : 'map';
+
   return (
     <header
-      className={`sticky top-0 z-50 flex h-16 w-full max-w-full items-center justify-between gap-2 overflow-x-clip border-b px-3 backdrop-blur-md sm:px-6 ${
-        isHighContrast
-          ? 'border-yellow-300 bg-black/95 text-white'
-          : 'border-slate-200/80 bg-white/95 text-slate-900 shadow-xs'
-      }`}
+      className={
+        floating
+          ? 'sticky top-0 z-40 w-full px-1.5 pt-2 pb-1 pointer-events-none lg:fixed lg:inset-x-4 lg:top-3 lg:w-auto lg:p-0'
+          : 'sticky top-0 z-40 w-full px-2 pt-2 pb-1 sm:px-4'
+      }
     >
-      {/* Right (RTL start): Brand + Primary Nav Links */}
-      <div className="flex items-center gap-4">
-        <Link
-          href="/"
-          aria-label="طريق — الصفحة الرئيسية"
-          className="flex min-h-[44px] items-center gap-2 font-extrabold"
-        >
-          <span
-            aria-hidden="true"
-            className={`inline-flex h-10 w-10 items-center justify-center rounded-xl ${
-              isHighContrast ? 'bg-white' : 'bg-slate-50'
-            }`}
-          >
-            <TareeqLogo className="h-9 w-9" animatePath />
-          </span>
-          <span className="text-xl tracking-tight">طريق</span>
-        </Link>
-
-        <nav
-          aria-label="التنقل الرئيسي"
-          className="flex items-center gap-1"
-        >
+      <div
+        className={`pointer-events-auto mx-auto flex min-h-14 w-full max-w-7xl items-center justify-between gap-1 rounded-full px-1.5 py-1 sm:gap-3 sm:px-3.5 ${
+          isHighContrast
+            ? 'border-2 border-yellow-300 bg-black text-white shadow-lg'
+            : 'liquid-glass-pill text-slate-900'
+        }`}
+      >
+        {/* Right (RTL start): Brand + Liquid Segmented Nav */}
+        <div className="flex min-w-0 items-center gap-1 sm:gap-3">
           <Link
             href="/"
-            className="hidden min-h-[44px] items-center rounded-lg px-2.5 text-xs font-bold hover:underline sm:inline-flex sm:px-3 sm:text-sm"
+            aria-label="طريق — الصفحة الرئيسية"
+            onPointerMove={handleLiquidPointerMove}
+            className="liquid-sheen flex min-h-12 min-w-12 shrink-0 items-center justify-center gap-1.5 rounded-full px-1.5 font-extrabold sm:px-2"
           >
-            الخريطة
-          </Link>
-          <Link
-            href="/transit-map"
-            aria-label="شبكة المواصلات"
-            className={`inline-flex min-h-[44px] items-center gap-1.5 rounded-lg px-2.5 text-xs font-bold hover:underline sm:px-3 sm:text-sm ${
-              isHighContrast ? 'text-yellow-300' : 'text-slate-800'
-            }`}
-          >
-            <Network className="h-4 w-4" aria-hidden="true" />
-            <span className="hidden sm:inline">شبكة المواصلات</span>
-          </Link>
-          {(role === 'moderator' || role === 'admin') && (
-            <Link
-              href="/admin"
-              className="inline-flex min-h-[44px] items-center rounded-lg px-3 text-sm font-bold hover:underline"
+            <span
+              aria-hidden="true"
+              className={`inline-flex h-8 w-8 items-center justify-center rounded-full sm:h-9 sm:w-9 ${
+                isHighContrast ? 'bg-white' : 'bg-white/90 shadow-xs'
+              }`}
             >
-              الإدارة
-            </Link>
-          )}
-        </nav>
-      </div>
+              <TareeqLogo className="h-7 w-7 sm:h-8 sm:w-8" animatePath />
+            </span>
+            <span className="hidden text-lg tracking-tight min-[430px]:inline sm:text-xl">
+              طريق
+            </span>
+          </Link>
 
-      {/* Left (RTL end): Profile Icon + Accessibility Popover Button + Auth Button */}
-      <div className="flex shrink-0 items-center gap-1.5 sm:gap-3">
-        <Link
-          href="/profile"
-          aria-label="الملف الشخصي والإعدادات"
-          className={`inline-flex h-11 w-11 items-center justify-center overflow-hidden rounded-full border-2 transition-colors ${
-            isHighContrast
-              ? 'border-yellow-300 bg-black text-yellow-300 hover:bg-yellow-300 hover:text-black'
-              : 'border-slate-800 bg-slate-100 text-slate-900 hover:border-emerald-800 hover:bg-emerald-50'
-          }`}
-        >
-          {avatarUrl ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img
-              src={avatarUrl}
-              alt="الصورة الشخصية"
-              className="h-full w-full object-cover"
+          <nav aria-label="التنقل الرئيسي" className="flex items-center gap-1.5">
+            <LiquidSegmentedControl<'map' | 'transit'>
+              ariaLabel="التنقل بين الخريطة وشبكة المواصلات"
+              compactMobile
+              value={navValue}
+              onChange={(next) => {
+                router.push(next === 'transit' ? '/transit-map' : '/');
+              }}
+              options={[
+                {
+                  value: 'map',
+                  label: 'الخريطة',
+                  ariaLabel: 'الخريطة',
+                  icon: (
+                    <MapIcon
+                      className="hidden h-4 w-4 sm:inline-block"
+                      aria-hidden="true"
+                    />
+                  ),
+                },
+                {
+                  value: 'transit',
+                  label: 'شبكة المواصلات',
+                  mobileLabel: 'المواصلات',
+                  ariaLabel: 'شبكة المواصلات',
+                  icon: (
+                    <Network
+                      className="hidden h-4 w-4 sm:inline-block"
+                      aria-hidden="true"
+                    />
+                  ),
+                },
+              ]}
             />
-          ) : (
-            <User className="h-5 w-5" aria-hidden="true" />
-          )}
-        </Link>
 
-        <div ref={popoverContainerRef} className="relative">
-          <button
-            ref={popoverTriggerRef}
-            type="button"
-            aria-label="إعدادات الوصول السريعة"
-            aria-expanded={isPopoverOpen}
-            aria-haspopup="dialog"
-            onClick={() => setIsPopoverOpen((prev) => !prev)}
-            className={`inline-flex h-12 w-12 items-center justify-center rounded-xl border transition-colors ${
-              isHighContrast
-                ? 'border-yellow-300 bg-black text-yellow-300 hover:bg-yellow-300 hover:text-black'
-                : 'border-slate-300 bg-white text-slate-900 hover:border-emerald-800 hover:bg-emerald-50'
-            }`}
-          >
-            <Accessibility className="h-5 w-5" aria-hidden="true" />
-          </button>
-
-          {isPopoverOpen && (
-            <>
-              {/* Clickable Backdrop */}
-              <div
-                className="fixed inset-0 z-[1990] bg-slate-900/30"
-                onClick={closePopover}
-                aria-hidden="true"
-              />
-
-              <div
-                role="dialog"
-                aria-label="إعدادات الوصول"
-                className={`fixed inset-x-3 top-20 z-[2000] max-h-[75dvh] overflow-y-auto rounded-2xl border p-3 shadow-lg sm:absolute sm:inset-x-auto sm:top-auto sm:left-0 sm:mt-2 sm:w-64 ${
-                  isHighContrast
-                    ? 'border-yellow-300 bg-black text-white'
-                    : 'border-slate-200 bg-white text-slate-900'
-                }`}
+            {(role === 'moderator' || role === 'admin') && (
+              <Link
+                href="/admin"
+                className="hidden min-h-12 items-center rounded-full px-3 text-sm font-bold hover:underline md:inline-flex"
               >
-                {/* Header Row with Title and Close Button */}
-                <div className="mb-2 flex items-center justify-between border-b border-slate-200 pb-2">
-                  <span className="text-xs font-extrabold opacity-80">إعدادات الوصول</span>
-                  <button
-                    type="button"
-                    onClick={closePopover}
-                    aria-label="إغلاق النافذة"
-                    className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg border border-slate-300 hover:bg-slate-100"
-                  >
-                    <X className="h-4 w-4" aria-hidden="true" />
-                  </button>
-                </div>
-
-                <div className="flex flex-col gap-1">
-                  <PillSwitch
-                    id="switch-high-contrast"
-                    label="تباين عالٍ"
-                    ariaLabel="تبديل وضع التباين العالي 7 إلى 1"
-                    checked={isHighContrast}
-                    onChange={() => {
-                      const nextMode: ThemeMode = isHighContrast
-                        ? 'standard'
-                        : 'high_contrast';
-                      toggleHighContrast();
-                      void syncPreferencesToProfile(nextMode, reducedMotion);
-                    }}
-                    isHighContrast={isHighContrast}
-                  />
-                  <PillSwitch
-                    id="switch-reduced-motion"
-                    label="تقليل الحركة"
-                    ariaLabel="تبديل تقليل الحركة"
-                    checked={isReducedMotion}
-                    onChange={() => {
-                      const nextMotion: ReducedMotionPref = isReducedMotion
-                        ? 'user'
-                        : 'always';
-                      toggleReducedMotion();
-                      void syncPreferencesToProfile(themeMode, nextMotion);
-                    }}
-                    isHighContrast={isHighContrast}
-                  />
-                  <PillSwitch
-                    id="switch-kids-mode"
-                    label="وضع الأطفال"
-                    ariaLabel="تبديل وضع الأطفال"
-                    checked={isKids}
-                    onChange={() => {
-                      const nextMode: ThemeMode = isKids ? 'standard' : 'kids';
-                      setThemeMode(nextMode);
-                      void syncPreferencesToProfile(nextMode, reducedMotion);
-                    }}
-                    isHighContrast={isHighContrast}
-                  />
-                </div>
-
-                {/* Bottom Done / Close Button */}
-                <div className="mt-3 border-t border-slate-200 pt-2">
-                  <button
-                    type="button"
-                    onClick={closePopover}
-                    className="inline-flex min-h-[48px] w-full items-center justify-center rounded-lg bg-[#0B4F4A] text-sm font-bold text-white shadow-sm hover:bg-[#083b37]"
-                  >
-                    تم / إغلاق
-                  </button>
-                </div>
-              </div>
-            </>
-          )}
+                الإدارة
+              </Link>
+            )}
+          </nav>
         </div>
 
-        <AuthButton />
+        {/* Left (RTL end): Profile + Accessibility Popover + Auth */}
+        <div className="flex shrink-0 items-center gap-1 sm:gap-2">
+          <Link
+            href="/profile"
+            aria-label="الملف الشخصي والإعدادات"
+            onPointerMove={handleLiquidPointerMove}
+            className={`liquid-sheen inline-flex h-12 w-12 items-center justify-center overflow-hidden rounded-full border transition-colors ${
+              isHighContrast
+                ? 'border-yellow-300 bg-black text-yellow-300 hover:bg-yellow-300 hover:text-black'
+                : 'border-white/80 bg-white/80 text-slate-900 shadow-xs hover:bg-white'
+            }`}
+          >
+            {avatarUrl ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                src={avatarUrl}
+                alt="الصورة الشخصية"
+                className="h-full w-full object-cover"
+              />
+            ) : (
+              <User className="h-5 w-5" aria-hidden="true" />
+            )}
+          </Link>
+
+          <div ref={popoverContainerRef} className="relative">
+            <button
+              ref={popoverTriggerRef}
+              type="button"
+              aria-label="إعدادات الوصول السريعة"
+              aria-expanded={isPopoverOpen}
+              aria-haspopup="dialog"
+              onClick={() => setIsPopoverOpen((prev) => !prev)}
+              onPointerMove={handleLiquidPointerMove}
+              className={`liquid-sheen inline-flex h-12 w-12 items-center justify-center rounded-full border transition-colors ${
+                isHighContrast
+                  ? 'border-yellow-300 bg-black text-yellow-300 hover:bg-yellow-300 hover:text-black'
+                  : 'border-white/80 bg-white/80 text-slate-900 shadow-xs hover:bg-white'
+              }`}
+            >
+              <Accessibility className="h-5 w-5" aria-hidden="true" />
+            </button>
+
+            {isPopoverOpen && (
+              <>
+                {/* Clickable Backdrop */}
+                <div
+                  className="fixed inset-0 z-[1990] bg-slate-900/30 backdrop-blur-[2px]"
+                  onClick={closePopover}
+                  aria-hidden="true"
+                />
+
+                <div
+                  role="dialog"
+                  aria-label="إعدادات الوصول"
+                  className={`fixed inset-x-3 top-20 z-[2000] max-h-[75dvh] overflow-y-auto rounded-3xl border p-3.5 shadow-2xl sm:absolute sm:inset-x-auto sm:top-auto sm:left-0 sm:mt-2 sm:w-68 ${
+                    isHighContrast
+                      ? 'border-yellow-300 bg-black text-white'
+                      : 'liquid-glass text-slate-900'
+                  }`}
+                >
+                  {/* Header Row with Title and Close Button */}
+                  <div className="mb-2 flex items-center justify-between border-b border-slate-200/70 pb-2">
+                    <span className="text-xs font-extrabold">إعدادات الوصول</span>
+                    <button
+                      type="button"
+                      onClick={closePopover}
+                      aria-label="إغلاق النافذة"
+                      className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full border border-slate-300/80 bg-white/80 hover:bg-white"
+                    >
+                      <X className="h-4 w-4" aria-hidden="true" />
+                    </button>
+                  </div>
+
+                  <div className="flex flex-col gap-1">
+                    <PillSwitch
+                      id="switch-high-contrast"
+                      label="تباين عالٍ"
+                      ariaLabel="تبديل وضع التباين العالي 7 إلى 1"
+                      checked={isHighContrast}
+                      onChange={() => {
+                        const nextMode: ThemeMode = isHighContrast
+                          ? 'standard'
+                          : 'high_contrast';
+                        toggleHighContrast();
+                        void syncPreferencesToProfile(nextMode, reducedMotion);
+                      }}
+                      isHighContrast={isHighContrast}
+                    />
+                    <PillSwitch
+                      id="switch-reduced-motion"
+                      label="تقليل الحركة"
+                      ariaLabel="تبديل تقليل الحركة"
+                      checked={isReducedMotion}
+                      onChange={() => {
+                        const nextMotion: ReducedMotionPref = isReducedMotion
+                          ? 'user'
+                          : 'always';
+                        toggleReducedMotion();
+                        void syncPreferencesToProfile(themeMode, nextMotion);
+                      }}
+                      isHighContrast={isHighContrast}
+                    />
+                    <PillSwitch
+                      id="switch-kids-mode"
+                      label="وضع الأطفال"
+                      ariaLabel="تبديل وضع الأطفال"
+                      checked={isKids}
+                      onChange={() => {
+                        const nextMode: ThemeMode = isKids ? 'standard' : 'kids';
+                        setThemeMode(nextMode);
+                        void syncPreferencesToProfile(nextMode, reducedMotion);
+                      }}
+                      isHighContrast={isHighContrast}
+                    />
+                  </div>
+
+                  {/* Bottom Done / Close Button */}
+                  <div className="mt-3 border-t border-slate-200/70 pt-2">
+                    <button
+                      type="button"
+                      onClick={closePopover}
+                      className={`inline-flex min-h-[48px] w-full items-center justify-center rounded-2xl text-sm font-extrabold shadow-sm ${
+                        isHighContrast
+                          ? 'bg-yellow-300 text-black hover:bg-yellow-200'
+                          : 'bg-[#111111] text-white hover:bg-black'
+                      }`}
+                    >
+                      تم / إغلاق
+                    </button>
+                  </div>
+                </div>
+              </>
+            )}
+          </div>
+
+          <AuthButton />
+        </div>
       </div>
     </header>
   );

@@ -32,7 +32,7 @@ export function TransitSearchBox({
   const showResults = isOpen && query.trim().length >= 2;
   const controlClass = isHighContrast
     ? 'border-yellow-300 bg-black text-yellow-300'
-    : 'border-slate-200 bg-white text-slate-800';
+    : 'border-slate-900/15 bg-white/85 text-slate-900';
 
   useEffect(() => {
     if (query.trim().length < 2) setIsOpen(false);
@@ -83,7 +83,7 @@ export function TransitSearchBox({
           onQueryChange(event.target.value);
         }}
         placeholder="ابحث عن موقف أو خط (مثال: ترام 1)"
-        className={`h-10 w-full rounded-xl border py-1.5 pr-9 pl-10 text-xs font-bold outline-none transition-colors placeholder:font-semibold placeholder:opacity-55 ${controlClass}`}
+        className={`h-11 w-full rounded-full border py-1.5 pr-9 pl-10 text-xs font-bold outline-none transition-colors placeholder:font-semibold placeholder:opacity-55 focus:border-[#111111] ${controlClass}`}
       />
       {query && (
         <button
@@ -106,8 +106,8 @@ export function TransitSearchBox({
           id="transit-search-results"
           role="listbox"
           aria-label="نتائج البحث"
-          className={`absolute inset-x-0 top-[calc(100%+0.4rem)] z-50 max-h-60 overflow-y-auto rounded-xl border p-1 shadow-2xl ${
-            isHighContrast ? 'border-yellow-300 bg-black' : 'border-slate-200 bg-white'
+          className={`absolute inset-x-0 top-[calc(100%+0.4rem)] z-50 max-h-60 overflow-y-auto rounded-2xl border p-1.5 shadow-2xl ${
+            isHighContrast ? 'border-yellow-300 bg-black' : 'liquid-glass'
           }`}
         >
           {results.length === 0 ? (

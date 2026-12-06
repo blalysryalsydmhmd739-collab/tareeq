@@ -21,10 +21,10 @@ export function TransitGraphZoomControls({
   onFit,
   isHighContrast,
 }: ZoomControlsProps) {
-  const buttonClass = `flex min-h-12 min-w-12 items-center justify-center rounded-xl border shadow-sm transition-colors ${
+  const buttonClass = `liquid-sheen flex min-h-12 min-w-12 items-center justify-center rounded-full border shadow-sm transition-colors ${
     isHighContrast
       ? 'border-yellow-300 bg-black text-yellow-300 hover:bg-zinc-900'
-      : 'border-slate-200/90 bg-white text-slate-800 hover:bg-slate-50'
+      : 'liquid-glass-pill text-slate-900 hover:bg-white'
   }`;
 
   return (
@@ -51,10 +51,10 @@ export function TransitGraphLegend({ isHighContrast }: { isHighContrast: boolean
   const modes: TransitMode[] = ['tram', 'bus', 'minibus', 'microbus'];
   return (
     <div
-      className={`absolute right-3 bottom-3 z-10 flex max-w-[calc(100%-5rem)] flex-wrap items-center gap-x-3 gap-y-1 rounded-full border px-3 py-1.5 text-[11px] font-bold shadow-sm ${
+      className={`absolute right-3 bottom-3 z-10 flex max-w-[calc(100%-5rem)] flex-wrap items-center gap-x-3 gap-y-1 rounded-full border px-3.5 py-1.5 text-[11px] font-bold shadow-sm ${
         isHighContrast
           ? 'border-yellow-300 bg-black text-yellow-300'
-          : 'border-slate-200/80 bg-white text-slate-800'
+          : 'liquid-glass-pill text-slate-900'
       }`}
       aria-label="مفتاح ألوان الشبكة"
     >

@@ -10,6 +10,7 @@ import {
   TramFront,
   X,
 } from 'lucide-react';
+import { LiquidSegmentedControl } from '@/components/ui/LiquidSegmentedControl';
 import type { GraphNode, ShortestPathResult, TransitMode } from '@/lib/transit/types';
 import {
   TransitSearchBox,
@@ -86,9 +87,9 @@ export function TransitGraphControls({
 }: TransitGraphControlsProps) {
   const controlClass = isHighContrast
     ? 'border-yellow-300 bg-black text-yellow-300'
-    : 'border-slate-200 bg-white text-slate-800';
-  const chipBase = `inline-flex h-12 shrink-0 items-center justify-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-extrabold transition-colors ${
-    isHighContrast ? 'focus-visible:outline-yellow-300' : 'focus-visible:outline-emerald-900'
+    : 'liquid-glass-pill text-slate-900';
+  const chipBase = `liquid-sheen inline-flex h-12 shrink-0 items-center justify-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-extrabold transition-colors ${
+    isHighContrast ? 'focus-visible:outline-yellow-300' : 'focus-visible:outline-[#111111]'
   }`;
   const lineCount = new Set(nodes.flatMap((node) => node.lines.map((line) => line.id))).size;
 
@@ -104,8 +105,8 @@ export function TransitGraphControls({
   return (
     <section
       aria-label="شريط أدوات شبكة المواصلات"
-      className={`relative z-30 flex min-h-14 shrink-0 flex-wrap items-center gap-2 border-b px-2 py-1.5 sm:px-3 ${
-        isHighContrast ? 'border-yellow-300 bg-black text-white' : 'border-slate-200 bg-white/95 text-slate-900'
+      className={`relative z-30 mx-2 mt-1 flex min-h-14 shrink-0 flex-wrap items-center gap-2 rounded-3xl px-2.5 py-2 sm:mx-4 ${
+        isHighContrast ? 'border-2 border-yellow-300 bg-black text-white' : 'liquid-glass text-slate-900'
       }`}
     >
       <div className="min-h-12 w-full shrink-0 sm:w-56 lg:w-72">
@@ -118,32 +119,18 @@ export function TransitGraphControls({
         />
       </div>
 
-      <div
-        className="flex min-w-0 flex-1 flex-nowrap items-center gap-1 overflow-x-auto py-0.5"
-        role="group"
-        aria-label="تصفية حسب وسيلة المواصلات"
-      >
-        {MODE_CHIPS.map((chip) => {
-          const isActive = !accessibleOnly && activeMode === chip.mode;
-          return (
-            <button
-              key={chip.mode}
-              type="button"
-              aria-pressed={isActive}
-              onClick={() => onModeChange(chip.mode)}
-              className={`${chipBase} ${
-                isActive
-                  ? isHighContrast
-                    ? 'border-yellow-300 bg-yellow-300 text-black'
-                    : 'border-slate-900 bg-slate-900 text-white'
-                  : controlClass
-              }`}
-            >
-              {chip.mode !== 'all' && <ModeIcon mode={chip.mode} />}
-              <span>{chip.label}</span>
-            </button>
-          );
-        })}
+      <div className="flex min-w-0 flex-1 flex-nowrap items-center gap-1.5 overflow-x-auto py-0.5">
+        <LiquidSegmentedControl<TransitMode | 'all'>
+          ariaLabel="تصفية حسب وسيلة المواصلات"
+          compactMobile
+          value={accessibleOnly ? 'all' : activeMode}
+          onChange={onModeChange}
+          options={MODE_CHIPS.map((chip) => ({
+            value: chip.mode,
+            label: chip.label,
+            icon: chip.mode !== 'all' ? <ModeIcon mode={chip.mode} /> : undefined,
+          }))}
+        />
         <button
           type="button"
           aria-pressed={accessibleOnly}
@@ -153,7 +140,7 @@ export function TransitGraphControls({
             accessibleOnly
               ? isHighContrast
                 ? 'border-yellow-300 bg-yellow-300 text-black'
-                : 'border-sky-700 bg-sky-700 text-white'
+                : 'border-[#111111] bg-[#111111] text-white shadow-sm'
               : controlClass
           }`}
         >
@@ -163,7 +150,7 @@ export function TransitGraphControls({
       </div>
 
       <div className="flex shrink-0 items-center gap-2">
-        <span className={`hidden rounded-full border px-3 py-1 text-[11px] font-bold opacity-70 lg:inline-flex ${controlClass}`}>
+        <span className={`hidden rounded-full border px-3 py-1.5 text-[11px] font-bold opacity-80 lg:inline-flex ${controlClass}`}>
           {nodes.length} محطة • {lineCount} خط
         </span>
         <button
@@ -172,7 +159,11 @@ export function TransitGraphControls({
           aria-expanded={isPlannerOpen}
           aria-controls="transit-path-planner"
           aria-label="تخطيط المسار"
-          className={`inline-flex h-12 shrink-0 items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-extrabold ${controlClass}`}
+          className={`liquid-sheen inline-flex h-12 shrink-0 items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-extrabold ${
+            isPlannerOpen && !isHighContrast
+              ? 'border-[#111111] bg-[#111111] text-white'
+              : controlClass
+          }`}
         >
           <Network className="h-3.5 w-3.5" aria-hidden="true" />
           <span className="hidden sm:inline">تخطيط المسار</span>
@@ -188,8 +179,8 @@ export function TransitGraphControls({
           id="transit-path-planner"
           role="dialog"
           aria-label="تخطيط المسار"
-          className={`absolute top-[calc(100%+0.5rem)] left-2 right-2 z-50 max-h-[70dvh] overflow-y-auto rounded-2xl border p-3 shadow-2xl sm:left-2 sm:right-auto sm:w-[26rem] ${
-            isHighContrast ? 'border-yellow-300 bg-black text-white' : 'border-slate-200 bg-white text-slate-900'
+          className={`absolute top-[calc(100%+0.5rem)] left-2 right-2 z-50 max-h-[70dvh] overflow-y-auto rounded-3xl border p-3.5 shadow-2xl sm:left-2 sm:right-auto sm:w-[26rem] ${
+            isHighContrast ? 'border-yellow-300 bg-black text-white' : 'liquid-glass text-slate-900'
           }`}
         >
           <div className={`mb-2 flex items-center justify-between gap-2 border-b pb-2 ${isHighContrast ? 'border-yellow-300/40' : 'border-slate-200'}`}>

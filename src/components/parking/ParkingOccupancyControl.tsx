@@ -110,10 +110,10 @@ export function ParkingOccupancyControl({
             type="button"
             onClick={() => void handleUpdate(btn.id)}
             aria-label={`تحديث حالة ${parkingName} إلى ${btn.label}`}
-            className={`min-h-[48px] rounded-xl border-2 px-2 text-xs font-bold ${
+            className={`liquid-sheen min-h-[48px] rounded-full border px-2 text-xs font-extrabold transition-colors ${
               isHighContrast
                 ? 'border-yellow-300 bg-black text-yellow-300 hover:bg-yellow-300 hover:text-black'
-                : 'border-slate-400 bg-slate-50 text-slate-900 hover:border-emerald-800 hover:bg-emerald-50'
+                : 'liquid-glass-pill text-slate-900 hover:bg-[#111111] hover:text-white'
             }`}
           >
             {btn.label}

@@ -18,9 +18,9 @@ export function PlaceAccessibilitySpecs({
       {accessibilityNeed === 'hearing' && (
         <div
           role="status"
-          className="rounded-2xl border-2 border-[#0B4F4A] bg-emerald-50/70 p-4"
+          className="rounded-2xl border border-slate-900/15 bg-white/80 p-4 shadow-xs backdrop-blur-md"
         >
-          <p className="mb-2 text-sm font-extrabold text-[#0B4F4A]">
+          <p className="mb-2 text-sm font-extrabold text-slate-950">
             قائمة التحقق البصرية السريعة
           </p>
           <ul className="space-y-2 text-sm font-bold text-slate-900">
@@ -29,11 +29,11 @@ export function PlaceAccessibilitySpecs({
               <span>{place.has_ramp ? 'مدخل مستوٍ بدون درج' : 'تحقق من وجود درج عند المدخل'}</span>
             </li>
             <li className="flex items-center gap-2">
-              <MessageSquare className="h-5 w-5 shrink-0 text-emerald-700" aria-hidden="true" />
+              <MessageSquare className="h-5 w-5 shrink-0 text-slate-900" aria-hidden="true" />
               <span>تواصل كتابي / إشارة متاح</span>
             </li>
             <li className="flex items-center gap-2">
-              <ShieldCheck className="h-5 w-5 shrink-0 text-emerald-700" aria-hidden="true" />
+              <ShieldCheck className="h-5 w-5 shrink-0 text-slate-900" aria-hidden="true" />
               <span>لوحات إرشادية بصرية واضحة</span>
             </li>
           </ul>
@@ -41,19 +41,19 @@ export function PlaceAccessibilitySpecs({
       )}
 
       {accessibilityNeed === 'wheelchair' && (
-        <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs font-bold text-emerald-950">
+        <div className="rounded-2xl border border-slate-900/10 bg-white/75 px-3.5 py-2.5 text-xs font-bold text-slate-900 backdrop-blur-md">
           أولوية الكرسي المتحرك: {place.has_ramp ? 'منحدر آمن متاح' : 'لا يوجد منحدر مؤكد'} •{' '}
           {place.has_restroom ? 'دورة مياه مجهزة' : 'دورة مياه غير مؤكدة'} •{' '}
           {place.has_parking ? 'موقف مخصص قريب' : 'موقف غير مؤكد'}
         </div>
       )}
       {accessibilityNeed === 'sensory' && (
-        <div className="rounded-xl border border-slate-300 bg-slate-100 px-3 py-2 text-xs font-bold text-slate-900">
+        <div className="rounded-2xl border border-slate-900/15 bg-white/80 px-3.5 py-2.5 text-xs font-bold text-slate-900 backdrop-blur-md">
           وضع الراحة الحسية: تم تقليل الحركة التلقائية وإبراز المرافق الهادئة.
         </div>
       )}
 
-      <div className="rounded-2xl border border-slate-200 bg-slate-50/70 p-4 text-slate-900">
+      <div className="rounded-2xl border border-slate-900/10 bg-white/75 p-4 text-slate-900 shadow-xs backdrop-blur-md">
         <div className="flex items-center justify-between gap-2">
           {place.accessibility_tier === 'accessible' ? (
             <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-100 px-3 py-1 text-xs font-bold text-emerald-900">

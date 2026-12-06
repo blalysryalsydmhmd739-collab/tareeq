@@ -60,7 +60,7 @@ export function AnimatedTripTimeline({
           <button
             type="button"
             onClick={startTracking}
-            className="flex min-h-[48px] flex-1 items-center justify-center gap-2 rounded-xl bg-teal-600 px-4 py-2 text-xs font-black text-white shadow-sm hover:bg-teal-700 transition-colors"
+            className="liquid-sheen flex min-h-[48px] flex-1 items-center justify-center gap-2 rounded-2xl bg-[#111111] px-4 py-2 text-xs font-black text-white shadow-md transition-colors hover:bg-black"
             aria-label="بدء التتبع التلقائي للرحلة"
           >
             <MapPin className="h-4 w-4 shrink-0" aria-hidden="true" />
@@ -70,7 +70,7 @@ export function AnimatedTripTimeline({
           <button
             type="button"
             onClick={stopTracking}
-            className="flex min-h-[48px] flex-1 items-center justify-center gap-2 rounded-xl bg-slate-600 px-4 py-2 text-xs font-black text-white shadow-sm hover:bg-slate-700 transition-colors"
+            className="flex min-h-[48px] flex-1 items-center justify-center gap-2 rounded-2xl bg-slate-700 px-4 py-2 text-xs font-black text-white shadow-sm transition-colors hover:bg-slate-800"
             aria-label="إيقاف التتبع"
           >
             <MapPin className="h-4 w-4 shrink-0" aria-hidden="true" />
@@ -83,7 +83,7 @@ export function AnimatedTripTimeline({
             type="button"
             onClick={manualAdvance}
             disabled={progress.activeStepIndex >= segments.length - 1}
-            className="flex min-h-[48px] items-center justify-center gap-2 rounded-xl bg-slate-200 px-4 py-2 text-xs font-black text-slate-800 shadow-sm hover:bg-slate-300 transition-colors disabled:opacity-50"
+            className="liquid-glass-pill flex min-h-[48px] items-center justify-center gap-2 rounded-2xl px-4 py-2 text-xs font-black text-slate-900 transition-colors hover:bg-white disabled:opacity-50"
             aria-label="تأكيد الوصول يدوياً"
           >
             <span>تأكيد الوصول يدوياً</span>

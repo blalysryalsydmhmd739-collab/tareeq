@@ -25,6 +25,7 @@ import {
   MessageSquare,
   Navigation,
   Network,
+  ParkingSquare,
   Share2,
   ShieldCheck,
   Smartphone,
@@ -36,11 +37,13 @@ import {
   X,
 } from 'lucide-react';
 import type { ExplorerPlace } from '@/components/MapExplorer';
+import { ParkingOccupancyControl } from '@/components/parking/ParkingOccupancyControl';
 import { PlaceAccessibilitySpecs } from '@/components/places/PlaceAccessibilitySpecs';
 import { PlaceAiSummaryCard } from '@/components/places/PlaceAiSummaryCard';
 import { PlaceNavigationActions } from '@/components/places/PlaceNavigationActions';
 import { ShowToDriverModal } from '@/components/places/ShowToDriverModal';
 import { ReportPlaceForm } from '@/components/reports/ReportPlaceForm';
+import { LiquidSegmentedControl } from '@/components/ui/LiquidSegmentedControl';
 import { useAccessibility } from '@/context/AccessibilityContext';
 import type { TripSegment } from '@/hooks/useLiveTripTracker';
 import { formatPlaceSpeechSummary, formatTransitNarration, usePlaceSpeech } from '@/hooks/usePlaceSpeech';
@@ -285,10 +288,20 @@ export function PlaceDetailDrawer({
     let active = true;
     setIsLoadingSummary(true);
     const features: string[] = [];
-    if (place.has_ramp) features.push('منحدر آمن');
-    if (place.has_elevator) features.push('مصعد');
-    if (place.has_restroom) features.push('دورة مياه مجهزة');
-    if (place.has_parking) features.push('موقف مخصص');
+    if (place.parkingLot) {
+      features.push(
+        `مواقف متاحة: ${place.parkingLot.available_spots_est} من ${place.parkingLot.total_accessible_spots}`
+      );
+      features.push(place.parkingLot.is_covered ? 'جراج مغطى' : 'موقف مفتوح');
+      if (place.parkingLot.max_height_cm) {
+        features.push(`أقصى ارتفاع ${place.parkingLot.max_height_cm} سم`);
+      }
+    } else {
+      if (place.has_ramp) features.push('منحدر آمن');
+      if (place.has_elevator) features.push('مصعد');
+      if (place.has_restroom) features.push('دورة مياه مجهزة');
+      if (place.has_parking) features.push('موقف مخصص');
+    }
 
     fetch('/api/v1/ai/summarize-place', {
       method: 'POST',
@@ -323,6 +336,7 @@ export function PlaceDetailDrawer({
     place.has_elevator,
     place.has_restroom,
     place.has_parking,
+    place.parkingLot,
     accessibilityNeed,
   ]);
 
@@ -465,27 +479,33 @@ export function PlaceDetailDrawer({
             : { duration: 0.2 }
         }
         aria-label={`تفاصيل ${place.name_ar}`}
-        className={`w-full h-full max-h-full min-h-0 flex flex-col overflow-y-auto pb-10 ${
+        className={`flex h-full max-h-full min-h-0 w-full flex-col overflow-y-auto pb-8 ${
           isHighContrast
             ? 'border-yellow-300 bg-black text-white'
-            : 'border-slate-200 bg-white text-slate-900'
+            : 'bg-white/70 text-slate-900'
         }`}
       >
         {/* Navigation Top Bar: Prominent "العودة للخريطة" and Close Button */}
-        <div className="sticky top-0 z-20 flex items-center justify-between gap-3 border-b border-slate-200 bg-inherit p-4 shadow-xs">
+        <div
+          className={`sticky top-0 z-20 flex items-center justify-between gap-3 border-b px-4 py-3 backdrop-blur-xl ${
+            isHighContrast
+              ? 'border-yellow-300/40 bg-black'
+              : 'border-slate-900/10 bg-white/90'
+          }`}
+        >
           <button
             type="button"
             onClick={onBackToMap ?? onClose}
             aria-label="العودة للخريطة"
             data-testid="back-to-map-btn"
-            className={`inline-flex min-h-[48px] items-center gap-2 rounded-xl px-4 text-sm font-extrabold shadow-xs transition-colors ${
+            className={`liquid-sheen inline-flex min-h-[48px] items-center gap-2 rounded-full px-4 text-sm font-extrabold shadow-xs transition-colors ${
               isHighContrast
                 ? 'border-2 border-yellow-300 bg-black text-yellow-300 hover:bg-yellow-950'
-                : 'border border-slate-300 bg-slate-100 text-slate-900 hover:bg-slate-200'
+                : 'liquid-glass-pill text-slate-900 hover:bg-white'
             }`}
           >
-            <ArrowRight className="h-4 w-4 shrink-0 rtl:rotate-0 rotate-180" aria-hidden="true" />
-            <MapIcon className="h-4 w-4 shrink-0 text-emerald-800" aria-hidden="true" />
+            <ArrowRight className="h-4 w-4 shrink-0 rotate-180 rtl:rotate-0" aria-hidden="true" />
+            <MapIcon className="h-4 w-4 shrink-0" aria-hidden="true" />
             <span>العودة للخريطة</span>
           </button>
 
@@ -493,16 +513,24 @@ export function PlaceDetailDrawer({
             type="button"
             onClick={onClose}
             aria-label="إغلاق لوحة التفاصيل"
-            className="inline-flex min-h-[48px] min-w-[48px] shrink-0 items-center justify-center rounded-xl border border-slate-300 hover:bg-slate-100 text-slate-700 font-bold"
+            className={`liquid-sheen inline-flex min-h-[48px] min-w-[48px] shrink-0 items-center justify-center rounded-full font-bold transition-colors ${
+              isHighContrast
+                ? 'border-2 border-yellow-300 bg-black text-yellow-300 hover:bg-yellow-300 hover:text-black'
+                : 'liquid-glass-pill text-slate-900 hover:bg-white'
+            }`}
           >
             <X className="h-5 w-5" aria-hidden="true" />
           </button>
         </div>
 
         {/* Place Title Header */}
-        <div className="border-b border-slate-200 bg-inherit px-5 py-4">
+        <div
+          className={`border-b px-5 py-4 ${
+            isHighContrast ? 'border-yellow-300/30 bg-black' : 'border-slate-900/10 bg-white/40'
+          }`}
+        >
           <h2 className="text-xl sm:text-2xl font-extrabold leading-snug">{place.name_ar}</h2>
-          <p className="mt-1 text-xs opacity-75">
+          <p className={`mt-1 text-xs font-medium ${isHighContrast ? 'text-zinc-200' : 'text-slate-600'}`}>
             {place.formatted_address ?? 'الإسكندرية، مصر'} • على بُعد{' '}
             {place.distance_m} متر
           </p>
@@ -537,7 +565,7 @@ export function PlaceDetailDrawer({
         {currentRoute && (
           <section
             aria-label="الوصول بالمواصلات العامة"
-            className="space-y-3 rounded-2xl border border-slate-200 bg-slate-50/70 p-4"
+            className="space-y-3 rounded-3xl border border-slate-900/10 bg-white/75 p-4 shadow-xs backdrop-blur-md"
           >
             {/* Taxi Recommendation Card */}
             {currentRoute.taxiRecommended && currentRoute.taxiReasonAr && (
@@ -608,13 +636,13 @@ export function PlaceDetailDrawer({
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2">
                 {currentRoute.transitMode === 'tram' ? (
-                  <TramFront className="h-4 w-4 text-[#0B4F4A]" aria-hidden="true" />
+                  <TramFront className="h-4 w-4 text-[#111111]" aria-hidden="true" />
                 ) : currentRoute.transitMode === 'microbus' ? (
                   <CarFront className="h-4 w-4 text-orange-600" aria-hidden="true" />
                 ) : currentRoute.transitMode === 'minibus' ? (
                   <BusFront className="h-4 w-4 text-sky-700" aria-hidden="true" />
                 ) : (
-                  <Bus className="h-4 w-4 text-[#0B4F4A]" aria-hidden="true" />
+                  <Bus className="h-4 w-4 text-[#111111]" aria-hidden="true" />
                 )}
                 <h3 className="text-sm font-extrabold text-slate-900">
                   الوصول بالمواصلات العامة (أتوبيس / ترام)
@@ -623,7 +651,7 @@ export function PlaceDetailDrawer({
               {currentRoute.routeNumber && (
                 <span
                   data-testid="transit-route-number-badge"
-                  className="inline-flex items-center gap-1 rounded-full bg-[#0B4F4A] px-2.5 py-0.5 text-xs font-extrabold text-white shadow-xs"
+                  className="inline-flex items-center gap-1 rounded-full bg-[#111111] px-2.5 py-0.5 text-xs font-extrabold text-white shadow-xs"
                 >
                   {currentRoute.routeNumber}
                 </span>
@@ -633,7 +661,7 @@ export function PlaceDetailDrawer({
             <Link
               href={`/transit-map?stop=${encodeURIComponent(currentRoute.boardingStop.name_ar)}`}
               data-testid="view-transit-network-link"
-              className="inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl border-2 border-slate-800 bg-white px-4 text-xs font-black text-slate-900 shadow-sm transition-colors hover:bg-slate-50"
+              className="liquid-sheen liquid-glass-pill inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-2xl px-4 text-xs font-black text-slate-900 transition-colors hover:bg-white"
             >
               <Network className="h-4 w-4 shrink-0" aria-hidden="true" />
               <span>عرض على شبكة المواصلات</span>
@@ -644,10 +672,10 @@ export function PlaceDetailDrawer({
               type="button"
               data-testid="show-to-driver-btn"
               onClick={() => setShowDriverCard(true)}
-              className={`flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl px-4 text-xs font-black shadow-sm transition-colors ${
+              className={`flex min-h-[48px] w-full items-center justify-center gap-2 rounded-2xl px-4 text-xs font-black shadow-sm transition-colors ${
                 accessibilityNeed === 'hearing'
                   ? 'border-2 border-slate-950 bg-amber-400 text-slate-950 hover:bg-amber-300'
-                  : 'bg-amber-400 text-slate-950 hover:bg-amber-300'
+                  : 'bg-[#111111] text-amber-300 hover:bg-black'
               }`}
             >
               <Smartphone className="h-4 w-4 shrink-0" aria-hidden="true" />
@@ -659,7 +687,7 @@ export function PlaceDetailDrawer({
               <div
                 role="tablist"
                 aria-label="خيارات مسارات المواصلات"
-                className="flex items-center gap-1.5 rounded-xl bg-slate-200/80 p-1 text-xs font-extrabold"
+                className="flex items-center gap-1.5 rounded-full border border-slate-900/10 bg-slate-900/[0.06] p-1 text-xs font-extrabold"
               >
                 {transitData.routes.map((rt) => {
                   const isActive = currentRoute.id === rt.id;
@@ -671,15 +699,15 @@ export function PlaceDetailDrawer({
                       aria-selected={isActive}
                       data-testid={`route-tab-${rt.id}`}
                       onClick={() => setSelectedRouteId(rt.id)}
-                      className={`flex min-h-[44px] flex-1 items-center justify-center gap-1.5 rounded-lg px-2.5 py-1.5 transition-all ${
+                      className={`flex min-h-[44px] flex-1 items-center justify-center gap-1.5 rounded-full px-2.5 py-1.5 transition-all ${
                         isActive
-                          ? 'bg-[#0B4F4A] text-white shadow-xs'
-                          : 'text-slate-700 hover:text-slate-900'
+                          ? 'bg-[#111111] text-white shadow-sm'
+                          : 'text-slate-700 hover:text-slate-950'
                       }`}
                     >
                       <span>{rt.title}</span>
                       {rt.estimatedFareEgp !== undefined && (
-                        <span className="rounded-md bg-white/20 px-1.5 py-0.5 text-[10px]">
+                        <span className="rounded-full bg-white/20 px-1.5 py-0.5 text-[10px]">
                           {rt.estimatedFareEgp} ج.م
                         </span>
                       )}
@@ -705,16 +733,16 @@ export function PlaceDetailDrawer({
             {currentRoute.operatingHours && (
               <div
                 data-testid="transit-operating-schedule"
-                className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-white p-2.5 text-xs font-bold text-slate-700 shadow-xs"
+                className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-slate-900/10 bg-white/80 p-3 text-xs font-bold text-slate-800 backdrop-blur-sm"
               >
                 <div className="flex items-center gap-1.5">
-                  <Clock className="h-4 w-4 shrink-0 text-[#0B4F4A]" aria-hidden="true" />
+                  <Clock className="h-4 w-4 shrink-0 text-[#111111]" aria-hidden="true" />
                   <span>
                     يعمل من {currentRoute.operatingHours.firstDeparture} إلى {currentRoute.operatingHours.lastDeparture} · كل {currentRoute.frequencyMinutes ?? 10} دقائق ({currentRoute.scheduleSource === 'live' ? 'مباشر' : 'تقديري'})
                   </span>
                 </div>
                 {currentRoute.estimatedFareEgp !== undefined && (
-                  <span className="rounded-md border border-emerald-200 bg-emerald-50 px-2 py-0.5 font-extrabold text-emerald-900">
+                  <span className="rounded-full bg-[#111111] px-2.5 py-0.5 font-extrabold text-white">
                     الأجرة: {currentRoute.estimatedFareEgp} ج.م
                   </span>
                 )}
@@ -726,13 +754,13 @@ export function PlaceDetailDrawer({
               <div
                 data-testid="transit-hearing-pill"
                 role="status"
-                className="rounded-xl border-2 border-[#0B4F4A] bg-emerald-50/90 p-3 text-slate-900"
+                className="rounded-2xl border-2 border-[#111111] bg-white/90 p-3 text-slate-900 shadow-xs"
               >
-                <p className="text-xs font-extrabold text-[#0B4F4A]">
+                <p className="text-xs font-extrabold text-[#111111]">
                   تتبع الركوب والنزول البصري على متن المركبة:
                 </p>
                 <div className="mt-2 flex flex-wrap items-center gap-2">
-                  <span className="inline-flex items-center gap-1 rounded-lg bg-[#0B4F4A] px-2.5 py-1 text-xs font-extrabold text-white">
+                  <span className="inline-flex items-center gap-1 rounded-lg bg-[#111111] px-2.5 py-1 text-xs font-extrabold text-white">
                     المركبة: {currentRoute.routeNumber ?? currentRoute.lineName}
                   </span>
                   <span className="inline-flex items-center gap-1 rounded-lg bg-slate-950 px-2.5 py-1 text-xs font-extrabold text-yellow-300">
@@ -772,7 +800,7 @@ export function PlaceDetailDrawer({
                     })
                   )
                 }
-                className="flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl bg-[#0B4F4A] px-3 text-xs font-extrabold text-white hover:bg-[#083b37]"
+                className="flex min-h-[48px] w-full items-center justify-center gap-2 rounded-2xl bg-[#111111] px-3 text-xs font-extrabold text-white hover:bg-black"
               >
                 <Volume2 className="h-4 w-4 shrink-0" aria-hidden="true" />
                 <span>استمع لخطوات المواصلات</span>
@@ -780,8 +808,8 @@ export function PlaceDetailDrawer({
             )}
 
             <ol className="space-y-2 text-xs font-bold text-slate-800">
-              <li className="flex items-center gap-2 rounded-xl bg-white p-2.5 shadow-xs">
-                <Footprints className="h-4 w-4 shrink-0 text-[#0B4F4A]" aria-hidden="true" />
+              <li className="flex items-center gap-2 rounded-2xl border border-slate-900/10 bg-white/80 p-3 backdrop-blur-sm">
+                <Footprints className="h-4 w-4 shrink-0 text-[#111111]" aria-hidden="true" />
                 <span>
                   1. امشِ {currentRoute.walkToStopM} م إلى محطة{' '}
                   <strong>{currentRoute.boardingStop.name_ar}</strong>
@@ -807,15 +835,15 @@ export function PlaceDetailDrawer({
                 )}
               </li>
 
-              <li className="flex items-center gap-2 rounded-xl bg-white p-2.5 shadow-xs">
+              <li className="flex items-center gap-2 rounded-2xl border border-slate-900/10 bg-white/80 p-3 backdrop-blur-sm">
                 {currentRoute.transitMode === 'tram' ? (
-                  <TramFront className="h-4 w-4 shrink-0 text-[#0B4F4A]" aria-hidden="true" />
+                  <TramFront className="h-4 w-4 shrink-0 text-[#111111]" aria-hidden="true" />
                 ) : currentRoute.transitMode === 'microbus' ? (
                   <CarFront className="h-4 w-4 shrink-0 text-orange-600" aria-hidden="true" />
                 ) : currentRoute.transitMode === 'minibus' ? (
                   <BusFront className="h-4 w-4 shrink-0 text-sky-700" aria-hidden="true" />
                 ) : (
-                  <Bus className="h-4 w-4 shrink-0 text-[#0B4F4A]" aria-hidden="true" />
+                  <Bus className="h-4 w-4 shrink-0 text-[#111111]" aria-hidden="true" />
                 )}
                 <span>
                   2. اركب{' '}
@@ -826,8 +854,8 @@ export function PlaceDetailDrawer({
                 </span>
               </li>
 
-              <li className="flex items-center gap-2 rounded-xl bg-white p-2.5 shadow-xs">
-                <Footprints className="h-4 w-4 shrink-0 text-[#0B4F4A]" aria-hidden="true" />
+              <li className="flex items-center gap-2 rounded-2xl border border-slate-900/10 bg-white/80 p-3 backdrop-blur-sm">
+                <Footprints className="h-4 w-4 shrink-0 text-[#111111]" aria-hidden="true" />
                 <span>
                   3. انزل في <strong>{currentRoute.alightingStop.name_ar}</strong> وامشِ{' '}
                   {currentRoute.walkFromStopM} م
@@ -837,7 +865,7 @@ export function PlaceDetailDrawer({
 
             {/* Expandable Route Stops Sequence */}
             {currentRoute.waypoints && currentRoute.waypoints.length > 2 && (
-              <div className="space-y-1.5 rounded-xl border border-slate-200 bg-white p-3 text-xs">
+              <div className="space-y-1.5 rounded-2xl border border-slate-900/10 bg-white/80 p-3 text-xs backdrop-blur-sm">
                 <div className="flex items-center justify-between">
                   <span className="font-extrabold text-slate-800">
                     تسلسل المحطات ({formatStopsCountAr(currentRoute.stopsCount ?? currentRoute.waypoints.length - 1)}):
@@ -846,7 +874,7 @@ export function PlaceDetailDrawer({
                     type="button"
                     data-testid="transit-waypoints-toggle"
                     onClick={() => setShowWaypoints((p) => !p)}
-                    className="inline-flex min-h-[44px] items-center gap-1 font-extrabold text-[#0B4F4A] hover:underline"
+                    className="inline-flex min-h-[44px] items-center gap-1 font-extrabold text-slate-950 hover:underline"
                     aria-expanded={showWaypoints}
                     aria-label="عرض أو إخفاء المحطات الوسيطة"
                   >
@@ -885,7 +913,7 @@ export function PlaceDetailDrawer({
             )}
 
             {/* Quick Community Stop Check */}
-            <div className="rounded-xl border border-slate-200 bg-white p-3 space-y-2">
+            <div className="space-y-2 rounded-2xl border border-slate-900/10 bg-white/80 p-3 backdrop-blur-sm">
               <p className="text-xs font-extrabold text-slate-900">
                 تحقق ميداني سريع من محطة ({currentRoute.boardingStop.name_ar}):
               </p>
@@ -895,7 +923,7 @@ export function PlaceDetailDrawer({
                   data-testid="report-ramp-btn"
                   onClick={() => handleCommunityReport('ramp', true)}
                   disabled={isSubmittingReport}
-                  className="flex min-h-[48px] items-center justify-center gap-1 rounded-lg border border-slate-300 bg-slate-50 px-2 font-bold text-slate-800 hover:bg-slate-100 disabled:opacity-50"
+                  className="liquid-sheen liquid-glass-pill flex min-h-[48px] items-center justify-center gap-1 rounded-2xl px-2 font-bold text-slate-900 hover:bg-white disabled:opacity-50"
                 >
                   <span>رصيف ممهد؟ نعم</span>
                 </button>
@@ -904,7 +932,7 @@ export function PlaceDetailDrawer({
                   data-testid="report-low-floor-btn"
                   onClick={() => handleCommunityReport('low_floor', true)}
                   disabled={isSubmittingReport}
-                  className="flex min-h-[48px] items-center justify-center gap-1 rounded-lg border border-slate-300 bg-slate-50 px-2 font-bold text-slate-800 hover:bg-slate-100 disabled:opacity-50"
+                  className="liquid-sheen liquid-glass-pill flex min-h-[48px] items-center justify-center gap-1 rounded-2xl px-2 font-bold text-slate-900 hover:bg-white disabled:opacity-50"
                 >
                   <span>مركبة منخفضة؟ نعم</span>
                 </button>
@@ -936,15 +964,82 @@ export function PlaceDetailDrawer({
           </section>
         )}
 
+        {place.parkingLot && (
+          <section
+            aria-label="تفاصيل الجراج والمواقف المتاحة"
+            data-testid="parking-detail-specs"
+            className={`space-y-3 rounded-3xl p-4 ${
+              isHighContrast
+                ? 'border-2 border-yellow-300 bg-black text-white'
+                : 'liquid-glass text-slate-900'
+            }`}
+          >
+            <div className="flex items-center justify-between gap-2">
+              <h3 className="flex items-center gap-2 text-sm font-extrabold">
+                <ParkingSquare
+                  className={`h-4 w-4 ${isHighContrast ? 'text-yellow-300' : 'text-[#111111]'}`}
+                  aria-hidden="true"
+                />
+                <span>مواصفات الجراج والسعة اللحظية</span>
+              </h3>
+              <span
+                className={`rounded-full px-2.5 py-0.5 text-xs font-extrabold ${
+                  isHighContrast
+                    ? 'border border-yellow-300 bg-black text-yellow-300'
+                    : 'bg-[#111111] text-white'
+                }`}
+              >
+                {place.parkingLot.is_covered ? 'مغطى' : 'مفتوح'}
+              </span>
+            </div>
+
+            <div className="grid grid-cols-2 gap-2 text-xs font-bold">
+              <div
+                className={`rounded-2xl p-2.5 ${
+                  isHighContrast ? 'border border-yellow-300/60 bg-zinc-950' : 'liquid-glass-pill'
+                }`}
+              >
+                <span className={isHighContrast ? 'text-zinc-300' : 'text-slate-600'}>
+                  المواقف المجهزة المتاحة
+                </span>
+                <p className="mt-0.5 text-sm font-black">
+                  {place.parkingLot.available_spots_est} من {place.parkingLot.total_accessible_spots}
+                </p>
+              </div>
+              <div
+                className={`rounded-2xl p-2.5 ${
+                  isHighContrast ? 'border border-yellow-300/60 bg-zinc-950' : 'liquid-glass-pill'
+                }`}
+              >
+                <span className={isHighContrast ? 'text-zinc-300' : 'text-slate-600'}>
+                  حد الارتفاع المسموح
+                </span>
+                <p className="mt-0.5 text-sm font-black">
+                  {place.parkingLot.max_height_cm
+                    ? `${place.parkingLot.max_height_cm} سم`
+                    : 'مفتوح بدون حد'}
+                </p>
+              </div>
+            </div>
+
+            <ParkingOccupancyControl
+              parkingId={place.parkingLot.id}
+              parkingName={place.parkingLot.name_ar}
+              initialAvailable={place.parkingLot.available_spots_est}
+              totalSpots={place.parkingLot.total_accessible_spots}
+            />
+          </section>
+        )}
+
         <PlaceAccessibilitySpecs place={place} accessibilityNeed={accessibilityNeed} />
 
         {/* Mini Map + Route + Expand */}
-        <div className="overflow-hidden rounded-2xl border border-slate-200">
+        <div className="overflow-hidden rounded-3xl border border-slate-900/10 bg-white/75 backdrop-blur-md">
           <div className="relative isolate z-0 h-44 w-full bg-slate-100">
             <LeafletFallbackMap
               center={{ lat: place.lat, lng: place.lng }}
-              places={[place]}
-              parkingLots={[]}
+              places={place.parkingLot ? [] : [place]}
+              parkingLots={place.parkingLot ? [place.parkingLot] : []}
               onSelectPlace={() => {}}
               onSelectParking={() => {}}
             />
@@ -952,15 +1047,15 @@ export function PlaceDetailDrawer({
               type="button"
               onClick={() => onExpandMap(place)}
               aria-label="تكبير الخريطة"
-              className="absolute top-2 left-2 z-10 inline-flex min-h-[40px] items-center gap-1.5 rounded-xl bg-white/95 px-3 py-1.5 text-xs font-bold text-slate-900 shadow-md hover:bg-white"
+              className="liquid-sheen liquid-glass-pill absolute top-2 left-2 z-10 inline-flex min-h-[40px] items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-extrabold text-slate-900 hover:bg-white"
             >
               <Maximize2 className="h-3.5 w-3.5" aria-hidden="true" />
               <span>تكبير الخريطة</span>
             </button>
           </div>
 
-          <div className="space-y-2 bg-slate-50 p-2.5">
-            <p className="text-[11px] font-bold text-slate-600">
+          <div className="space-y-2 bg-white/50 p-3">
+            <p className="text-[11px] font-bold text-slate-700">
               فتح في تطبيق خرائط جوجل (خارجي)
             </p>
             <div className="grid grid-cols-2 gap-2">
@@ -969,7 +1064,7 @@ export function PlaceDetailDrawer({
                 target="_blank"
                 rel="noopener noreferrer"
                 aria-label={`فتح في تطبيق خرائط جوجل (خارجي) مشياً إلى ${place.name_ar}`}
-                className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3 text-xs font-bold text-slate-900 hover:bg-slate-100"
+                className="liquid-sheen liquid-glass-pill inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-2xl px-3 text-xs font-extrabold text-slate-900 hover:bg-white"
               >
                 <ExternalLink className="h-4 w-4 shrink-0" aria-hidden="true" />
                 <span>مشياً (خارجي)</span>
@@ -979,7 +1074,7 @@ export function PlaceDetailDrawer({
                 target="_blank"
                 rel="noopener noreferrer"
                 aria-label={`فتح في تطبيق خرائط جوجل (خارجي) بالسيارة إلى ${place.name_ar}`}
-                className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3 text-xs font-bold text-slate-900 hover:bg-slate-100"
+                className="liquid-sheen liquid-glass-pill inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-2xl px-3 text-xs font-extrabold text-slate-900 hover:bg-white"
               >
                 <ExternalLink className="h-4 w-4 shrink-0" aria-hidden="true" />
                 <span>بالسيارة (خارجي)</span>
@@ -989,7 +1084,7 @@ export function PlaceDetailDrawer({
                 target="_blank"
                 rel="noopener noreferrer"
                 aria-label={`فتح ${place.name_ar} في خرائط Google (خارجي)`}
-                className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3 text-xs font-bold text-slate-900 hover:bg-slate-100"
+                className="liquid-sheen liquid-glass-pill inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-2xl px-3 text-xs font-extrabold text-slate-900 hover:bg-white"
               >
                 <ExternalLink className="h-4 w-4 shrink-0" aria-hidden="true" />
                 <span>فتح في خرائط Google</span>
@@ -1009,10 +1104,10 @@ export function PlaceDetailDrawer({
                 ? `إزالة ${place.name_ar} من المفضلة`
                 : `إضافة ${place.name_ar} إلى المفضلة`
             }
-            className={`inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl border-2 px-4 text-sm font-bold transition-colors ${
+            className={`liquid-sheen inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-2xl px-4 text-sm font-extrabold transition-colors ${
               favorited
-                ? 'border-rose-600 bg-rose-50 text-rose-700'
-                : 'border-slate-300 bg-white text-slate-900 hover:bg-slate-50'
+                ? 'border border-rose-600 bg-rose-50 text-rose-700'
+                : 'liquid-glass-pill text-slate-900 hover:bg-white'
             }`}
           >
             <Heart
@@ -1022,7 +1117,9 @@ export function PlaceDetailDrawer({
             <span>{favorited ? 'في قائمة المفضلة' : 'إضافة إلى المفضلة'}</span>
           </button>
 
-          <ReportPlaceForm placeId={place.id} placeName={place.name_ar} />
+          {!place.parkingLot && (
+            <ReportPlaceForm placeId={place.id} placeName={place.name_ar} />
+          )}
         </div>
 
         {/* Reviews & Comments Section */}
@@ -1031,37 +1128,36 @@ export function PlaceDetailDrawer({
             id="reviews-heading"
             className="flex items-center gap-2 text-base font-extrabold"
           >
-            <MessageSquare className="h-4 w-4 text-emerald-800" aria-hidden="true" />
+            <MessageSquare className="h-4 w-4 text-[#111111]" aria-hidden="true" />
             <span>التعليقات والمراجعات ({reviews.length})</span>
           </h3>
 
           <form onSubmit={handleAddReview} className="space-y-2">
-            <div
-              role="radiogroup"
-              aria-label="التقييم بالنجوم من 1 إلى 5"
-              className="flex items-center gap-1"
-            >
-              {[1, 2, 3, 4, 5].map((star) => (
-                <button
-                  key={star}
-                  type="button"
-                  role="radio"
-                  aria-checked={rating === star}
-                  aria-label={`${star} نجوم`}
-                  onClick={() => setRating(star)}
-                  className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg hover:bg-amber-50"
-                >
-                  <Star
-                    className={`h-5 w-5 ${
-                      star <= rating
-                        ? 'fill-amber-400 text-amber-500'
-                        : 'text-slate-300'
-                    }`}
-                    aria-hidden="true"
-                  />
-                </button>
-              ))}
-            </div>
+            <LiquidSegmentedControl<'1' | '2' | '3' | '4' | '5'>
+              ariaLabel="التقييم بالنجوم من 1 إلى 5"
+              fullWidth
+              compactMobile
+              value={String(rating) as '1' | '2' | '3' | '4' | '5'}
+              onChange={(val) => setRating(Number(val))}
+              options={(['1', '2', '3', '4', '5'] as const).map((starStr) => {
+                const star = Number(starStr);
+                return {
+                  value: starStr,
+                  label: starStr,
+                  ariaLabel: `${star} نجوم`,
+                  icon: (
+                    <Star
+                      className={`h-4 w-4 ${
+                        star <= rating
+                          ? 'fill-amber-400 text-amber-500'
+                          : 'text-slate-400'
+                      }`}
+                      aria-hidden="true"
+                    />
+                  ),
+                };
+              })}
+            />
 
             <div className="flex gap-2">
               <label htmlFor="place-review-input" className="sr-only">
@@ -1073,11 +1169,19 @@ export function PlaceDetailDrawer({
                 value={newReview}
                 onChange={(e) => setNewReview(e.target.value)}
                 placeholder="شارك تجربتك عن سهولة الوصول..."
-                className="min-h-[44px] flex-1 rounded-xl border border-slate-300 px-3 text-sm"
+                className={`min-h-[48px] flex-1 rounded-2xl border px-3.5 text-sm font-medium shadow-inner focus:outline-none ${
+                  isHighContrast
+                    ? 'border-yellow-300 bg-black text-white placeholder:text-zinc-400 focus:border-yellow-200'
+                    : 'border-slate-900/15 bg-white/85 text-slate-900 placeholder:text-slate-500 focus:border-[#111111]'
+                }`}
               />
               <button
                 type="submit"
-                className="min-h-[44px] rounded-xl bg-emerald-800 px-4 text-xs font-bold text-white hover:bg-emerald-900"
+                className={`min-h-[48px] rounded-2xl px-5 text-xs font-extrabold shadow-sm transition-colors ${
+                  isHighContrast
+                    ? 'border-2 border-yellow-300 bg-yellow-300 text-black hover:bg-yellow-200'
+                    : 'bg-[#111111] text-white hover:bg-black'
+                }`}
               >
                 إرسال
               </button>
@@ -1088,9 +1192,17 @@ export function PlaceDetailDrawer({
             {reviews.map((rev) => (
               <div
                 key={rev.id}
-                className="rounded-xl border border-slate-200 p-3 text-sm"
+                className={`rounded-2xl p-3.5 text-sm ${
+                  isHighContrast
+                    ? 'border-2 border-yellow-300 bg-black text-white'
+                    : 'liquid-glass text-slate-900'
+                }`}
               >
-                <div className="flex items-center justify-between text-xs opacity-75">
+                <div
+                  className={`flex items-center justify-between text-xs font-medium ${
+                    isHighContrast ? 'text-zinc-200' : 'text-slate-600'
+                  }`}
+                >
                   <span className="font-bold">{rev.author}</span>
                   <span>{rev.date}</span>
                 </div>
@@ -1105,7 +1217,9 @@ export function PlaceDetailDrawer({
                       className={`h-3.5 w-3.5 ${
                         s <= rev.rating
                           ? 'fill-amber-400 text-amber-500'
-                          : 'text-slate-300'
+                          : isHighContrast
+                            ? 'text-zinc-500'
+                            : 'text-slate-300'
                       }`}
                       aria-hidden="true"
                     />
@@ -1118,9 +1232,22 @@ export function PlaceDetailDrawer({
         </section>
 
         {/* Community Policy */}
-        <div className="rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs leading-relaxed text-slate-700">
-          <p className="flex items-center gap-1.5 font-bold text-slate-900">
-            <ShieldCheck className="h-4 w-4 text-emerald-800" aria-hidden="true" />
+        <div
+          className={`rounded-2xl p-3.5 text-xs leading-relaxed ${
+            isHighContrast
+              ? 'border-2 border-yellow-300 bg-black text-zinc-200'
+              : 'liquid-glass text-slate-700'
+          }`}
+        >
+          <p
+            className={`flex items-center gap-1.5 font-extrabold ${
+              isHighContrast ? 'text-yellow-300' : 'text-slate-950'
+            }`}
+          >
+            <ShieldCheck
+              className={`h-4 w-4 ${isHighContrast ? 'text-yellow-300' : 'text-[#111111]'}`}
+              aria-hidden="true"
+            />
             <span>سياسة التعليقات والمشاركة</span>
           </p>
           <p className="mt-1">

@@ -53,7 +53,7 @@ export function FamilyQrLinker({
     const url = await QRCode.toDataURL(JSON.stringify(payload), {
       width: 220,
       margin: 2,
-      color: { dark: '#0B4F4A', light: '#FFFFFF' },
+      color: { dark: '#111111', light: '#FFFFFF' },
     });
 
     setQrDataUrl(url);
@@ -138,7 +138,7 @@ export function FamilyQrLinker({
   };
 
   return (
-    <div className="space-y-6 rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
+    <div className="liquid-glass space-y-6 rounded-3xl p-5">
       <div>
         <h3 className="text-lg font-extrabold">
           متابعة أماكن الأبناء عبر رمز QR (صالح لمدة 3 أيام)
@@ -155,11 +155,11 @@ export function FamilyQrLinker({
         }`}
       >
         {/* Generate QR (Child device) */}
-        <div className="flex flex-col items-center gap-3 rounded-2xl border border-slate-200 bg-slate-50 p-4 text-center text-slate-900">
+        <div className="flex flex-col items-center gap-3 rounded-2xl border border-slate-900/10 bg-white/70 p-4 text-center text-slate-900">
           <button
             type="button"
             onClick={() => void handleGenerateQr()}
-            className="inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl bg-emerald-800 px-4 text-sm font-bold text-white hover:bg-emerald-900"
+            className="liquid-sheen inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-2xl bg-[#111111] px-4 text-sm font-extrabold text-white shadow-sm hover:bg-black"
           >
             {qrDataUrl ? (
               <RefreshCw className="h-4 w-4 shrink-0" aria-hidden="true" />
@@ -199,7 +199,7 @@ export function FamilyQrLinker({
 
         {/* Parent linking card (hidden if user is a child) */}
         {!isChildUser && (
-          <div className="flex flex-col justify-between gap-3 rounded-2xl border border-slate-200 bg-slate-50 p-4 text-slate-900">
+          <div className="flex flex-col justify-between gap-3 rounded-2xl border border-slate-900/10 bg-white/70 p-4 text-slate-900">
             <div>
               <h4 className="font-extrabold">ربط حساب الطفل</h4>
               <p className="mt-1 text-xs opacity-80">
@@ -219,11 +219,11 @@ export function FamilyQrLinker({
                 value={manualCode}
                 onChange={(e) => setManualCode(e.target.value)}
                 placeholder="كود من 6 أحرف..."
-                className="min-h-[48px] flex-1 rounded-xl border border-slate-300 bg-white px-3 text-center text-sm font-bold tracking-widest uppercase"
+                className="min-h-[48px] flex-1 rounded-2xl border border-slate-900/15 bg-white/85 px-3 text-center text-sm font-bold tracking-widest uppercase"
               />
               <button
                 type="submit"
-                className="inline-flex min-h-[48px] items-center gap-1.5 rounded-xl bg-emerald-800 px-4 text-xs font-bold text-white hover:bg-emerald-900"
+                className="liquid-sheen inline-flex min-h-[48px] items-center gap-1.5 rounded-2xl bg-[#111111] px-4 text-xs font-extrabold text-white hover:bg-black"
               >
                 <KeyRound className="h-4 w-4 shrink-0" aria-hidden="true" />
                 <span>ربط بالكود</span>
@@ -232,7 +232,7 @@ export function FamilyQrLinker({
 
             <label
               htmlFor="qr-image-upload"
-              className="inline-flex min-h-[48px] cursor-pointer items-center justify-center gap-2 rounded-xl border-2 border-emerald-800 bg-white px-4 text-sm font-bold text-emerald-900 hover:bg-emerald-50"
+              className="liquid-sheen liquid-glass-pill inline-flex min-h-[48px] cursor-pointer items-center justify-center gap-2 rounded-2xl px-4 text-sm font-extrabold text-slate-900 hover:bg-white"
             >
               <Upload className="h-4 w-4 shrink-0" aria-hidden="true" />
               <span>مسح صورة QR من الجهاز</span>

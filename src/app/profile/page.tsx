@@ -4,6 +4,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { Award, FileText, Heart, Lock, Save, Shield, UserCheck, X } from 'lucide-react';
 import { FamilyQrLinker } from '@/components/profile/FamilyQrLinker';
+import { LiquidSegmentedControl } from '@/components/ui/LiquidSegmentedControl';
 import { useAccessibility, type ThemeMode } from '@/context/AccessibilityContext';
 import {
   getFavorites,
@@ -207,12 +208,20 @@ export default function ProfilePage() {
 
   return (
     <div className="mx-auto flex min-h-screen max-w-4xl flex-col px-4 py-8 sm:px-6">
-      <header className="mb-6 flex flex-wrap items-center justify-between gap-4 border-b border-slate-300 pb-4">
+      <header
+        className={`mb-6 flex flex-wrap items-center justify-between gap-4 rounded-3xl p-4 sm:px-6 ${
+          isHighContrast ? 'border-2 border-yellow-300 bg-black text-white' : 'liquid-glass text-slate-950'
+        }`}
+      >
         <div className="flex items-center gap-3">
           <label
             htmlFor="profile-avatar-upload"
             aria-label="تغيير الصورة الشخصية"
-            className="relative inline-flex h-16 w-16 shrink-0 cursor-pointer items-center justify-center overflow-hidden rounded-full border-2 border-emerald-800 bg-emerald-50 text-emerald-900"
+            className={`relative inline-flex h-16 w-16 shrink-0 cursor-pointer items-center justify-center overflow-hidden rounded-full border-2 ${
+              isHighContrast
+                ? 'border-yellow-300 bg-black text-yellow-300'
+                : 'border-white/90 bg-white/80 text-slate-900 shadow-sm'
+            }`}
           >
             {avatarUrl ? (
               // eslint-disable-next-line @next/next/no-img-element
@@ -261,7 +270,11 @@ export default function ProfilePage() {
           <Link
             href="/"
             aria-label="العودة إلى الخريطة الرئيسية"
-            className="inline-flex min-h-[48px] min-w-[48px] items-center justify-center rounded-xl border-2 border-emerald-800 px-4 font-bold hover:bg-emerald-50"
+            className={`liquid-sheen inline-flex min-h-[48px] min-w-[48px] items-center justify-center rounded-full px-5 font-extrabold transition-colors ${
+              isHighContrast
+                ? 'border-2 border-yellow-300 bg-black text-yellow-300 hover:bg-yellow-300 hover:text-black'
+                : 'bg-[#111111] text-white shadow-sm hover:bg-black'
+            }`}
           >
             العودة للخريطة
           </Link>
@@ -275,10 +288,10 @@ export default function ProfilePage() {
       >
         <form
           onSubmit={(e) => void handleSave(e)}
-          className={`flex flex-col gap-5 rounded-2xl border-2 p-6 ${
+          className={`flex flex-col gap-5 rounded-3xl border p-6 ${
             isHighContrast
-              ? 'border-yellow-300 bg-black text-white'
-              : 'border-slate-300 bg-white text-slate-900'
+              ? 'border-2 border-yellow-300 bg-black text-white'
+              : 'liquid-glass text-slate-900'
           }`}
         >
           <h2 className="text-xl font-extrabold">تفضيلات الحساب وإمكانية الوصول</h2>
@@ -294,7 +307,7 @@ export default function ProfilePage() {
                 value={fullName}
                 onChange={(e) => setFullName(e.target.value)}
                 placeholder="أدخل اسمك..."
-                className="mt-1 min-h-[48px] w-full rounded-xl border-2 border-slate-400 px-3 font-bold"
+                className="mt-1 min-h-[48px] w-full rounded-2xl border border-slate-900/15 bg-white/85 px-3 font-bold text-slate-900 shadow-inner"
               />
             </div>
 
@@ -309,7 +322,7 @@ export default function ProfilePage() {
                 max={120}
                 value={age}
                 onChange={(e) => setAge(e.target.value)}
-                className="mt-1 min-h-[48px] w-full rounded-xl border-2 border-slate-400 px-3 font-bold"
+                className="mt-1 min-h-[48px] w-full rounded-2xl border border-slate-900/15 bg-white/85 px-3 font-bold text-slate-900 shadow-inner"
               />
             </div>
 
@@ -322,7 +335,7 @@ export default function ProfilePage() {
                 type="text"
                 value={city}
                 onChange={(e) => setCity(e.target.value)}
-                className="mt-1 min-h-[48px] w-full rounded-xl border-2 border-slate-400 px-3 font-bold"
+                className="mt-1 min-h-[48px] w-full rounded-2xl border border-slate-900/15 bg-white/85 px-3 font-bold text-slate-900 shadow-inner"
               />
             </div>
 
@@ -334,7 +347,7 @@ export default function ProfilePage() {
                 id="profile-gender"
                 value={gender}
                 onChange={(e) => setGender(e.target.value as UserGender)}
-                className="mt-1 min-h-[48px] w-full rounded-xl border-2 border-slate-400 px-3 font-bold"
+                className="mt-1 min-h-[48px] w-full rounded-2xl border border-slate-900/15 bg-white/85 px-3 font-bold text-slate-900 shadow-inner"
               >
                 <option value="male">ذكر</option>
                 <option value="female">أنثى</option>
@@ -350,7 +363,7 @@ export default function ProfilePage() {
                 id="profile-mode"
                 value={preferredMode}
                 onChange={(e) => setPreferredMode(e.target.value as ThemeMode)}
-                className="mt-1 min-h-[48px] w-full rounded-xl border-2 border-slate-400 px-3 font-bold"
+                className="mt-1 min-h-[48px] w-full rounded-2xl border border-slate-900/15 bg-white/85 px-3 font-bold text-slate-900 shadow-inner"
               >
                 <option value="standard">الوضع القياسي</option>
                 <option value="kids">وضع الأطفال</option>
@@ -367,7 +380,7 @@ export default function ProfilePage() {
                 onChange={(e) =>
                   setPreferredLanguage(e.target.value as PreferredLanguage)
                 }
-                className="mt-1 min-h-[48px] w-full rounded-xl border-2 border-slate-400 px-3 font-bold"
+                className="mt-1 min-h-[48px] w-full rounded-2xl border border-slate-900/15 bg-white/85 px-3 font-bold text-slate-900 shadow-inner"
               >
                 <option value="ar">العربية (RTL)</option>
                 <option value="en">English (LTR)</option>
@@ -382,7 +395,7 @@ export default function ProfilePage() {
                 id="profile-font-scale"
                 value={fontScale}
                 onChange={(e) => setFontScale(e.target.value as FontScale)}
-                className="mt-1 min-h-[48px] w-full rounded-xl border-2 border-slate-400 px-3 font-bold"
+                className="mt-1 min-h-[48px] w-full rounded-2xl border border-slate-900/15 bg-white/85 px-3 font-bold text-slate-900 shadow-inner"
               >
                 <option value="normal">عادي (16px)</option>
                 <option value="large">كبير (18.5px)</option>
@@ -400,7 +413,7 @@ export default function ProfilePage() {
                 onChange={(e) =>
                   setAccessibilityNeed(e.target.value as AccessibilityNeed)
                 }
-                className="mt-1 min-h-[48px] w-full rounded-xl border-2 border-slate-400 px-3 font-bold"
+                className="mt-1 min-h-[48px] w-full rounded-2xl border border-slate-900/15 bg-white/85 px-3 font-bold text-slate-900 shadow-inner"
               >
                 <option value="all">الكل</option>
                 <option value="wheelchair">كرسي متحرك</option>
@@ -420,7 +433,7 @@ export default function ProfilePage() {
                 onChange={(e) =>
                   setDefaultRadiusM(Number(e.target.value) as DefaultRadiusM)
                 }
-                className="mt-1 min-h-[48px] w-full rounded-xl border-2 border-slate-400 px-3 font-bold"
+                className="mt-1 min-h-[48px] w-full rounded-2xl border border-slate-900/15 bg-white/85 px-3 font-bold text-slate-900 shadow-inner"
               >
                 <option value={1000}>1 كم</option>
                 <option value={3000}>3 كم</option>
@@ -459,7 +472,11 @@ export default function ProfilePage() {
           <button
             type="submit"
             aria-label="حفظ إعدادات الملف الشخصي"
-            className="inline-flex min-h-[48px] min-w-[48px] items-center justify-center gap-2 self-start rounded-xl bg-emerald-800 px-6 py-2 font-bold text-white hover:bg-emerald-900"
+            className={`liquid-sheen inline-flex min-h-[48px] min-w-[48px] items-center justify-center gap-2 self-start rounded-full px-6 py-2 font-extrabold shadow-md transition-colors ${
+              isHighContrast
+                ? 'bg-yellow-300 text-black hover:bg-yellow-200'
+                : 'bg-[#111111] text-white hover:bg-black'
+            }`}
           >
             <Save className="h-5 w-5 shrink-0" aria-hidden="true" />
             <span>حفظ التغييرات</span>
@@ -474,14 +491,14 @@ export default function ProfilePage() {
                   await supabase.auth.signOut();
                   window.location.href = '/';
                 }}
-                className="min-h-[48px] rounded-xl border-2 border-slate-400 px-4 text-sm font-bold hover:bg-slate-100"
+                className="liquid-sheen liquid-glass-pill min-h-[48px] rounded-full px-5 text-sm font-extrabold text-slate-900 hover:bg-white"
               >
                 تسجيل الخروج
               </button>
               <button
                 type="button"
                 onClick={() => setIsDeleteDialogOpen(true)}
-                className="min-h-[48px] rounded-xl border-2 border-red-700 px-4 text-sm font-bold text-red-700 hover:bg-red-50"
+                className="min-h-[48px] rounded-full border-2 border-red-700 bg-white/70 px-5 text-sm font-extrabold text-red-700 hover:bg-red-50"
               >
                 حذف الحساب
               </button>
@@ -494,7 +511,7 @@ export default function ProfilePage() {
                 onClick={(e) => {
                   if (e.target === deleteDialogRef.current) setIsDeleteDialogOpen(false);
                 }}
-                className="m-auto w-full max-w-md rounded-2xl border-2 border-red-700 bg-white p-6 text-slate-900 backdrop:bg-slate-900/40"
+                className="liquid-glass m-auto w-[calc(100%-1.5rem)] max-w-md rounded-3xl border border-red-700/50 p-6 text-slate-900 shadow-2xl backdrop:bg-slate-950/45 backdrop:backdrop-blur-xs"
               >
                 <div className="mb-3 flex items-center justify-between border-b border-red-200 pb-3">
                   <h3 id="delete-account-title" className="text-lg font-extrabold text-red-800">
@@ -550,79 +567,49 @@ export default function ProfilePage() {
 
         {/* Tabs for Reports, Badges, Favorites & Family */}
         <section aria-label="تقاريري وشاراتي والمفضلة">
-          <div role="tablist" className="mb-4 flex flex-wrap gap-2">
-            <button
-              type="button"
-              role="tab"
-              aria-selected={activeTab === 'reports'}
-              onClick={() => setActiveTab('reports')}
-              className={`inline-flex min-h-[48px] min-w-[48px] items-center gap-2 rounded-xl border-2 px-4 font-bold ${
-                activeTab === 'reports'
-                  ? 'border-emerald-800 bg-emerald-800 text-white'
-                  : 'border-slate-300'
-              }`}
-            >
-              <FileText className="h-5 w-5" aria-hidden="true" />
-              <span>تقاريري ({reports.length})</span>
-            </button>
-
-            <button
-              type="button"
-              role="tab"
-              aria-selected={activeTab === 'favorites'}
-              onClick={() => setActiveTab('favorites')}
-              className={`inline-flex min-h-[48px] min-w-[48px] items-center gap-2 rounded-xl border-2 px-4 font-bold ${
-                activeTab === 'favorites'
-                  ? 'border-emerald-800 bg-emerald-800 text-white'
-                  : 'border-slate-300'
-              }`}
-            >
-              <Heart className="h-5 w-5" aria-hidden="true" />
-              <span>المفضلة ({favorites.length})</span>
-            </button>
-
-            <button
-              type="button"
-              role="tab"
-              aria-selected={activeTab === 'badges'}
-              onClick={() => setActiveTab('badges')}
-              className={`inline-flex min-h-[48px] min-w-[48px] items-center gap-2 rounded-xl border-2 px-4 font-bold ${
-                activeTab === 'badges'
-                  ? 'border-emerald-800 bg-emerald-800 text-white'
-                  : 'border-slate-300'
-              }`}
-            >
-              <Award className="h-5 w-5" aria-hidden="true" />
-              <span>شاراتي ({badges.length})</span>
-            </button>
-
-            <button
-              type="button"
-              role="tab"
-              aria-selected={activeTab === 'family'}
-              onClick={() => setActiveTab('family')}
-              className={`inline-flex min-h-[48px] min-w-[48px] items-center gap-2 rounded-xl border-2 px-4 font-bold ${
-                activeTab === 'family'
-                  ? 'border-emerald-800 bg-emerald-800 text-white'
-                  : 'border-slate-300'
-              }`}
-            >
-              <Shield className="h-5 w-5" aria-hidden="true" />
-              <span>متابعة الأبناء (QR)</span>
-            </button>
+          <div className="mb-4">
+            <LiquidSegmentedControl<'reports' | 'favorites' | 'badges' | 'family'>
+              ariaLabel="أقسام الملف الشخصي"
+              fullWidth
+              compactMobile
+              value={activeTab}
+              onChange={setActiveTab}
+              options={[
+                {
+                  value: 'reports',
+                  label: `تقاريري (${reports.length})`,
+                  icon: <FileText className="h-4 w-4" aria-hidden="true" />,
+                },
+                {
+                  value: 'favorites',
+                  label: `المفضلة (${favorites.length})`,
+                  icon: <Heart className="h-4 w-4" aria-hidden="true" />,
+                },
+                {
+                  value: 'badges',
+                  label: `شاراتي (${badges.length})`,
+                  icon: <Award className="h-4 w-4" aria-hidden="true" />,
+                },
+                {
+                  value: 'family',
+                  label: 'متابعة الأبناء',
+                  icon: <Shield className="h-4 w-4" aria-hidden="true" />,
+                },
+              ]}
+            />
           </div>
 
           {activeTab === 'reports' && (
             <div role="tabpanel" className="flex flex-col gap-3">
               {reports.length === 0 ? (
-                <p className="rounded-2xl border-2 border-dashed border-slate-400 p-6 text-center font-bold">
+                <p className="liquid-glass rounded-3xl border border-dashed border-slate-900/20 p-6 text-center font-bold">
                   لم تقم بإرسال أي تقارير ميدانية بعد.
                 </p>
               ) : (
                 reports.map((report) => (
                   <div
                     key={report.id}
-                    className="rounded-2xl border-2 border-slate-300 p-4"
+                    className="liquid-glass rounded-3xl p-4"
                   >
                     <p className="font-bold">
                       الحالة:{' '}
@@ -638,14 +625,14 @@ export default function ProfilePage() {
           {activeTab === 'favorites' && (
             <div role="tabpanel" className="flex flex-col gap-3">
               {favorites.length === 0 ? (
-                <p className="rounded-2xl border-2 border-dashed border-slate-400 p-6 text-center font-bold">
+                <p className="liquid-glass rounded-3xl border border-dashed border-slate-900/20 p-6 text-center font-bold">
                   قائمة المفضلة فارغة. أضف أماكن من الخريطة لتظهر هنا.
                 </p>
               ) : (
                 favorites.map((fav) => (
                   <div
                     key={fav.id}
-                    className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border-2 border-slate-300 p-4"
+                    className="liquid-glass flex flex-wrap items-center justify-between gap-3 rounded-3xl p-4"
                   >
                     <div>
                       <p className="font-extrabold">{fav.name_ar}</p>
@@ -654,7 +641,7 @@ export default function ProfilePage() {
                     <button
                       type="button"
                       onClick={() => setFavorites(toggleFavoritePlace(fav))}
-                      className="min-h-[44px] rounded-xl border border-rose-600 px-3 text-xs font-bold text-rose-700"
+                      className="min-h-[44px] rounded-full border border-rose-600 bg-white/80 px-4 text-xs font-bold text-rose-700 hover:bg-rose-50"
                     >
                       إزالة
                     </button>
@@ -674,13 +661,15 @@ export default function ProfilePage() {
                 return (
                   <div
                     key={b.code}
-                    className={`rounded-2xl border-2 p-4 ${
-                      unlocked ? 'border-emerald-800 bg-emerald-50' : 'opacity-60'
+                    className={`rounded-2xl border p-4 ${
+                      unlocked
+                        ? 'border-[#111111] bg-white/90 shadow-sm'
+                        : 'border-slate-900/10 bg-white/40 opacity-65'
                     }`}
                   >
                     <p className="flex items-center gap-2 text-lg font-bold">
                       {unlocked ? (
-                        <Award className="h-5 w-5 shrink-0 text-emerald-800" aria-hidden="true" />
+                        <Award className="h-5 w-5 shrink-0 text-[#111111]" aria-hidden="true" />
                       ) : (
                         <Lock className="h-5 w-5 shrink-0 text-slate-500" aria-hidden="true" />
                       )}

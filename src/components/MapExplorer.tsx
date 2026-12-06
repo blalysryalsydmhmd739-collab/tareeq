@@ -1,29 +1,34 @@
 'use client';
 
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { isKidFriendlyPlace } from '@/lib/places-service';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import dynamic from 'next/dynamic';
-import {
-  Accessibility,
-  AlertTriangle,
-  CheckCircle2,
-  List,
-  Map as MapIcon,
-  MapPin,
-  ParkingSquare,
-} from 'lucide-react';
-import { ParkingOccupancyControl } from '@/components/parking/ParkingOccupancyControl';
+import { AnimatePresence, m, useReducedMotion } from 'framer-motion';
+import { List, Map as MapIcon, SlidersHorizontal } from 'lucide-react';
 import { MapLegend } from '@/components/map/MapLegend';
 import { ParkingListCard } from '@/components/map/ParkingListCard';
 import { PlaceListCard } from '@/components/map/PlaceListCard';
+import { PlacePreviewPopup } from '@/components/places/PlacePreviewPopup';
+import { FilterStudioPanel } from '@/components/search/FilterStudioPanel';
+import { FloatingAmenitiesDock } from '@/components/search/FloatingAmenitiesDock';
 import {
   SearchFilterBar,
   type CityKey,
   type ExplorerFilter,
 } from '@/components/SearchFilterBar';
+import { LiquidSegmentedControl } from '@/components/ui/LiquidSegmentedControl';
 import { TareeqWheelchairLoader } from '@/components/ui/TareeqWheelchairLoader';
+import { useAccessibility } from '@/context/AccessibilityContext';
+import { matchesArabicQuery } from '@/lib/arabic-search';
+import { speakPlaceReadout } from '@/lib/i18n';
+import { handleLiquidPointerMove } from '@/lib/liquid-pointer';
+import { parkingToExplorerPlace } from '@/lib/parking-adapter';
+import {
+  isKidFriendlyPlace,
+  type AccessibilityFeature,
+  type PlaceCategory,
+} from '@/lib/places-service';
+import type { AccessibilityTier } from '@/types/database';
 
-// Lazy load Kids mode to reduce initial bundle size (~120KB)
 const KidsExplorer = dynamic(
   () => import('@/components/kids/KidsExplorer').then((m) => ({ default: m.KidsExplorer })),
   {
@@ -35,11 +40,36 @@ const KidsExplorer = dynamic(
     ),
   }
 );
-import { useAccessibility } from '@/context/AccessibilityContext';
-import { speakPlaceReadout } from '@/lib/i18n';
-import type { AccessibilityFeature, PlaceCategory } from '@/lib/places-service';
-import { matchesArabicQuery } from '@/lib/arabic-search';
-import type { AccessibilityTier } from '@/types/database';
+
+const LeafletFallbackMap = dynamic(
+  () => import('@/components/map/LeafletFallbackMap').then((m) => m.LeafletFallbackMap),
+  {
+    ssr: false,
+    loading: () => (
+      <div className="flex h-full w-full items-center justify-center bg-slate-100">
+        <div className="text-center">
+          <TareeqWheelchairLoader />
+          <p className="mt-2 text-sm font-bold text-slate-700">جاري تحميل الخريطة...</p>
+        </div>
+      </div>
+    ),
+  }
+);
+
+const PlaceDetailDrawer = dynamic(
+  () => import('@/components/places/PlaceDetailDrawer').then((m) => m.PlaceDetailDrawer),
+  {
+    ssr: false,
+    loading: () => (
+      <div className="flex h-full w-full items-center justify-center bg-white/90 backdrop-blur-md">
+        <div className="text-center">
+          <TareeqWheelchairLoader />
+          <p className="mt-2 text-sm font-bold text-slate-700">جاري تحميل التفاصيل...</p>
+        </div>
+      </div>
+    ),
+  }
+);
 
 export interface ExplorerPlace {
   id: string;
@@ -55,8 +85,10 @@ export interface ExplorerPlace {
   has_elevator?: boolean;
   kids_friendly?: boolean;
   kid_friendly?: boolean;
+  is_sensory_quiet?: boolean;
   category?: PlaceCategory;
   formatted_address?: string;
+  parkingLot?: ExplorerParking;
 }
 
 export interface ExplorerParking {
@@ -103,37 +135,6 @@ const DEMO_PARKING_FALLBACK: ExplorerParking[] = [
   },
 ];
 
-// Code-split heavy map & detail components to improve LCP and reduce main thread blocking
-const LeafletFallbackMap = dynamic(
-  () => import('@/components/map/LeafletFallbackMap').then((m) => m.LeafletFallbackMap),
-  { 
-    ssr: false,
-    loading: () => (
-      <div className="flex h-full w-full items-center justify-center bg-slate-50">
-        <div className="text-center">
-          <TareeqWheelchairLoader />
-          <p className="mt-2 text-sm text-slate-600">جاري تحميل الخريطة...</p>
-        </div>
-      </div>
-    ),
-  }
-);
-
-const PlaceDetailDrawer = dynamic(
-  () => import('@/components/places/PlaceDetailDrawer').then((m) => m.PlaceDetailDrawer),
-  { 
-    ssr: false,
-    loading: () => (
-      <div className="flex h-full w-full items-center justify-center bg-white">
-        <div className="text-center">
-          <TareeqWheelchairLoader />
-          <p className="mt-2 text-sm text-slate-600">جاري تحميل التفاصيل...</p>
-        </div>
-      </div>
-    ),
-  }
-);
-
 function haversineMeters(lat1: number, lng1: number, lat2: number, lng2: number): number {
   const R = 6371000;
   const toRad = (deg: number) => (deg * Math.PI) / 180;
@@ -145,29 +146,11 @@ function haversineMeters(lat1: number, lng1: number, lat2: number, lng2: number)
   return Math.round(2 * R * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a)));
 }
 
-function StatusPill({ kind }: { kind: 'accessible' | 'partial' | 'parking' }) {
-  if (kind === 'accessible') {
-    return (
-      <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2.5 py-0.5 text-xs font-bold text-emerald-900">
-        <CheckCircle2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-        <span>مجهز بالكامل</span>
-      </span>
-    );
-  }
-  if (kind === 'partial') {
-    return (
-      <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-bold text-amber-950">
-        <AlertTriangle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-        <span>شبه مجهز</span>
-      </span>
-    );
-  }
-  return (
-    <span className="inline-flex items-center gap-1 rounded-full bg-blue-100 px-2.5 py-0.5 text-xs font-bold text-blue-900">
-      <Accessibility className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-      <span>جراج متاح</span>
-    </span>
-  );
+function isQuietFriendlyPlace(place: ExplorerPlace): boolean {
+  if (place.is_sensory_quiet) return true;
+  if (place.category === 'parks' || place.category === 'education') return true;
+  if (/مكتبة|حديقة|متحف|منتزه|هادئ|مسجد|كنيسة/.test(place.name_ar)) return true;
+  return isKidFriendlyPlace(place);
 }
 
 export function MapExplorer() {
@@ -176,9 +159,16 @@ export function MapExplorer() {
     defaultRadiusM,
     autoVoiceReadout,
     preferredLanguage,
+    reducedMotion,
+    accessibilityNeed,
   } = useAccessibility();
+  const osReducedMotion = useReducedMotion();
   const isHighContrast = themeMode === 'high_contrast';
   const isKids = themeMode === 'kids';
+  const shouldReduce =
+    osReducedMotion === true ||
+    reducedMotion === 'always' ||
+    accessibilityNeed === 'sensory';
 
   const [city, setCity] = useState<CityKey>('alexandria');
   const [center, setCenter] = useState<{ lat: number; lng: number }>({
@@ -191,15 +181,28 @@ export function MapExplorer() {
   });
   const [activeFilter, setActiveFilter] = useState<ExplorerFilter>('all');
   const [showTransitStops, setShowTransitStops] = useState(false);
-  const [selectedCategory, setSelectedCategory] = useState<
-    PlaceCategory | 'all'
-  >('all');
-  const [selectedFeatures, setSelectedFeatures] = useState<
-    AccessibilityFeature[]
-  >([]);
+  const [selectedCategory, setSelectedCategory] = useState<PlaceCategory | 'all'>('all');
+  const [selectedFeatures, setSelectedFeatures] = useState<AccessibilityFeature[]>([]);
+  const [quietOnly, setQuietOnly] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [visibleCount, setVisibleCount] = useState(24);
   const [radiusMeters, setRadiusMeters] = useState<number>(defaultRadiusM);
+
+  const [onlyAvailable, setOnlyAvailable] = useState(false);
+  const [coveredOnly, setCoveredOnly] = useState(false);
+  const [minHeight220, setMinHeight220] = useState(false);
+  const [maxHub150, setMaxHub150] = useState(false);
+  const [places, setPlaces] = useState<ExplorerPlace[]>([]);
+  const [parkingLots, setParkingLots] = useState<ExplorerParking[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [selectedPlace, setSelectedPlace] = useState<ExplorerPlace | null>(null);
+  const [hoveredPlaceId, setHoveredPlaceId] = useState<string | null>(null);
+  const lastHoveredMarkerIdRef = useRef<string | null>(null);
+  const [drawerPlace, setDrawerPlace] = useState<ExplorerPlace | null>(null);
+  const [sidebarTab, setSidebarTab] = useState<'places' | 'filters'>('places');
+  const [mobileView, setMobileView] = useState<'list' | 'map'>('list');
 
   useEffect(() => {
     setRadiusMeters(defaultRadiusM);
@@ -213,24 +216,10 @@ export function MapExplorer() {
         setCenter(coords);
         setUserLocation(coords);
       },
-      () => {
-        // Keep default city center if geolocation is denied or unavailable
-      },
+      () => {},
       { enableHighAccuracy: true, timeout: 8000, maximumAge: 60000 }
     );
   }, []);
-  // Vehicle-height UI filter was removed; keep the query param supported for API compatibility.
-  const vehicleHeightCm = '';
-  const [onlyAvailable, setOnlyAvailable] = useState(false);
-  const [coveredOnly, setCoveredOnly] = useState(false);
-  const [minHeight220, setMinHeight220] = useState(false);
-  const [maxHub150, setMaxHub150] = useState(false);
-  const [places, setPlaces] = useState<ExplorerPlace[]>([]);
-  const [parkingLots, setParkingLots] = useState<ExplorerParking[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
-  const [selectedId, setSelectedId] = useState<string | null>(null);
-  const [drawerPlace, setDrawerPlace] = useState<ExplorerPlace | null>(null);
-  const [mobileView, setMobileView] = useState<'list' | 'map'>('list');
 
   useEffect(() => {
     if (mobileView === 'map') {
@@ -241,12 +230,11 @@ export function MapExplorer() {
   const fetchSpatialData = useCallback(async () => {
     setIsLoading(true);
     try {
-      const heightNum = Number.parseInt(vehicleHeightCm || '0', 10) || 0;
       const parkingParams = new URLSearchParams({
         lat: String(center.lat),
         lng: String(center.lng),
         radius: String(radiusMeters),
-        vehicleHeight: String(heightNum),
+        vehicleHeight: '0',
       });
       if (onlyAvailable) parkingParams.set('onlyAvailable', 'true');
       if (coveredOnly) parkingParams.set('coveredOnly', 'true');
@@ -297,15 +285,7 @@ export function MapExplorer() {
         .sort((a, b) => a.distance_m - b.distance_m);
 
       setPlaces(fetchedPlaces);
-      setParkingLots(
-        fetchedParking.length > 0
-          ? fetchedParking
-          : DEMO_PARKING_FALLBACK.filter(
-              (lot) =>
-                heightNum <= 0 ||
-                (lot.max_height_cm !== null && lot.max_height_cm >= heightNum)
-            )
-      );
+      setParkingLots(fetchedParking.length > 0 ? fetchedParking : DEMO_PARKING_FALLBACK);
     } catch {
       setPlaces([]);
       setParkingLots(DEMO_PARKING_FALLBACK);
@@ -316,7 +296,6 @@ export function MapExplorer() {
     center.lat,
     center.lng,
     radiusMeters,
-    vehicleHeightCm,
     activeFilter,
     selectedCategory,
     selectedFeatures,
@@ -346,35 +325,55 @@ export function MapExplorer() {
           (!selectedFeatures.includes('restroom') || place.has_restroom) &&
           (!selectedFeatures.includes('parking') || place.has_parking) &&
           (!selectedFeatures.includes('kids') || isKidFriendlyPlace(place)));
-      return matchesTier && matchesQuery && matchesFeatures;
+      const matchesQuiet = !quietOnly || isQuietFriendlyPlace(place);
+      return matchesTier && matchesQuery && matchesFeatures && matchesQuiet;
     });
-  }, [places, activeFilter, searchQuery, selectedFeatures]);
+  }, [places, activeFilter, searchQuery, selectedFeatures, quietOnly]);
 
   useEffect(() => {
     setVisibleCount(24);
-  }, [searchQuery, activeFilter, selectedCategory, selectedFeatures]);
+  }, [searchQuery, activeFilter, selectedCategory, selectedFeatures, quietOnly]);
 
   const filteredParking = useMemo(() => {
-    if (activeFilter === 'accessible' || activeFilter === 'partial' || activeFilter === 'transit') return [];
-    // Hide generic parking garages when user is filtering places by attributes or category
+    if (activeFilter === 'accessible' || activeFilter === 'partial' || activeFilter === 'transit') {
+      return [];
+    }
     if (
       activeFilter !== 'parking' &&
-      (selectedFeatures.length > 0 || selectedCategory !== 'all')
+      (selectedFeatures.length > 0 || selectedCategory !== 'all' || quietOnly)
     ) {
       return [];
     }
-    const heightNum = Number.parseInt(vehicleHeightCm || '0', 10) || 0;
-    return parkingLots.filter((lot) => {
-      const matchesHeight =
-        heightNum <= 0 ||
-        (lot.max_height_cm !== null && lot.max_height_cm >= heightNum);
-      const matchesQuery =
-        !searchQuery.trim() || matchesArabicQuery(lot.name_ar, searchQuery);
-      return matchesHeight && matchesQuery;
-    });
-  }, [parkingLots, activeFilter, selectedFeatures, selectedCategory, vehicleHeightCm, searchQuery]);
+    return parkingLots.filter(
+      (lot) => !searchQuery.trim() || matchesArabicQuery(lot.name_ar, searchQuery)
+    );
+  }, [parkingLots, activeFilter, selectedFeatures, selectedCategory, quietOnly, searchQuery]);
 
-  const visiblePlaces = useMemo(() => filteredPlaces.slice(0, visibleCount), [filteredPlaces, visibleCount]);
+  const visiblePlaces = useMemo(
+    () => filteredPlaces.slice(0, visibleCount),
+    [filteredPlaces, visibleCount]
+  );
+
+  // List <-> Map hover and selection sync without touching LeafletFallbackMap.tsx
+  useEffect(() => {
+    if (typeof document === 'undefined') return;
+    const hoveredItem =
+      places.find((p) => p.id === hoveredPlaceId) ??
+      parkingLots.find((lot) => lot.id === hoveredPlaceId);
+    const activeSelected =
+      places.find((p) => p.id === selectedId) ??
+      parkingLots.find((lot) => lot.id === selectedId);
+    const markerEls = document.querySelectorAll<HTMLElement>(
+      '.leaflet-marker-icon.tareeq-leaflet-marker'
+    );
+    markerEls.forEach((el) => {
+      const title = el.getAttribute('title') ?? '';
+      const isHovered = Boolean(hoveredItem && title.startsWith(`${hoveredItem.name_ar} —`));
+      const isSelected = Boolean(activeSelected && title.startsWith(`${activeSelected.name_ar} —`));
+      el.classList.toggle('tareeq-marker-hovered', isHovered);
+      el.classList.toggle('tareeq-marker-selected', isSelected);
+    });
+  }, [hoveredPlaceId, selectedId, places, parkingLots, filteredPlaces.length, filteredParking.length, mobileView, drawerPlace]);
 
   const handleCityChange = (nextCity: CityKey) => {
     setCity(nextCity);
@@ -392,196 +391,448 @@ export function MapExplorer() {
     });
   };
 
-  const handleSelectPlace = (place: ExplorerPlace) => {
-    setSelectedId(place.id);
-    setCenter({ lat: place.lat, lng: place.lng });
-    setDrawerPlace(place);
-    if (autoVoiceReadout) {
-      speakPlaceReadout(
-        `${place.name_ar}، ${place.tier_label_ar}`,
-        preferredLanguage
+  const toggleFeature = useCallback((feat: AccessibilityFeature) => {
+    setSelectedFeatures((prev) =>
+      prev.includes(feat) ? prev.filter((f) => f !== feat) : [...prev, feat]
+    );
+  }, []);
+
+  const handleResetFilters = useCallback(() => {
+    setActiveFilter('all');
+    setSelectedCategory('all');
+    setSelectedFeatures([]);
+    setQuietOnly(false);
+    setOnlyAvailable(false);
+    setCoveredOnly(false);
+    setMinHeight220(false);
+    setMaxHub150(false);
+    setRadiusMeters(3000);
+    setSearchQuery('');
+  }, []);
+
+  const handleMapSelectPlace = useCallback(
+    (place: ExplorerPlace) => {
+      lastHoveredMarkerIdRef.current = place.id;
+      setSelectedId(place.id);
+      setSelectedPlace(place);
+      setHoveredPlaceId(place.id);
+      setCenter({ lat: place.lat, lng: place.lng });
+      if (autoVoiceReadout) {
+        speakPlaceReadout(`${place.name_ar}، ${place.tier_label_ar}`, preferredLanguage);
+      }
+    },
+    [autoVoiceReadout, preferredLanguage]
+  );
+
+  const handleMapSelectParking = useCallback(
+    (lot: ExplorerParking) => {
+      const mapped = parkingToExplorerPlace(lot);
+      lastHoveredMarkerIdRef.current = lot.id;
+      setSelectedId(lot.id);
+      setSelectedPlace(mapped);
+      setHoveredPlaceId(lot.id);
+      setCenter({ lat: lot.lat, lng: lot.lng });
+      if (autoVoiceReadout) {
+        speakPlaceReadout(
+          `${lot.name_ar}، متاح ${lot.available_spots_est} من ${lot.total_accessible_spots} موقف`,
+          preferredLanguage
+        );
+      }
+    },
+    [autoVoiceReadout, preferredLanguage]
+  );
+
+  const handleClosePreview = useCallback(() => {
+    lastHoveredMarkerIdRef.current = null;
+    setSelectedPlace(null);
+  }, []);
+
+  const handleMapMarkerHover = useCallback(
+    (e: React.MouseEvent<HTMLDivElement>) => {
+      const target = e.target as HTMLElement | null;
+      const markerEl = target?.closest?.('.tareeq-leaflet-marker') as HTMLElement | null;
+      if (!markerEl) {
+        if (!target?.closest?.('[data-testid="place-preview-popup"]')) {
+          lastHoveredMarkerIdRef.current = null;
+          setHoveredPlaceId(null);
+        }
+        return;
+      }
+      const title = markerEl.getAttribute('title') ?? '';
+      if (!title) return;
+
+      if (title.endsWith(' — جراج متاح')) {
+        const lotName = title.slice(0, -' — جراج متاح'.length);
+        const matchedParking =
+          filteredParking.find((lot) => lot.name_ar === lotName) ??
+          parkingLots.find((lot) => lot.name_ar === lotName);
+        if (matchedParking) {
+          if (lastHoveredMarkerIdRef.current === matchedParking.id) return;
+          lastHoveredMarkerIdRef.current = matchedParking.id;
+          setSelectedId(matchedParking.id);
+          setSelectedPlace(parkingToExplorerPlace(matchedParking));
+          setHoveredPlaceId(matchedParking.id);
+          return;
+        }
+      }
+
+      const matchedPlace = filteredPlaces.find(
+        (p) => title === `${p.name_ar} — ${p.tier_label_ar}` || title.startsWith(`${p.name_ar} —`)
       );
-    }
-  };
+      if (matchedPlace) {
+        if (lastHoveredMarkerIdRef.current === matchedPlace.id) return;
+        lastHoveredMarkerIdRef.current = matchedPlace.id;
+        setSelectedId(matchedPlace.id);
+        setSelectedPlace(matchedPlace);
+        setHoveredPlaceId(matchedPlace.id);
+        return;
+      }
+
+      const matchedParking = filteredParking.find((lot) =>
+        title.startsWith(`${lot.name_ar} —`)
+      );
+      if (matchedParking) {
+        if (lastHoveredMarkerIdRef.current === matchedParking.id) return;
+        lastHoveredMarkerIdRef.current = matchedParking.id;
+        setSelectedId(matchedParking.id);
+        setSelectedPlace(parkingToExplorerPlace(matchedParking));
+        setHoveredPlaceId(matchedParking.id);
+      }
+    },
+    [filteredPlaces, filteredParking, parkingLots]
+  );
+
+  const handleOpenDetails = useCallback(
+    (place: ExplorerPlace) => {
+      setSelectedId(place.id);
+      setSelectedPlace(place);
+      setDrawerPlace(place);
+      if (autoVoiceReadout) {
+        speakPlaceReadout(`${place.name_ar}، ${place.tier_label_ar}`, preferredLanguage);
+      }
+    },
+    [autoVoiceReadout, preferredLanguage]
+  );
 
   if (isKids) {
     return (
-      <div className="mx-auto max-w-5xl p-4 sm:p-6">
+      <div className="mx-auto max-w-5xl p-4 sm:p-6 lg:pt-24">
         <KidsExplorer places={places} isLoading={isLoading} />
       </div>
     );
   }
 
+  const filterSignature = `${activeFilter}-${selectedCategory}-${selectedFeatures.join(',')}-${quietOnly}-${searchQuery}`;
+  const listVariants = {
+    hidden: {},
+    visible: {
+      transition: { staggerChildren: shouldReduce ? 0 : 0.03 },
+    },
+  };
+  const itemVariants = shouldReduce
+    ? { hidden: { opacity: 0 }, visible: { opacity: 1, transition: { duration: 0.1 } } }
+    : {
+        hidden: { opacity: 0, y: 8 },
+        visible: { opacity: 1, y: 0, transition: { duration: 0.2 } },
+      };
+
   return (
-    <div className="relative flex flex-1 flex-col">
+    <div className="relative flex min-h-0 flex-1 flex-col lg:h-[100dvh] lg:overflow-hidden">
       <h1 className="sr-only">طريق — خريطة الوصول الشامل</h1>
       <a
         href="#places-list-panel"
         aria-label="تخطي الخريطة إلى قائمة الأماكن والمواقف"
-        className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:right-2 focus:z-[100] focus:inline-flex focus:min-h-[48px] focus:items-center focus:rounded-xl focus:bg-emerald-800 focus:px-4 focus:font-bold focus:text-white focus:shadow-lg"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:right-4 focus:z-[100] focus:inline-flex focus:min-h-[48px] focus:items-center focus:rounded-xl focus:bg-[#111111] focus:px-4 focus:font-bold focus:text-white focus:shadow-lg"
       >
         تخطي الخريطة إلى القائمة
       </a>
 
-      <SearchFilterBar
-        activeFilter={activeFilter}
-        onFilterChange={setActiveFilter}
-        selectedCategory={selectedCategory}
-        onCategoryChange={setSelectedCategory}
-        selectedFeatures={selectedFeatures}
-        onFeaturesChange={setSelectedFeatures}
-        searchQuery={searchQuery}
-        onSearchQueryChange={setSearchQuery}
-        city={city}
-        onCityChange={handleCityChange}
-        radiusMeters={radiusMeters}
-        onRadiusChange={setRadiusMeters}
-        onLocateMe={handleLocateMe}
-        placesCount={filteredPlaces.length}
-        parkingCount={filteredParking.length}
-        isLoading={isLoading}
-        onlyAvailable={onlyAvailable}
-        onOnlyAvailableChange={setOnlyAvailable}
-        coveredOnly={coveredOnly}
-        onCoveredOnlyChange={setCoveredOnly}
-        minHeight220={minHeight220}
-        onMinHeight220Change={setMinHeight220}
-        maxHub150={maxHub150}
-        onMaxHub150Change={setMaxHub150}
-        showTransitStops={showTransitStops}
-        onToggleTransitStops={() => setShowTransitStops((v) => !v)}
-      />
-
-      {/* Full-Height Split-Screen Explorer */}
-      <div className="relative flex-1 lg:grid lg:h-[calc(100dvh-128px)] lg:max-h-[calc(100dvh-128px)] lg:grid-cols-[400px_1fr] lg:grid-rows-[1fr] lg:overflow-hidden">
-        {/* Right Panel (RTL Start): Semantic List */}
+      {/* Full-Viewport Map Layer + In-Flow Detail Drawer */}
+      {drawerPlace && (
         <div
-          id="places-list-panel"
           role="region"
-          tabIndex={-1}
-          aria-label="قائمة الأماكن والجراجات"
-          className={`${
-            drawerPlace
-              ? 'hidden lg:block'
-              : mobileView === 'list'
-                ? 'block'
-                : 'hidden'
-          } lg:block lg:w-[400px] lg:h-full lg:max-h-full lg:shrink-0 min-h-0 overflow-y-auto border-l p-4 pb-24 space-y-3 focus:outline-none lg:pb-4 ${
-            isHighContrast
-              ? 'border-yellow-300 bg-black text-white'
-              : 'border-slate-200 bg-white text-slate-900'
+          aria-label={`تفاصيل مكان ${drawerPlace.name_ar}`}
+          className={`flex-1 w-full h-[calc(100dvh-76px)] max-h-[calc(100dvh-76px)] min-h-0 overflow-hidden lg:fixed lg:top-[84px] lg:bottom-4 lg:left-4 lg:right-[432px] lg:z-30 lg:h-auto lg:max-h-none lg:w-auto lg:rounded-[28px] lg:shadow-2xl ${
+            isHighContrast ? 'border-2 border-yellow-300 bg-black' : 'liquid-glass bg-white'
           }`}
         >
-          {isLoading && <TareeqWheelchairLoader />}
-
-          {!isLoading &&
-            visiblePlaces.map((place) => (
-              <PlaceListCard
-                key={place.id}
-                place={place}
-                isSelected={selectedId === place.id}
-                isHighContrast={isHighContrast}
-                onSelect={handleSelectPlace}
-              />
-            ))}
-
-          {/* Show More button for places list (performance optimization) */}
-          {!isLoading && filteredPlaces.length > visibleCount && (
-            <button
-              onClick={() => setVisibleCount((prev) => Math.min(prev + 20, filteredPlaces.length))}
-              className="mx-4 my-2 rounded-xl border-2 border-slate-300 bg-white px-6 py-3 text-sm font-bold text-slate-700 transition-colors hover:border-emerald-600 hover:bg-emerald-50 hover:text-emerald-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 focus-visible:ring-offset-2"
-              aria-label={`عرض المزيد من الأماكن — ${filteredPlaces.length - visibleCount} متبقية`}
-            >
-              عرض المزيد ({filteredPlaces.length - visibleCount} أماكن)
-            </button>
-          )}
-
-          {filteredParking.map((lot) => (
-            <ParkingListCard
-              key={lot.id}
-              lot={lot}
-              isSelected={selectedId === lot.id}
-              isHighContrast={isHighContrast}
-              onSelect={(selectedLot) => {
-                setSelectedId(selectedLot.id);
-                setCenter({ lat: selectedLot.lat, lng: selectedLot.lng });
-              }}
-            />
-          ))}
-
-          {!isLoading &&
-            filteredPlaces.length === 0 &&
-            filteredParking.length === 0 && (
-              <p className="rounded-2xl border border-dashed border-slate-300 p-6 text-center text-sm font-bold text-slate-600">
-                لا توجد أماكن مطابقة لخيارات التصفية الحالية. جرّب توسيع نطاق البحث أو إزالة بعض الفلاتر.
-              </p>
-            )}
+          <PlaceDetailDrawer
+            place={drawerPlace}
+            userCenter={userLocation}
+            onClose={() => {
+              setDrawerPlace(null);
+              setSelectedPlace(null);
+              setMobileView('map');
+            }}
+            onBackToMap={() => {
+              setDrawerPlace(null);
+              setSelectedPlace(null);
+              setMobileView('map');
+            }}
+            onExpandMap={(p) => {
+              setCenter({ lat: p.lat, lng: p.lng });
+              setMobileView('map');
+              setDrawerPlace(null);
+              setSelectedPlace(null);
+            }}
+          />
         </div>
+      )}
 
-        {/* Left Panel (RTL End): Map OR Place Detail Card */}
-        {drawerPlace ? (
-          <div
-            role="region"
-            aria-label={`تفاصيل مكان ${drawerPlace.name_ar}`}
-            className="flex-1 w-full h-[calc(100dvh-260px)] max-h-[calc(100dvh-260px)] lg:h-full lg:max-h-full min-h-0 bg-white overflow-hidden"
-          >
-            <PlaceDetailDrawer
-              place={drawerPlace}
-              userCenter={userLocation}
-              onClose={() => {
-                setDrawerPlace(null);
-                setMobileView('map');
-              }}
-              onBackToMap={() => {
-                setDrawerPlace(null);
-                setMobileView('map');
-              }}
-              onExpandMap={(p) => {
-                setCenter({ lat: p.lat, lng: p.lng });
-                setMobileView('map');
-                setDrawerPlace(null);
-              }}
-            />
-          </div>
-        ) : (
-          <div
-            role="region"
-            aria-label="خريطة الأماكن والمواقف"
-            className={`${
-              mobileView === 'map'
-                ? 'block h-[calc(100dvh-230px)] min-h-[420px]'
-                : 'hidden'
-            } relative isolate z-0 w-full lg:block lg:h-full lg:min-h-0`}
-          >
-            <LeafletFallbackMap
-              center={center}
-              places={filteredPlaces}
-              parkingLots={filteredParking}
-              showTransitStops={activeFilter === 'transit' || showTransitStops}
-              onSelectPlace={handleSelectPlace}
-              onSelectParking={(lot) => {
-                setSelectedId(lot.id);
-                setCenter({ lat: lot.lat, lng: lot.lng });
-              }}
-            />
+      <div
+        role="region"
+        aria-label="خريطة الأماكن والمواقف"
+        onMouseOver={handleMapMarkerHover}
+        onMouseLeave={() => {
+          lastHoveredMarkerIdRef.current = null;
+        }}
+        className={`${
+          drawerPlace
+            ? 'hidden'
+            : mobileView === 'map'
+              ? 'order-2 block h-[calc(100dvh-250px)] min-h-[420px] lg:order-none lg:block lg:h-full lg:min-h-0'
+              : 'hidden lg:order-none lg:block lg:h-full lg:min-h-0'
+        } relative isolate z-0 w-full`}
+      >
+        <LeafletFallbackMap
+          center={center}
+          places={filteredPlaces}
+          parkingLots={filteredParking}
+          showTransitStops={activeFilter === 'transit' || showTransitStops}
+          onSelectPlace={handleMapSelectPlace}
+          onSelectParking={handleMapSelectParking}
+        />
 
-            <MapLegend showTransit={activeFilter === 'transit' || showTransitStops} />
-          </div>
-        )}
+        <MapLegend showTransit={activeFilter === 'transit' || showTransitStops} />
+
+        <AnimatePresence>
+          {selectedPlace && !drawerPlace && (
+            <PlacePreviewPopup
+              key={selectedPlace.id}
+              place={selectedPlace}
+              userLocation={userLocation}
+              onClose={handleClosePreview}
+              onOpenDetails={handleOpenDetails}
+            />
+          )}
+        </AnimatePresence>
       </div>
 
-      {/* Mobile Floating Toggle Button - hidden when place is selected */}
+      {/* Floating Right-Side Glass Panel (RTL) / Mobile List + Search Panel */}
+      <aside
+        aria-label="لوحة البحث والأماكن"
+        className={`${
+          drawerPlace
+            ? 'hidden lg:flex'
+            : mobileView === 'list'
+              ? 'order-1 flex flex-1'
+              : 'order-1 flex'
+        } flex-col min-w-0 lg:fixed lg:top-[84px] lg:right-4 lg:bottom-4 lg:z-20 lg:w-[400px] lg:rounded-[28px] lg:overflow-hidden ${
+          isHighContrast
+            ? 'border-yellow-300 bg-black text-white lg:border-2'
+            : 'liquid-glass text-slate-900'
+        }`}
+      >
+          {/* Sidebar View Switcher: التصفية | الأماكن */}
+          <div
+            className={`${
+              mobileView === 'map' && !drawerPlace ? 'hidden lg:flex' : 'flex'
+            } items-center justify-between gap-2 border-b px-3.5 py-2.5 ${
+              isHighContrast ? 'border-yellow-300/40' : 'border-slate-900/10'
+            }`}
+          >
+            <LiquidSegmentedControl<'places' | 'filters'>
+              ariaLabel="تبديل عرض اللوحة الجانبية"
+              fullWidth
+              value={sidebarTab}
+              onChange={setSidebarTab}
+              options={[
+                {
+                  value: 'places',
+                  label: 'الأماكن',
+                  ariaLabel: 'عرض قائمة الأماكن والبحث',
+                  icon: <List className="h-4 w-4" aria-hidden="true" />,
+                },
+                {
+                  value: 'filters',
+                  label: 'التصفية',
+                  ariaLabel: 'عرض لوحة التصفية المتقدمة',
+                  icon: <SlidersHorizontal className="h-4 w-4" aria-hidden="true" />,
+                },
+              ]}
+            />
+          </div>
+
+          {sidebarTab === 'filters' ? (
+            <div className="min-h-0 flex-1 overflow-y-auto">
+              <FilterStudioPanel
+                isHighContrast={isHighContrast}
+                activeFilter={activeFilter}
+                onFilterChange={setActiveFilter}
+                radiusMeters={radiusMeters}
+                onRadiusChange={setRadiusMeters}
+                selectedCategory={selectedCategory}
+                onCategoryChange={setSelectedCategory}
+                selectedFeatures={selectedFeatures}
+                onToggleFeature={toggleFeature}
+                quietOnly={quietOnly}
+                onToggleQuietOnly={() => setQuietOnly((v) => !v)}
+                onlyAvailable={onlyAvailable}
+                onOnlyAvailableChange={setOnlyAvailable}
+                coveredOnly={coveredOnly}
+                onCoveredOnlyChange={setCoveredOnly}
+                resultsCount={filteredPlaces.length + filteredParking.length}
+                onResetAll={handleResetFilters}
+                onApplyAndShowList={() => {
+                  setSidebarTab('places');
+                  setMobileView('list');
+                }}
+              />
+            </div>
+          ) : (
+            <>
+              <SearchFilterBar
+                compactSidebar
+                activeFilter={activeFilter}
+                onFilterChange={setActiveFilter}
+                selectedCategory={selectedCategory}
+                onCategoryChange={setSelectedCategory}
+                selectedFeatures={selectedFeatures}
+                onFeaturesChange={setSelectedFeatures}
+                searchQuery={searchQuery}
+                onSearchQueryChange={setSearchQuery}
+                city={city}
+                onCityChange={handleCityChange}
+                radiusMeters={radiusMeters}
+                onRadiusChange={setRadiusMeters}
+                onLocateMe={handleLocateMe}
+                placesCount={filteredPlaces.length}
+                parkingCount={filteredParking.length}
+                isLoading={isLoading}
+                onlyAvailable={onlyAvailable}
+                onOnlyAvailableChange={setOnlyAvailable}
+                coveredOnly={coveredOnly}
+                onCoveredOnlyChange={setCoveredOnly}
+                minHeight220={minHeight220}
+                onMinHeight220Change={setMinHeight220}
+                maxHub150={maxHub150}
+                onMaxHub150Change={setMaxHub150}
+                showTransitStops={showTransitStops}
+                onToggleTransitStops={() => setShowTransitStops((v) => !v)}
+              />
+
+              <div
+                id="places-list-panel"
+                role="region"
+                tabIndex={-1}
+                aria-label="قائمة الأماكن والجراجات"
+                className={`${
+                  mobileView === 'list' ? 'block' : 'hidden'
+                } lg:block min-h-0 flex-1 overflow-y-auto px-3.5 pt-1 pb-24 space-y-3 focus:outline-none lg:pb-4`}
+              >
+                {isLoading && <TareeqWheelchairLoader />}
+
+                {!isLoading && (
+                  <m.div
+                    key={filterSignature}
+                    variants={listVariants}
+                    initial="hidden"
+                    animate="visible"
+                    className="space-y-3"
+                  >
+                    {visiblePlaces.map((place) => (
+                      <m.div
+                        key={place.id}
+                        variants={itemVariants}
+                        onMouseEnter={() => setHoveredPlaceId(place.id)}
+                        onMouseLeave={() =>
+                          setHoveredPlaceId((curr) => (curr === place.id ? null : curr))
+                        }
+                      >
+                        <PlaceListCard
+                          place={place}
+                          isSelected={selectedId === place.id}
+                          isHighContrast={isHighContrast}
+                          onSelect={handleOpenDetails}
+                        />
+                      </m.div>
+                    ))}
+                  </m.div>
+                )}
+
+                {!isLoading && filteredPlaces.length > visibleCount && (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setVisibleCount((prev) => Math.min(prev + 20, filteredPlaces.length))
+                    }
+                    className="min-h-12 w-full rounded-2xl border border-slate-300 bg-white/90 px-6 py-3 text-sm font-bold text-slate-900 transition-colors hover:bg-white"
+                    aria-label={`عرض المزيد من الأماكن — ${filteredPlaces.length - visibleCount} متبقية`}
+                  >
+                    عرض المزيد ({filteredPlaces.length - visibleCount} أماكن)
+                  </button>
+                )}
+
+                {filteredParking.map((lot) => (
+                  <div
+                    key={lot.id}
+                    onMouseEnter={() => setHoveredPlaceId(lot.id)}
+                    onMouseLeave={() =>
+                      setHoveredPlaceId((curr) => (curr === lot.id ? null : curr))
+                    }
+                  >
+                    <ParkingListCard
+                      lot={lot}
+                      isSelected={selectedId === lot.id}
+                      isHighContrast={isHighContrast}
+                      onSelect={(selectedLot) =>
+                        handleOpenDetails(parkingToExplorerPlace(selectedLot))
+                      }
+                    />
+                  </div>
+                ))}
+
+                {!isLoading &&
+                  filteredPlaces.length === 0 &&
+                  filteredParking.length === 0 && (
+                    <p className="rounded-2xl border border-dashed border-slate-400/70 bg-white/60 p-6 text-center text-sm font-bold text-slate-800">
+                      لا توجد أماكن مطابقة لخيارات التصفية الحالية. جرّب توسيع نطاق البحث أو إزالة بعض الفلاتر.
+                    </p>
+                  )}
+              </div>
+            </>
+          )}
+      </aside>
+
+      {/* Floating Bottom-Left Amenities Dock (Desktop) */}
+      {!drawerPlace && (
+        <FloatingAmenitiesDock
+          selectedFeatures={selectedFeatures}
+          onToggleFeature={toggleFeature}
+          quietOnly={quietOnly}
+          onToggleQuietOnly={() => setQuietOnly((v) => !v)}
+        />
+      )}
+
+      {/* Mobile Floating Toggle Button */}
       {!drawerPlace && (
         <div className="fixed bottom-4 left-1/2 z-30 -translate-x-1/2 lg:hidden">
           <button
             type="button"
             onClick={() =>
-              setMobileView((prev) => (prev === 'list' ? 'map' : 'list'))
+              setMobileView((prev) => {
+                const next = prev === 'list' ? 'map' : 'list';
+                if (next === 'map') setSidebarTab('places');
+                return next;
+              })
             }
-            aria-label={
-              mobileView === 'list' ? 'عرض الخريطة' : 'عرض القائمة'
-            }
-            className="inline-flex min-h-[48px] items-center gap-2 rounded-full bg-emerald-800 px-5 py-2.5 text-sm font-bold text-white shadow-lg"
+            onPointerMove={handleLiquidPointerMove}
+            aria-label={mobileView === 'list' ? 'عرض الخريطة' : 'عرض القائمة'}
+            className={`liquid-sheen inline-flex min-h-12 items-center gap-2 rounded-full px-5 py-2.5 text-sm font-extrabold shadow-xl transition-colors ${
+              isHighContrast
+                ? 'border-2 border-yellow-300 bg-yellow-300 text-black'
+                : 'bg-[#111111] text-white hover:bg-black'
+            }`}
           >
             {mobileView === 'list' ? (
               <>

@@ -125,7 +125,7 @@ export const GraphEdgesLayer = memo(function GraphEdgesLayer({
   const hasEmphasis = emphasisEdgeIds.size > 0;
 
   return (
-    <g aria-label="خطوط ومسارات المواصلات">
+    <g role="group" aria-label="خطوط ومسارات المواصلات">
       {edges.map((edge) => {
         const inPath = pathEdgeIds.has(edge.id);
         const inEmphasis = emphasisEdgeIds.has(edge.id);

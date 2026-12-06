@@ -2,7 +2,9 @@
 
 import React, { useEffect, useRef, useState } from 'react';
 import { FileCheck, PlusCircle, ShieldAlert, X } from 'lucide-react';
+import { LiquidSegmentedControl } from '@/components/ui/LiquidSegmentedControl';
 import { useAccessibility } from '@/context/AccessibilityContext';
+import { handleLiquidPointerMove } from '@/lib/liquid-pointer';
 
 export function SuggestPlaceModal() {
   const { themeMode } = useAccessibility();
@@ -44,11 +46,12 @@ export function SuggestPlaceModal() {
           setSubmittedMsg(null);
           setIsOpen(true);
         }}
+        onPointerMove={handleLiquidPointerMove}
         aria-label="اقترح مكاناً جديداً"
-        className={`inline-flex h-11 min-h-[44px] shrink-0 items-center justify-center gap-1.5 rounded-full border px-4 text-xs font-bold leading-none transition-colors sm:text-sm ${
+        className={`liquid-sheen inline-flex min-h-12 shrink-0 items-center justify-center gap-1.5 rounded-full px-3.5 text-xs font-extrabold leading-none transition-colors sm:text-sm ${
           isHighContrast
-            ? 'border-yellow-300 bg-black text-yellow-300 hover:bg-yellow-300 hover:text-black'
-            : 'border-emerald-800 bg-emerald-50 text-emerald-900 hover:bg-emerald-800 hover:text-white'
+            ? 'border-2 border-yellow-300 bg-black text-yellow-300 hover:bg-yellow-300 hover:text-black'
+            : 'liquid-glass-pill text-slate-900 hover:bg-white'
         }`}
       >
         <PlusCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
@@ -62,13 +65,13 @@ export function SuggestPlaceModal() {
           if (e.target === dialogRef.current) setIsOpen(false);
         }}
         aria-labelledby="suggest-place-title"
-        className={`m-auto w-full max-w-lg rounded-2xl border-2 p-6 backdrop:bg-slate-900/40 ${
+        className={`m-auto w-[calc(100%-1.5rem)] max-w-lg rounded-3xl border p-6 shadow-2xl backdrop:bg-slate-950/45 backdrop:backdrop-blur-xs ${
           isHighContrast
-            ? 'border-yellow-300 bg-black text-white'
-            : 'border-slate-200 bg-white text-slate-900'
+            ? 'border-2 border-yellow-300 bg-black text-white'
+            : 'liquid-glass text-slate-950'
         }`}
       >
-        <div className="flex items-center justify-between border-b border-slate-200 pb-3">
+        <div className="flex items-center justify-between border-b border-slate-900/10 pb-3">
           <h2 id="suggest-place-title" className="text-lg font-extrabold">
             اقتراح إضافة مكان جديد
           </h2>
@@ -76,7 +79,7 @@ export function SuggestPlaceModal() {
             type="button"
             onClick={() => setIsOpen(false)}
             aria-label="إغلاق النافذة"
-            className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl border border-slate-300 hover:bg-slate-100"
+            className="liquid-sheen liquid-glass-pill inline-flex min-h-[48px] min-w-[48px] items-center justify-center rounded-full hover:bg-white"
           >
             <X className="h-5 w-5" aria-hidden="true" />
           </button>
@@ -111,7 +114,7 @@ export function SuggestPlaceModal() {
               value={nameAr}
               onChange={(e) => setNameAr(e.target.value)}
               placeholder="مثال: مركز الإسكندرية الثقافي"
-              className="mt-1 min-h-[48px] w-full rounded-xl border-2 border-slate-300 px-3 text-sm"
+              className="mt-1 min-h-[48px] w-full rounded-2xl border border-slate-900/15 bg-white/85 px-3.5 text-sm shadow-inner"
             />
           </div>
 
@@ -126,23 +129,22 @@ export function SuggestPlaceModal() {
               value={address}
               onChange={(e) => setAddress(e.target.value)}
               placeholder="الحي، الشارع، الإسكندرية"
-              className="mt-1 min-h-[48px] w-full rounded-xl border-2 border-slate-300 px-3 text-sm"
+              className="mt-1 min-h-[48px] w-full rounded-2xl border border-slate-900/15 bg-white/85 px-3.5 text-sm shadow-inner"
             />
           </div>
 
           <div>
-            <label htmlFor="suggest-tier" className="block text-sm font-bold">
-              مستوى التهيئة
-            </label>
-            <select
-              id="suggest-tier"
+            <p className="mb-1.5 block text-sm font-bold">مستوى التهيئة</p>
+            <LiquidSegmentedControl<'accessible' | 'partial'>
+              ariaLabel="مستوى التهيئة للمكان المقترح"
+              fullWidth
               value={tier}
-              onChange={(e) => setTier(e.target.value as 'accessible' | 'partial')}
-              className="mt-1 min-h-[48px] w-full rounded-xl border-2 border-slate-300 px-3 text-sm font-bold"
-            >
-              <option value="accessible">مجهز بالكامل</option>
-              <option value="partial">شبه مجهز</option>
-            </select>
+              onChange={setTier}
+              options={[
+                { value: 'accessible', label: 'مجهز بالكامل' },
+                { value: 'partial', label: 'شبه مجهز' },
+              ]}
+            />
           </div>
 
           <div>
@@ -183,7 +185,7 @@ export function SuggestPlaceModal() {
 
           <button
             type="submit"
-            className="min-h-[48px] rounded-xl bg-emerald-800 px-4 font-bold text-white hover:bg-emerald-900"
+            className="liquid-sheen min-h-[48px] rounded-2xl bg-[#111111] px-4 font-extrabold text-white shadow-md hover:bg-black"
           >
             إرسال اقتراح المكان
           </button>

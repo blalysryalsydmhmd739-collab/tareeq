@@ -23,14 +23,14 @@ export function KidsBadgeDrawer({ unlockedBadges }: KidsBadgeDrawerProps) {
   return (
     <section
       aria-labelledby="kids-badges-heading"
-      className="rounded-2xl border border-slate-200/80 bg-white p-4 text-slate-900 shadow-sm"
+      className="liquid-glass rounded-3xl p-4 text-slate-900"
     >
       <button
         type="button"
         aria-expanded={isOpen}
         aria-label="عرض أو إخفاء لوحة نجوم الاستكشاف"
         onClick={() => setIsOpen((prev) => !prev)}
-        className="flex min-h-[64px] min-w-[64px] w-full items-center justify-between gap-3 rounded-2xl bg-amber-200 px-4 py-3 text-start font-extrabold text-slate-950"
+        className="liquid-glass-pill flex min-h-[64px] min-w-[64px] w-full items-center justify-between gap-3 rounded-2xl border border-amber-300/80 bg-amber-100/85 px-4 py-3 text-start font-extrabold text-slate-950"
       >
         <span id="kids-badges-heading" className="flex items-center gap-2 text-lg">
           <Award className="h-6 w-6 shrink-0" aria-hidden="true" />
@@ -46,7 +46,7 @@ export function KidsBadgeDrawer({ unlockedBadges }: KidsBadgeDrawerProps) {
                 animate={{ scale: [1.3, 1], opacity: 1 }}
                 exit={{ opacity: 0 }}
                 transition={{ duration: 0.35 }}
-                className="inline-flex text-emerald-800"
+                className="inline-flex text-[#111111]"
               >
                 <Sparkles className="h-5 w-5" aria-hidden="true" />
               </motion.span>
@@ -79,15 +79,15 @@ export function KidsBadgeDrawer({ unlockedBadges }: KidsBadgeDrawerProps) {
               return (
                 <div
                   key={badge.code}
-                  className={`flex min-h-[64px] items-center gap-3 rounded-2xl border-2 p-3 ${
+                  className={`flex min-h-[64px] items-center gap-3 rounded-2xl border p-3 ${
                     unlocked
-                      ? 'border-emerald-900 bg-emerald-100 text-slate-950'
-                      : 'border-slate-400 bg-slate-100 text-slate-800'
+                      ? 'border-[#111111] bg-white/90 text-slate-950 shadow-sm'
+                      : 'border-slate-900/10 bg-white/50 text-slate-800'
                   }`}
                 >
                   <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white shadow-xs" aria-hidden="true">
                     {unlocked ? (
-                      <Award className="h-5 w-5 text-emerald-800" aria-hidden="true" />
+                      <Award className="h-5 w-5 text-[#111111]" aria-hidden="true" />
                     ) : (
                       <Lock className="h-5 w-5 text-slate-500" aria-hidden="true" />
                     )}

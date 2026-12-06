@@ -35,13 +35,13 @@ export function TransitPathPlanner({
 }: TransitPathPlannerProps) {
   const controlClass = isHighContrast
     ? 'border-yellow-300 bg-black text-yellow-300'
-    : 'border-slate-200 bg-white/90 text-slate-800';
+    : 'border-slate-900/10 bg-white/85 text-slate-900';
   const sortedNodes = [...nodes].sort((a, b) => a.name.localeCompare(b.name, 'ar'));
 
   return (
     <div
-      className={`rounded-xl border p-2 ${
-        isHighContrast ? 'border-yellow-300/60' : 'border-slate-200/80 bg-slate-50/70'
+      className={`rounded-2xl border p-2.5 ${
+        isHighContrast ? 'border-yellow-300/60' : 'border-slate-900/10 bg-white/60 backdrop-blur-md'
       }`}
     >
       <div className="mb-1.5 flex flex-wrap items-center justify-between gap-1.5">
@@ -108,9 +108,9 @@ export function TransitPathPlanner({
           type="button"
           onClick={() => onStartPicking('origin')}
           aria-pressed={pickingEndpoint === 'origin'}
-          className={`inline-flex min-h-12 items-center gap-1 rounded-lg border px-2.5 text-[11px] font-extrabold ${
+          className={`inline-flex min-h-12 items-center gap-1 rounded-full border px-3 text-[11px] font-extrabold ${
             pickingEndpoint === 'origin'
-              ? 'border-emerald-700 bg-emerald-700 text-white'
+              ? 'border-[#111111] bg-[#111111] text-white'
               : controlClass
           }`}
         >
@@ -121,9 +121,9 @@ export function TransitPathPlanner({
           type="button"
           onClick={() => onStartPicking('destination')}
           aria-pressed={pickingEndpoint === 'destination'}
-          className={`inline-flex min-h-12 items-center gap-1 rounded-lg border px-2.5 text-[11px] font-extrabold ${
+          className={`inline-flex min-h-12 items-center gap-1 rounded-full border px-3 text-[11px] font-extrabold ${
             pickingEndpoint === 'destination'
-              ? 'border-emerald-700 bg-emerald-700 text-white'
+              ? 'border-[#111111] bg-[#111111] text-white'
               : controlClass
           }`}
         >
@@ -140,7 +140,7 @@ export function TransitPathPlanner({
 
       <div aria-live="polite" className="mt-1.5">
         {path ? (
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-1.5 text-[11px] font-bold text-emerald-950">
+          <div className="liquid-glass-pill flex flex-wrap items-center gap-x-3 gap-y-1 rounded-2xl px-3 py-2 text-[11px] font-bold text-slate-900">
             <span>{path.totalStops} محطة</span>
             <span className="opacity-40" aria-hidden="true">|</span>
             <span>

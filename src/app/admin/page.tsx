@@ -187,7 +187,7 @@ export default function AdminDashboardPage() {
         <Link
           href="/"
           aria-label="العودة إلى الصفحة الرئيسية"
-          className="inline-flex min-h-[48px] min-w-[48px] items-center justify-center rounded-xl bg-emerald-800 px-6 font-bold text-white hover:bg-emerald-900"
+          className="liquid-sheen inline-flex min-h-[48px] min-w-[48px] items-center justify-center rounded-full bg-[#111111] px-6 font-extrabold text-white shadow-md hover:bg-black"
         >
           العودة إلى الرئيسية
         </Link>
@@ -197,14 +197,14 @@ export default function AdminDashboardPage() {
 
   return (
     <div className="mx-auto flex min-h-screen max-w-5xl flex-col px-4 py-8 sm:px-6">
-      <header className="mb-6 flex items-center justify-between border-b border-slate-300 pb-4">
+      <header className="liquid-glass mb-6 flex items-center justify-between rounded-3xl p-4 sm:px-6">
         <div className="flex items-center gap-3">
-          <ShieldCheck className="h-8 w-8 text-emerald-800" aria-hidden="true" />
+          <ShieldCheck className="h-8 w-8 text-[#111111]" aria-hidden="true" />
           <h1 className="text-2xl font-extrabold">لوحة المراجعة والإدارة — طريق</h1>
         </div>
         <Link
           href="/"
-          className="inline-flex min-h-[48px] min-w-[48px] items-center justify-center rounded-xl border-2 border-emerald-800 px-4 font-bold"
+          className="liquid-sheen liquid-glass-pill inline-flex min-h-[48px] min-w-[48px] items-center justify-center rounded-full px-5 font-extrabold text-slate-900 hover:bg-white"
         >
           العودة للخريطة
         </Link>
@@ -214,7 +214,7 @@ export default function AdminDashboardPage() {
         {feedback && (
           <p
             role="status"
-            className="rounded-xl border-2 border-emerald-800 bg-emerald-50 p-3 font-bold text-emerald-950"
+            className="liquid-glass-pill rounded-2xl border border-[#111111] p-3.5 font-bold text-slate-950"
           >
             {feedback}
           </p>
@@ -233,7 +233,7 @@ export default function AdminDashboardPage() {
               {pendingReports.map((report) => (
                 <div
                   key={report.id}
-                  className="flex flex-col gap-3 rounded-2xl border-2 border-slate-300 p-4"
+                  className="liquid-glass flex flex-col gap-3 rounded-3xl p-4"
                 >
                   <div className="flex flex-wrap items-center justify-between gap-4">
                     <div>
@@ -246,9 +246,9 @@ export default function AdminDashboardPage() {
                         onClick={() => void handleAiModerate(report)}
                         disabled={isAnalyzingId === report.id}
                         aria-label={`تحليل التقرير ${report.id} بالذكاء الاصطناعي`}
-                        className="inline-flex min-h-[48px] items-center gap-1.5 rounded-xl border border-emerald-800 bg-emerald-50 px-3 text-xs font-bold text-emerald-900 hover:bg-emerald-100 disabled:opacity-50"
+                        className="liquid-sheen liquid-glass-pill inline-flex min-h-[48px] items-center gap-1.5 rounded-full px-4 text-xs font-extrabold text-slate-900 hover:bg-white disabled:opacity-50"
                       >
-                        <Sparkles className="h-4 w-4 text-emerald-700" aria-hidden="true" />
+                        <Sparkles className="h-4 w-4 text-[#111111]" aria-hidden="true" />
                         <span>
                           {isAnalyzingId === report.id ? 'جاري التحليل...' : 'تحليل التقرير بالذكاء الاصطناعي'}
                         </span>
@@ -257,7 +257,7 @@ export default function AdminDashboardPage() {
                         type="button"
                         onClick={() => void handleModerate(report.id, 'approved')}
                         aria-label={`اعتماد التقرير ${report.id}`}
-                        className="inline-flex min-h-[48px] min-w-[48px] items-center gap-1 rounded-xl bg-emerald-800 px-4 font-bold text-white"
+                        className="liquid-sheen inline-flex min-h-[48px] min-w-[48px] items-center gap-1 rounded-full bg-[#111111] px-4 font-extrabold text-white hover:bg-black"
                       >
                         <Check className="h-4 w-4" aria-hidden="true" />
                         <span>اعتماد</span>
@@ -334,7 +334,7 @@ export default function AdminDashboardPage() {
                           u.role === 'moderator' ? 'user' : 'moderator'
                         )
                       }
-                      className="inline-flex min-h-[48px] min-w-[48px] items-center justify-center rounded-xl border-2 border-emerald-800 px-4 font-bold"
+                      className="liquid-sheen liquid-glass-pill inline-flex min-h-[48px] min-w-[48px] items-center justify-center rounded-full px-4 font-extrabold text-slate-900 hover:bg-white"
                     >
                       {u.role === 'moderator'
                         ? 'إعادة إلى مستخدم'

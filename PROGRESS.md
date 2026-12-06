@@ -2,7 +2,34 @@
 
 > **Mandatory:** read this file first at the start of every session, and update it before finishing.
 
-## 1. Latest Session: Phase 2C Performance Optimization & Phase 2D E2E Tests
+## 0. Latest Session: iOS 26 / VisionOS Liquid Glass Spatial UI Refactor
+
+### Liquid Glass Spatial Interface (Complete)
+- [x] **Monochrome Map Styling (CSS-only, Map Lock Preserved)** in `src/app/globals.css`:
+  - Kept `src/components/map/` 100% read-only (`git diff src/components/map/` empty)
+  - Styled `.leaflet-tile-pane` with silver/charcoal monochrome CSS filters for Standard and High-Contrast modes
+  - Added List ↔ Map hover/selection SVG highlight sync without altering Leaflet positioning
+- [x] **Liquid Glass Design System & Optical Refraction** in `src/components/Providers.tsx`, `src/app/globals.css`, `src/lib/liquid-pointer.ts`, and `src/context/AccessibilityContext.tsx`:
+  - Added visually hidden global SVG `<filter id="liquid-glass-refraction">` using a smooth convex pill-lens normal map (`<feImage>` + `<feGaussianBlur stdDeviation="4">` + `<feDisplacementMap scale="18">`)
+  - Wrapped `.liquid-glass`, `.liquid-glass-pill`, `.liquid-glass-obsidian`, `.liquid-glass-lens-active`, and `.liquid-sheen` inside `@layer components` so Tailwind positional utilities (`absolute`, `fixed`) remain authoritative, with luminous cyan/lavender chromatic bevels, pointer-tracking caustic sheen, High-Contrast 7:1 overrides, and Sensory Mode `reducedMotion="always"` enforcement
+- [x] **Tactile Press-Drag `<LiquidSegmentedControl />`** in `src/components/ui/LiquidSegmentedControl.tsx`:
+  - Supports click, press-and-drag scrubbing (`onPointerDown`, `onPointerMove`, `onPointerUp`), inflated refraction lens (`scale: 1.07`) + velocity stretch + spring snap (`stiffness: 420, damping: 28, mass: 0.8`), RTL/LTR arrow keys, `role="tablist"` / `role="tab"`, and reduced-motion opacity fallback
+  - Applied across `Navbar.tsx` (`الخريطة` | `شبكة المواصلات`), `MapExplorer.tsx` (`الأماكن` | `التصفية`), `SearchFilterBar.tsx` / `StatusSegmentedControl.tsx` (`الكل` | `مجهز بالكامل` | `شبه مجهز` | `الجراجات`), and rating/tier selectors (`PlaceDetailDrawer.tsx`, `ReportPlaceForm.tsx`, `SuggestPlaceModal.tsx`)
+- [x] **Floating Spatial Layout & Dark Obsidian Preview Popup**:
+  - Removed all "Ask AI" / Sparkles search UI from `SearchFilterBar.tsx` (preserving standard Arabic text search, structured filters, and voice search)
+  - Refactored `Navbar.tsx`, `MapExplorer.tsx`, `FilterStudioPanel.tsx`, and `FloatingAmenitiesDock.tsx` into a `100dvh` floating spatial layout with staggered list reveal and List ↔ Map hover sync
+  - Added both **hover and click** support on map markers (for both places and parking lots / garages via `parkingToExplorerPlace`) in `MapExplorer.tsx` to trigger `PlacePreviewPopup.tsx` cleanly, plus clicking `ParkingListCard` opens `PlaceDetailDrawer.tsx` with parking specifications and `<ParkingOccupancyControl />`
+  - Fixed `MapExplorer.tsx` sidebar `flex-col` when `drawerPlace` is open and `LiquidSegmentedControl` `flex-1 min-w-0` so opening `PlaceDetailDrawer` keeps the right panel aligned with zero overlap or clipping
+  - Built `src/components/places/PlacePreviewPopup.tsx` (Dark Obsidian Liquid Glass card at `z-20`, spring `<AnimatePresence>`, `48×48px` directions, `usePlaceSpeech` TTS, Escape/Close, and **"عرض التفاصيل والتقييم"** CTA opening `PlaceDetailDrawer`)
+- [x] **Site-Wide Liquid Glass & Obsidian (`#111111`) Unification**:
+  - Unified `AuthButton.tsx`, `PlaceDetailDrawer.tsx` (including review/policy cards & High-Contrast form inputs), `PlaceAiSummaryCard.tsx`, `PlaceAccessibilitySpecs.tsx`, `PlaceNavigationActions.tsx`, `SuggestPlaceModal.tsx`, `ReportPlaceForm.tsx`, `ParkingOccupancyControl.tsx`, `ShowToDriverModal.tsx`, `AnimatedTripTimeline.tsx`, `FilterPopover.tsx`, `TareeqLogo.tsx`, `TareeqWheelchairLoader.tsx`, `src/app/auth/callback/page.tsx`, `src/components/transit-graph/*`, `src/app/profile/page.tsx`, `FamilyQrLinker.tsx`, `src/app/onboarding/page.tsx`, `src/app/admin/page.tsx`, and `src/components/kids/*`
+  - Added `role="group"` to labeled `<g>` layers in `TransitGraphLayers.tsx` and `TransitGraphNodeLayer.tsx`
+- [x] **Verified**:
+  - `git diff --name-only src/components/map/` empty (map lock preserved), `npx tsc --noEmit` (0 errors), `npx eslint` on all edited files (0 errors), `npm run build` (28/28 routes), `tests/unit/liquid-glass-ui.test.ts` (4/4 passing), and live headless Chrome verification across `/`, `/profile`, `/onboarding`, `/admin`, and `/transit-map` in Standard Mode and High-Contrast Mode (including open `PlaceDetailDrawer` & Auth modal), Kids Mode (`≥ 64×64px`), Sensory Mode (`reducedMotion="always"`), marker hover + click popup, desktop drawer/sidebar geometry, and `375×812` & `360×800` mobile zero overflow (0 `axe-core` critical/serious violations, 0 console/page errors).
+
+---
+
+## 1. Previous Session: Phase 2C Performance Optimization & Phase 2D E2E Tests
 
 ### Phase 2C: Performance Optimization (Complete ✅)
 - [x] **Implemented "Show More" button for list virtualization** in `src/components/MapExplorer.tsx`:

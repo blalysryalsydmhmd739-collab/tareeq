@@ -2,6 +2,7 @@
 
 import { useEffect } from 'react';
 import { useRouter } from 'next/navigation';
+import { TareeqWheelchairLoader } from '@/components/ui/TareeqWheelchairLoader';
 import { getSupabaseBrowserClient } from '@/lib/supabase';
 
 export default function AuthCallbackPage() {
@@ -51,9 +52,9 @@ export default function AuthCallbackPage() {
       id="main-content"
       className="flex min-h-screen items-center justify-center p-6 text-center"
     >
-      <p role="status" className="text-lg font-bold">
-        جاري إتمام تسجيل الدخول بحساب Google...
-      </p>
+      <div className="liquid-glass max-w-sm rounded-3xl p-6">
+        <TareeqWheelchairLoader label="جاري إتمام تسجيل الدخول بحساب Google..." />
+      </div>
     </main>
   );
 }

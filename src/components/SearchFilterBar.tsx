@@ -1,17 +1,17 @@
 'use client';
 
 import React, { useEffect, useRef, useState } from 'react';
-import { ChevronDown, LocateFixed, Mic, Search, SlidersHorizontal, Sparkles, TrainFront, X } from 'lucide-react';
+import { LocateFixed, Mic, Search, SlidersHorizontal, TrainFront } from 'lucide-react';
 import { SuggestPlaceModal } from '@/components/places/SuggestPlaceModal';
 import { FilterPopover } from '@/components/search/FilterPopover';
 import { ParkingSubFilters } from '@/components/search/ParkingSubFilters';
 import { StatusSegmentedControl } from '@/components/search/StatusSegmentedControl';
 import { useAccessibility } from '@/context/AccessibilityContext';
+import { handleLiquidPointerMove } from '@/lib/liquid-pointer';
 import type { AccessibilityFeature, PlaceCategory } from '@/lib/places-service';
-import { shouldTriggerAiSearch, type AiSearchTrigger } from '@/lib/arabic-search';
-import { normalizeVoiceTranscript } from '@/lib/voice-search';
 import {
   MIC_DENIED_MESSAGE_AR,
+  normalizeVoiceTranscript,
   requestMicPermissionAndStart,
 } from '@/lib/voice-search';
 
@@ -45,6 +45,7 @@ interface SearchFilterBarProps {
   onMaxHub150Change?: (v: boolean) => void;
   showTransitStops?: boolean;
   onToggleTransitStops?: () => void;
+  compactSidebar?: boolean;
 }
 
 const FILTER_CHIPS: Array<{
@@ -67,11 +68,6 @@ const FILTER_CHIPS: Array<{
     id: 'parking',
     label: 'الجراجات',
     ariaLabel: 'عرض الجراجات ومواقف السيارات المخصصة فقط',
-  },
-  {
-    id: 'transit',
-    label: 'المواصلات',
-    ariaLabel: 'عرض محطات الترام والأتوبيس والميني باص والمشروع',
   },
 ];
 
@@ -113,13 +109,12 @@ export function SearchFilterBar({
   onMaxHub150Change,
   showTransitStops = false,
   onToggleTransitStops,
+  compactSidebar = false,
 }: SearchFilterBarProps) {
   const { themeMode, preferredLanguage } = useAccessibility();
   const isHighContrast = themeMode === 'high_contrast';
 
   const [isListening, setIsListening] = useState(false);
-  const [isAiParsing, setIsAiParsing] = useState(false);
-  const [aiParsedNotice, setAiParsedNotice] = useState<string | null>(null);
   const [voiceMessage, setVoiceMessage] = useState<string | null>(null);
   const [voicePermissionDenied, setVoicePermissionDenied] = useState(false);
   const [isFiltersOpen, setIsFiltersOpen] = useState(false);
@@ -149,61 +144,6 @@ export function SearchFilterBar({
     document.addEventListener('keydown', handleKeyDown);
     return () => document.removeEventListener('keydown', handleKeyDown);
   }, [isFiltersOpen]);
-
-  const handleAiSearch = async (queryToParse?: string, _trigger: AiSearchTrigger = 'sparkles') => {
-    const q = (queryToParse ?? inputValue).trim();
-    if (!q || isAiParsing) return;
-
-    setIsAiParsing(true);
-    setAiParsedNotice(null);
-    try {
-      const controller = new AbortController();
-      const timer = window.setTimeout(() => controller.abort(), 3000);
-      let data: Record<string, unknown> = {};
-      try {
-        const res = await fetch('/api/v1/ai/search', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ query: q }),
-          signal: controller.signal,
-        });
-        if (!res.ok) throw new Error('ai-search-failed');
-        data = (await res.json()) as Record<string, unknown>;
-      } finally {
-        window.clearTimeout(timer);
-      }
-
-      if (data.searchQuery !== undefined && data.searchQuery !== q) {
-        onSearchQueryChange(String(data.searchQuery));
-      } else if (data.area && typeof data.area === 'string') {
-        onSearchQueryChange(data.area);
-      }
-      if (data.category && data.category !== 'all') onCategoryChange(data.category as Parameters<typeof onCategoryChange>[0]);
-      if (data.status && data.status !== 'all') onFilterChange(data.status as ExplorerFilter);
-
-      const appliedFeatures = new Set<AccessibilityFeature>(selectedFeatures);
-      if (Array.isArray(data.features)) {
-        for (const feature of data.features) {
-          if (feature === 'ramp' || feature === 'restroom' || feature === 'parking' || feature === 'kids') {
-            appliedFeatures.add(feature);
-          }
-        }
-      }
-      if (Array.isArray(data.accessibilityFilters)) {
-        for (const filter of data.accessibilityFilters) {
-          if (filter === 'wheelchair') appliedFeatures.add('ramp');
-          if (filter === 'kid_friendly') appliedFeatures.add('kids');
-          if (filter === 'fully_accessible') onFilterChange('accessible');
-        }
-      }
-      onFeaturesChange(Array.from(appliedFeatures));
-      setAiParsedNotice('تمت التصفية: المطابقات المطبقة بالذكاء الاصطناعي');
-    } catch {
-      // Graceful fallback to Tier 1 local search on rate limit/timeout.
-    } finally {
-      setIsAiParsing(false);
-    }
-  };
 
   const handleQueryChange = (value: string) => {
     setInputValue(value);
@@ -315,168 +255,155 @@ export function SearchFilterBar({
   return (
     <section
       aria-label="البحث والتصفية"
-      className={`border-b px-3 py-2.5 sm:px-4 lg:px-6 ${
-        isHighContrast
-          ? 'border-yellow-300 bg-black text-white'
-          : 'border-slate-200 bg-white text-slate-900'
-      }`}
+      className={`w-full min-w-0 space-y-2.5 ${
+        compactSidebar ? 'px-3.5 py-2.5' : 'px-3 py-2.5 sm:px-4'
+      } ${isHighContrast ? 'text-white' : 'text-slate-900'}`}
     >
-      {/* Main Toolbar: 2-row stack on mobile, single horizontal row on desktop */}
-      <div className="flex flex-col gap-2.5 lg:flex-row lg:items-center lg:justify-between lg:gap-3">
-        {/* Row 1 on mobile: Search + Filter Popover + Locate + Suggest */}
-        <div className="flex flex-wrap items-center gap-2 lg:flex-1">
-          {/* Search Input */}
-          <div className="relative min-w-[180px] flex-1 lg:max-w-xs">
-            <label htmlFor="tareeq-search-input" className="sr-only">
-              ابحث عن مكان أو جراج
-            </label>
-            <Search
-              className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500"
-              aria-hidden="true"
-            />
-            <input
-              id="tareeq-search-input"
-              type="search"
-              value={inputValue}
-              onChange={(e) => handleQueryChange(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter') {
-                  e.preventDefault();
-                  flushQuery();
-                  if (shouldTriggerAiSearch(inputValue, placesCount + parkingCount, 'enter')) {
-                    void handleAiSearch(inputValue, 'enter');
-                  }
-                }
-              }}
-              placeholder="ابحث عن مكان، أو اكتب طلبك باللغة الطبيعية..."
-              aria-label="ابحث عن مكان أو جراج بالاسم"
-              className={`min-h-[44px] w-full rounded-lg border pr-9 pl-20 text-sm font-medium focus:outline-none focus:ring-2 ${
-                isHighContrast
-                  ? 'border-yellow-300 bg-black text-yellow-300 placeholder:text-yellow-200/70 focus:ring-yellow-300'
-                  : 'border-slate-300 bg-white text-slate-900 placeholder:text-slate-500 focus:border-[#0B4F4A] focus:ring-[#0B4F4A]/20'
-              }`}
-            />
-            {/* AI Natural Language Search Parser Button */}
-            <button
-              type="button"
-              onClick={() => void handleAiSearch(undefined, 'sparkles')}
-              disabled={isAiParsing}
-              aria-label="بحث ذكي بالذكاء الاصطناعي (Gemini)"
-              title="بحث ذكي بالذكاء الاصطناعي"
-              className={`absolute left-10 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-md transition-colors ${
-                isAiParsing
-                  ? 'animate-spin text-emerald-800'
-                  : isHighContrast
-                    ? 'text-yellow-300 hover:bg-yellow-300/20'
-                    : 'text-emerald-700 hover:bg-emerald-50'
-              }`}
-            >
-              <Sparkles className="h-4 w-4" aria-hidden="true" />
-            </button>
-            <button
-              type="button"
-              onClick={handleVoiceSearch}
-              aria-label="بحث صوتي باللغة العربية"
-              aria-pressed={isListening}
-              className={`absolute left-1 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-md transition-colors ${
-                isListening
-                  ? 'bg-red-600 text-white'
-                  : isHighContrast
-                    ? 'text-yellow-300 hover:bg-yellow-300/20'
-                    : 'text-slate-600 hover:bg-slate-100'
-              }`}
-            >
-              <Mic className="h-4 w-4" aria-hidden="true" />
-            </button>
-          </div>
+      {/* Search Input (Standard text + existing voice search; zero AI search UI) */}
+      <div className="relative w-full">
+        <label htmlFor="tareeq-search-input" className="sr-only">
+          ابحث عن مكان أو جراج
+        </label>
+        <Search
+          className={`pointer-events-none absolute right-3.5 top-1/2 h-4 w-4 -translate-y-1/2 ${
+            isHighContrast ? 'text-yellow-300' : 'text-slate-600'
+          }`}
+          aria-hidden="true"
+        />
+        <input
+          id="tareeq-search-input"
+          type="search"
+          value={inputValue}
+          onChange={(e) => handleQueryChange(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter') {
+              e.preventDefault();
+              flushQuery();
+            }
+          }}
+          placeholder="ابحث عن مكان، مطعم، مستشفى أو جراج..."
+          aria-label="ابحث عن مكان أو جراج بالاسم"
+          className={`min-h-12 w-full rounded-full pr-10 pl-14 text-sm font-medium focus:outline-none focus:ring-2 ${
+            isHighContrast
+              ? 'border-2 border-yellow-300 bg-black text-yellow-300 placeholder:text-yellow-200/70 focus:ring-yellow-300'
+              : 'border border-white/80 bg-white/85 text-slate-900 shadow-[inset_0_1px_2px_rgba(15,23,42,0.06)] placeholder:text-slate-600 focus:border-[#111111] focus:ring-[#111111]/15'
+          }`}
+        />
+        <button
+          type="button"
+          onClick={handleVoiceSearch}
+          onPointerMove={handleLiquidPointerMove}
+          aria-label="بحث صوتي باللغة العربية"
+          aria-pressed={isListening}
+          className={`liquid-sheen absolute left-1 top-1/2 inline-flex min-h-12 min-w-12 -translate-y-1/2 items-center justify-center rounded-full transition-colors ${
+            isListening
+              ? 'bg-red-600 text-white'
+              : isHighContrast
+                ? 'text-yellow-300 hover:bg-yellow-300/20'
+                : 'text-slate-700 hover:bg-slate-900/5'
+          }`}
+        >
+          <Mic className="h-4 w-4" aria-hidden="true" />
+        </button>
+      </div>
 
-          {/* Locate Me Button */}
+      {/* Quick Action Row: Locate + FilterPopover + SuggestPlace + Transit Stops */}
+      <div className="flex flex-wrap items-center gap-1.5">
+        <button
+          type="button"
+          onClick={onLocateMe}
+          onPointerMove={handleLiquidPointerMove}
+          aria-label="تحديد موقعي الحالي"
+          className={`liquid-sheen inline-flex min-h-12 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-full px-3 text-xs font-extrabold transition-colors ${
+            isHighContrast
+              ? 'border-2 border-yellow-300 bg-black text-yellow-300 hover:bg-yellow-300/15'
+              : 'liquid-glass-pill text-slate-900 hover:bg-white'
+          }`}
+        >
+          <LocateFixed className="h-4 w-4 shrink-0" aria-hidden="true" />
+          <span>موقعي</span>
+        </button>
+
+        <div className="relative">
           <button
+            ref={filterBtnRef}
             type="button"
-            onClick={onLocateMe}
-            aria-label="تحديد موقعي الحالي"
-            className={`inline-flex min-h-[44px] shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg border px-3 text-xs font-bold transition-colors sm:text-sm ${
-              isHighContrast
-                ? 'border-yellow-300 bg-black text-yellow-300 hover:bg-yellow-300/15'
-                : 'border-slate-300 bg-white text-slate-800 hover:border-[#0B4F4A] hover:bg-slate-50'
+            aria-expanded={isFiltersOpen}
+            aria-haspopup="dialog"
+            onClick={() => setIsFiltersOpen((prev) => !prev)}
+            onPointerMove={handleLiquidPointerMove}
+            className={`liquid-sheen inline-flex min-h-12 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-full px-3 text-xs font-extrabold transition-colors ${
+              activeFilterCount > 0
+                ? isHighContrast
+                  ? 'border-2 border-yellow-300 bg-yellow-300 text-black'
+                  : 'bg-[#111111] text-white shadow-sm'
+                : isHighContrast
+                  ? 'border-2 border-yellow-300 bg-black text-yellow-300'
+                  : 'liquid-glass-pill text-slate-900 hover:bg-white'
             }`}
           >
-            <LocateFixed className="h-4 w-4 shrink-0" aria-hidden="true" />
-            <span>موقعي</span>
+            <SlidersHorizontal className="h-4 w-4 shrink-0" aria-hidden="true" />
+            <span>
+              {activeFilterCount > 0 ? `تصفية (${activeFilterCount})` : 'تصفية'}
+            </span>
           </button>
 
-          {/* Consolidated Filter Popover Button */}
-          <div className="relative">
-            <button
-              ref={filterBtnRef}
-              type="button"
-              aria-expanded={isFiltersOpen}
-              aria-haspopup="dialog"
-              onClick={() => setIsFiltersOpen((prev) => !prev)}
-              className={`inline-flex min-h-[44px] shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg border px-3 text-xs font-bold transition-colors sm:text-sm ${
-                activeFilterCount > 0
-                  ? 'border-[#0B4F4A] bg-[#0B4F4A] text-white'
-                  : isHighContrast
-                    ? 'border-yellow-300 bg-black text-yellow-300'
-                    : 'border-slate-300 bg-white text-slate-800 hover:border-[#0B4F4A] hover:bg-slate-50'
-              }`}
-            >
-              <SlidersHorizontal className="h-4 w-4 shrink-0" aria-hidden="true" />
-              <span>
-                {activeFilterCount > 0 ? `تصفية (${activeFilterCount})` : 'تصفية'}
-              </span>
-            </button>
-
-            <FilterPopover
-              isOpen={isFiltersOpen}
-              onClose={() => {
-                setIsFiltersOpen(false);
-                filterBtnRef.current?.focus();
-              }}
-              isHighContrast={isHighContrast}
-              city={city}
-              onCityChange={onCityChange}
-              radiusMeters={radiusMeters}
-              onRadiusChange={onRadiusChange}
-              selectedCategory={selectedCategory}
-              onCategoryChange={onCategoryChange}
-              selectedFeatures={selectedFeatures}
-              onToggleFeature={toggleFeature}
-              onClearAll={() => {
-                onFeaturesChange([]);
-                onCategoryChange('all');
-                onCityChange('alexandria');
-                onRadiusChange(3000);
-              }}
-              activeFilterCount={activeFilterCount}
-            />
-          </div>
-
-          <SuggestPlaceModal />
-
-          <button
-            type="button"
-            onClick={onToggleTransitStops}
-            aria-pressed={showTransitStops}
-            aria-label="إظهار محطات المواصلات"
-            className={`inline-flex min-h-12 shrink-0 items-center justify-center gap-1.5 rounded-lg border px-3 text-xs font-bold ${
-              showTransitStops
-                ? 'border-[#0B4F4A] bg-[#0B4F4A] text-white'
-                : 'border-slate-300 bg-white text-slate-800 hover:bg-slate-50'
-            }`}
-          >
-            <TrainFront className="h-4 w-4" aria-hidden="true" />
-            <span className="hidden sm:inline">محطات المواصلات</span>
-          </button>
+          <FilterPopover
+            isOpen={isFiltersOpen}
+            onClose={() => {
+              setIsFiltersOpen(false);
+              filterBtnRef.current?.focus();
+            }}
+            isHighContrast={isHighContrast}
+            city={city}
+            onCityChange={onCityChange}
+            radiusMeters={radiusMeters}
+            onRadiusChange={onRadiusChange}
+            selectedCategory={selectedCategory}
+            onCategoryChange={onCategoryChange}
+            selectedFeatures={selectedFeatures}
+            onToggleFeature={toggleFeature}
+            onClearAll={() => {
+              onFeaturesChange([]);
+              onCategoryChange('all');
+              onCityChange('alexandria');
+              onRadiusChange(3000);
+            }}
+            activeFilterCount={activeFilterCount}
+          />
         </div>
 
-        <StatusSegmentedControl
-          chips={FILTER_CHIPS}
-          activeFilter={activeFilter}
-          onFilterChange={onFilterChange}
-          isHighContrast={isHighContrast}
-        />
+        <SuggestPlaceModal />
+
+        <button
+          type="button"
+          onClick={onToggleTransitStops}
+          onPointerMove={handleLiquidPointerMove}
+          aria-pressed={showTransitStops}
+          aria-label="إظهار محطات المواصلات"
+          className={`liquid-sheen inline-flex min-h-12 shrink-0 items-center justify-center gap-1.5 rounded-full px-3 text-xs font-extrabold transition-colors ${
+            showTransitStops
+              ? isHighContrast
+                ? 'border-2 border-yellow-300 bg-yellow-300 text-black'
+                : 'bg-[#111111] text-white shadow-sm'
+              : isHighContrast
+                ? 'border-2 border-yellow-300 bg-black text-yellow-300'
+                : 'liquid-glass-pill text-slate-900 hover:bg-white'
+          }`}
+        >
+          <TrainFront className="h-4 w-4 shrink-0" aria-hidden="true" />
+          <span className="hidden sm:inline">محطات المواصلات</span>
+        </button>
       </div>
+
+      {/* Primary Status Liquid Segmented Control */}
+      <StatusSegmentedControl
+        chips={FILTER_CHIPS}
+        activeFilter={activeFilter}
+        onFilterChange={onFilterChange}
+        isHighContrast={isHighContrast}
+        compactMobile
+      />
 
       {activeFilter === 'parking' && (
         <ParkingSubFilters
@@ -492,34 +419,16 @@ export function SearchFilterBar({
         />
       )}
 
-      {/* Subtle live region */}
+      {/* Live region */}
       <div
         aria-live="polite"
         aria-atomic="true"
         data-testid="results-live-region"
-        className="mt-1.5 flex flex-wrap items-center gap-2 text-xs font-semibold opacity-80"
+        className={`flex flex-wrap items-center gap-2 text-xs font-bold ${
+          isHighContrast ? 'text-yellow-200' : 'text-slate-700'
+        }`}
       >
-        <span>{aiParsedNotice ?? voiceMessage ?? liveAnnouncement}</span>
-        {aiParsedNotice && (
-          <button
-            type="button"
-            onClick={() => setAiParsedNotice(null)}
-            aria-label="إخفاء رسالة البحث الذكي"
-            className="inline-flex h-7 w-7 items-center justify-center rounded-md border border-current/30 hover:opacity-70"
-          >
-            <X className="h-3.5 w-3.5" aria-hidden="true" />
-          </button>
-        )}
-        {!isLoading && !isAiParsing && inputValue.trim().length >= 2 && placesCount + parkingCount === 0 && (
-          <button
-            type="button"
-            onClick={() => void handleAiSearch(inputValue, 'zero-result-pill')}
-            className="inline-flex items-center gap-1 rounded-full border border-emerald-700 bg-emerald-50 px-2.5 py-1 text-xs font-bold text-emerald-900 hover:bg-emerald-100"
-          >
-            <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
-            جرّب البحث الذكي بالـ AI
-          </button>
-        )}
+        <span>{voiceMessage ?? liveAnnouncement}</span>
         {voicePermissionDenied && (
           <button
             type="button"
@@ -539,7 +448,7 @@ export function SearchFilterBar({
                 );
               }
             }}
-            className="rounded-md border border-[#0B4F4A] bg-[#0B4F4A]/10 px-2.5 py-1 text-xs font-bold text-[#0B4F4A] hover:bg-[#0B4F4A]/20"
+            className="min-h-12 rounded-full border border-[#111111] bg-white/80 px-3 text-xs font-bold text-[#111111] hover:bg-white"
           >
             نسخ رابط إعدادات الميكروفون
           </button>

@@ -46,9 +46,9 @@ export function PlaceNavigationActions({
       {isAtDestination ? (
         <div
           role="status"
-          className="flex min-h-[56px] items-center justify-center gap-2 rounded-2xl bg-teal-50 border-2 border-teal-500 px-4 py-3 text-sm font-extrabold text-teal-900"
+          className="flex min-h-[56px] items-center justify-center gap-2 rounded-2xl border border-slate-900/15 bg-white/85 px-4 py-3 text-sm font-extrabold text-slate-950 shadow-xs backdrop-blur-md"
         >
-          <MapPin className="h-5 w-5 shrink-0 text-teal-700" aria-hidden="true" />
+          <MapPin className="h-5 w-5 shrink-0 text-[#111111]" aria-hidden="true" />
           <span>أنت في هذا المكان حالياً</span>
         </div>
       ) : (
@@ -64,7 +64,7 @@ export function PlaceNavigationActions({
             }}
             aria-expanded={showInAppNavigation}
             aria-label={`ابدأ التوجيه الصوتي والتتبع داخل طريق إلى ${place.name_ar}`}
-            className="flex min-h-[56px] w-full items-center justify-center gap-2 rounded-2xl bg-[#0B4F4A] px-4 text-sm font-extrabold text-white shadow-sm hover:bg-[#083b37]"
+            className="liquid-sheen flex min-h-[56px] w-full items-center justify-center gap-2 rounded-2xl bg-[#111111] px-4 text-sm font-extrabold text-white shadow-md transition-colors hover:bg-black"
           >
             <Navigation className="h-5 w-5 shrink-0" aria-hidden="true" />
             <span>
@@ -77,7 +77,7 @@ export function PlaceNavigationActions({
           {showInAppNavigation && (
             <div
               data-testid="inapp-navigation-panel"
-              className="rounded-2xl border border-teal-200 bg-teal-50/50 p-3.5"
+              className="rounded-2xl border border-slate-900/10 bg-white/80 p-3.5 shadow-xs backdrop-blur-md"
             >
               <AnimatedTripTimeline segments={tripSegments} />
             </div>
@@ -107,14 +107,14 @@ export function PlaceNavigationActions({
               }
             }}
             aria-label={`مشاركة موقع ${place.name_ar} مع مرافق`}
-            className="flex min-h-[48px] w-full items-center justify-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3 text-xs font-bold text-slate-900 hover:bg-slate-50"
+            className="liquid-sheen liquid-glass-pill flex min-h-[48px] w-full items-center justify-center gap-1.5 rounded-2xl px-3 text-xs font-extrabold text-slate-900 hover:bg-white"
           >
             <Share2 className="h-4 w-4 shrink-0" aria-hidden="true" />
             <span>مشاركة الموقع مع مرافق</span>
           </button>
 
           {shareMsg && (
-            <p aria-live="polite" className="text-center text-xs font-bold text-emerald-800">
+            <p aria-live="polite" className="text-center text-xs font-bold text-slate-900">
               {shareMsg}
             </p>
           )}
@@ -125,7 +125,7 @@ export function PlaceNavigationActions({
         <div
           role="status"
           data-testid="direct-walk-recommendation"
-          className="rounded-2xl border border-emerald-200 bg-emerald-50/70 p-4 text-xs font-bold text-emerald-950"
+          className="rounded-2xl border border-slate-900/10 bg-white/75 p-4 text-xs font-bold text-slate-900 backdrop-blur-md"
         >
           {directWalkMessageAr}
         </div>

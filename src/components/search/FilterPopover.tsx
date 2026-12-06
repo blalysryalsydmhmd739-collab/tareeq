@@ -49,10 +49,10 @@ export function FilterPopover({
       <div
         role="dialog"
         aria-label="خيارات التصفية المتقدمة"
-        className={`fixed inset-x-3 top-20 z-[2000] max-h-[75dvh] overflow-y-auto rounded-xl border p-4 shadow-xl sm:absolute sm:inset-x-auto sm:top-auto sm:left-0 sm:mt-2 sm:w-72 ${
+        className={`fixed inset-x-3 top-20 z-[2000] max-h-[75dvh] overflow-y-auto rounded-3xl border p-4 shadow-2xl sm:absolute sm:inset-x-auto sm:top-auto sm:left-0 sm:mt-2 sm:w-72 ${
           isHighContrast
             ? 'border-yellow-300 bg-black text-white'
-            : 'border-slate-200 bg-white text-slate-900'
+            : 'liquid-glass text-slate-900'
         }`}
       >
         <div className="mb-3 flex items-center justify-between border-b border-slate-200 pb-2">
@@ -78,7 +78,7 @@ export function FilterPopover({
                 aria-label="اختيار المدينة"
                 value={city}
                 onChange={(e) => onCityChange(e.target.value as CityKey)}
-                className="min-h-[44px] w-full appearance-none rounded-lg border border-slate-300 bg-white pr-3 pl-9 text-sm font-semibold text-slate-900"
+                className="min-h-[44px] w-full appearance-none rounded-2xl border border-slate-900/15 bg-white/85 pr-3 pl-9 text-sm font-semibold text-slate-900 shadow-inner"
               >
                 <option value="alexandria">الإسكندرية</option>
               </select>
@@ -99,7 +99,7 @@ export function FilterPopover({
                 aria-label="نطاق البحث بالكيلومتر"
                 value={radiusMeters}
                 onChange={(e) => onRadiusChange(Number(e.target.value))}
-                className="min-h-[44px] w-full appearance-none rounded-lg border border-slate-300 bg-white pr-3 pl-9 text-sm font-semibold text-slate-900"
+                className="min-h-[44px] w-full appearance-none rounded-2xl border border-slate-900/15 bg-white/85 pr-3 pl-9 text-sm font-semibold text-slate-900 shadow-inner"
               >
                 <option value={1500}>1.5 كم</option>
                 <option value={3000}>3 كم</option>
@@ -125,7 +125,7 @@ export function FilterPopover({
                 onChange={(e) =>
                   onCategoryChange(e.target.value as PlaceCategory | 'all')
                 }
-                className="min-h-[44px] w-full appearance-none rounded-lg border border-slate-300 bg-white pr-3 pl-9 text-sm font-semibold text-slate-900"
+                className="min-h-[44px] w-full appearance-none rounded-2xl border border-slate-900/15 bg-white/85 pr-3 pl-9 text-sm font-semibold text-slate-900 shadow-inner"
               >
                 <option value="all">جميع التصنيفات</option>
                 <option value="health">صحة</option>
@@ -161,7 +161,7 @@ export function FilterPopover({
                     type="checkbox"
                     checked={selectedFeatures.includes(feat.id)}
                     onChange={() => onToggleFeature(feat.id)}
-                    className="h-4 w-4 rounded accent-[#0B4F4A]"
+                    className="h-4 w-4 rounded accent-[#111111]"
                   />
                   <span>{feat.label}</span>
                 </label>
@@ -181,7 +181,11 @@ export function FilterPopover({
             <button
               type="button"
               onClick={onClose}
-              className="inline-flex min-h-[48px] w-full items-center justify-center rounded-lg bg-[#0B4F4A] text-sm font-bold text-white shadow-sm hover:bg-[#083b37]"
+              className={`inline-flex min-h-[48px] w-full items-center justify-center rounded-2xl text-sm font-extrabold shadow-sm ${
+                isHighContrast
+                  ? 'bg-yellow-300 text-black hover:bg-yellow-200'
+                  : 'bg-[#111111] text-white hover:bg-black'
+              }`}
             >
               تم / إغلاق
             </button>

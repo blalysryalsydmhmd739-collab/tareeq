@@ -68,7 +68,7 @@ export function ShowToDriverModal({
           محطة {alightingStopName}
         </h2>
         <div className="flex flex-wrap items-center justify-center gap-3">
-          <div className="inline-flex items-center gap-2 rounded-2xl bg-[#0B4F4A] px-5 py-2.5 text-lg sm:text-2xl font-black text-white shadow-lg">
+          <div className="inline-flex items-center gap-2 rounded-2xl border border-white/20 bg-white/10 px-5 py-2.5 text-lg sm:text-2xl font-black text-white shadow-lg">
             <span>عبر {routeLabel}</span>
           </div>
           {estimatedFareEgp !== undefined && (

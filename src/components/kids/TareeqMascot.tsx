@@ -12,17 +12,17 @@ export function TareeqMascot({ message }: TareeqMascotProps) {
     <div
       role="region"
       aria-label="رفيق طريق للأطفال"
-      className="flex flex-col items-center gap-4 rounded-2xl border border-slate-200/80 bg-sky-50/70 p-5 text-slate-900 shadow-sm sm:flex-row"
+      className="liquid-glass flex flex-col items-center gap-4 rounded-3xl p-5 text-slate-900 sm:flex-row"
     >
       <div
         aria-hidden="true"
-        className="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl border border-teal-200 bg-white shadow-xs"
+        className="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl border border-white/80 bg-white/90 shadow-xs"
       >
         <TareeqLogo className="h-12 w-12" />
       </div>
 
       <div className="flex-1 text-center sm:text-start">
-        <p className="text-base font-extrabold text-[#0B4F4A]">رفيق طريق</p>
+        <p className="text-base font-extrabold text-[#111111]">رفيق طريق</p>
         <p
           aria-live="polite"
           aria-atomic="true"

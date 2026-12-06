@@ -2,8 +2,10 @@
 
 import React, { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { LogIn, LogOut, X } from 'lucide-react';
+import { LogIn, X } from 'lucide-react';
+import { LiquidSegmentedControl } from '@/components/ui/LiquidSegmentedControl';
 import { useAccessibility } from '@/context/AccessibilityContext';
+import { handleLiquidPointerMove } from '@/lib/liquid-pointer';
 import { getSupabaseBrowserClient } from '@/lib/supabase';
 
 export function AuthButton() {
@@ -130,12 +132,12 @@ export function AuthButton() {
   };
 
   const btnSize = isKids
-    ? 'min-h-[64px] min-w-[64px] px-4 py-2 text-base'
-    : 'min-h-[44px] min-w-[44px] px-3.5 py-2 text-sm';
+    ? 'min-h-16 min-w-16 px-4 py-2 text-base'
+    : 'min-h-12 min-w-12 px-2.5 py-2 text-xs sm:px-4 sm:text-sm';
 
   const btnColors = isHighContrast
     ? 'border-yellow-300 bg-black text-yellow-300 hover:bg-yellow-300 hover:text-black'
-    : 'border-emerald-800 bg-emerald-800 text-white hover:bg-emerald-900';
+    : 'border-[#111111] bg-[#111111] text-white hover:bg-black shadow-sm';
 
   if (userEmail) {
     return null;
@@ -147,7 +149,7 @@ export function AuthButton() {
         type="button"
         onClick={() => setIsModalOpen(true)}
         aria-label="دخول — تسجيل الدخول أو إنشاء حساب"
-        className={`inline-flex shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-xl border-2 font-bold transition-colors ${btnSize} ${btnColors}`}
+        className={`liquid-sheen inline-flex shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-full border font-bold transition-colors ${btnSize} ${btnColors}`}
       >
         <LogIn className="h-4 w-4 shrink-0" aria-hidden="true" />
         <span className="sm:hidden">دخول</span>
@@ -157,60 +159,53 @@ export function AuthButton() {
       <dialog
         ref={dialogRef}
         onClose={() => setIsModalOpen(false)}
+        onClick={(e) => {
+          if (e.target === dialogRef.current) setIsModalOpen(false);
+        }}
         aria-labelledby="auth-dialog-title"
-        className={`m-auto w-full max-w-md rounded-2xl border-2 p-6 backdrop:bg-black/60 ${
+        className={`m-auto w-[calc(100%-1.5rem)] max-w-md rounded-3xl border p-6 shadow-2xl backdrop:bg-slate-950/45 backdrop:backdrop-blur-xs ${
           isHighContrast
-            ? 'border-yellow-300 bg-black text-white'
-            : 'border-slate-200 bg-white text-slate-900'
+            ? 'border-2 border-yellow-300 bg-black text-white'
+            : 'liquid-glass text-slate-950'
         }`}
       >
-        <div className="flex items-center justify-between border-b border-slate-200 pb-3">
+        <div
+          className={`flex items-center justify-between border-b pb-3 ${
+            isHighContrast ? 'border-yellow-300/40' : 'border-slate-900/10'
+          }`}
+        >
           <h2 id="auth-dialog-title" className="text-lg font-extrabold">
             {authTab === 'login' ? 'تسجيل الدخول السريع' : 'إنشاء حساب جديد'}
           </h2>
           <button
             type="button"
             onClick={() => setIsModalOpen(false)}
+            onPointerMove={handleLiquidPointerMove}
             aria-label="إغلاق نافذة تسجيل الدخول"
-            className="inline-flex h-11 w-11 items-center justify-center rounded-xl border border-slate-300"
+            className={`liquid-sheen inline-flex h-12 w-12 items-center justify-center rounded-full border transition-colors ${
+              isHighContrast
+                ? 'border-yellow-300 bg-black text-yellow-300 hover:bg-yellow-300 hover:text-black'
+                : 'liquid-glass-pill text-slate-900 hover:bg-white'
+            }`}
           >
             <X className="h-5 w-5" aria-hidden="true" />
           </button>
         </div>
 
-        <div role="tablist" className="mt-4 grid grid-cols-2 gap-2">
-          <button
-            type="button"
-            role="tab"
-            aria-selected={authTab === 'login'}
-            onClick={() => {
-              setAuthTab('login');
+        <div className="mt-4">
+          <LiquidSegmentedControl<'login' | 'signup'>
+            ariaLabel="اختيار نوع المصادقة"
+            fullWidth
+            value={authTab}
+            onChange={(nextTab) => {
+              setAuthTab(nextTab);
               setErrorMsg(null);
             }}
-            className={`min-h-[44px] rounded-xl border font-bold ${
-              authTab === 'login'
-                ? 'border-emerald-800 bg-emerald-800 text-white'
-                : 'border-slate-300'
-            }`}
-          >
-            دخول
-          </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={authTab === 'signup'}
-            onClick={() => {
-              setAuthTab('signup');
-              setErrorMsg(null);
-            }}
-            className={`min-h-[44px] rounded-xl border font-bold ${
-              authTab === 'signup'
-                ? 'border-emerald-800 bg-emerald-800 text-white'
-                : 'border-slate-300'
-            }`}
-          >
-            حساب جديد
-          </button>
+            options={[
+              { value: 'login', label: 'دخول' },
+              { value: 'signup', label: 'حساب جديد' },
+            ]}
+          />
         </div>
 
         <form onSubmit={(e) => void handleEmailAuth(e)} className="mt-4 flex flex-col gap-3">
@@ -225,7 +220,11 @@ export function AuthButton() {
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="name@example.com"
-              className="mt-1 min-h-[48px] w-full rounded-xl border-2 border-slate-300 px-3 text-sm"
+              className={`mt-1 min-h-[48px] w-full rounded-2xl border px-3.5 text-sm font-medium focus:outline-none focus:ring-2 ${
+                isHighContrast
+                  ? 'border-yellow-300 bg-black text-white focus:ring-yellow-300'
+                  : 'border-slate-900/15 bg-white/85 text-slate-950 shadow-inner focus:border-[#111111] focus:ring-[#111111]/15'
+              }`}
             />
           </div>
 
@@ -241,7 +240,11 @@ export function AuthButton() {
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               placeholder="••••••"
-              className="mt-1 min-h-[48px] w-full rounded-xl border-2 border-slate-300 px-3 text-sm"
+              className={`mt-1 min-h-[48px] w-full rounded-2xl border px-3.5 text-sm font-medium focus:outline-none focus:ring-2 ${
+                isHighContrast
+                  ? 'border-yellow-300 bg-black text-white focus:ring-yellow-300'
+                  : 'border-slate-900/15 bg-white/85 text-slate-950 shadow-inner focus:border-[#111111] focus:ring-[#111111]/15'
+              }`}
             />
           </div>
 
@@ -260,7 +263,12 @@ export function AuthButton() {
           <button
             type="submit"
             disabled={isLoading}
-            className="min-h-[48px] rounded-xl bg-emerald-800 px-4 font-bold text-white hover:bg-emerald-900 disabled:opacity-60"
+            onPointerMove={handleLiquidPointerMove}
+            className={`liquid-sheen min-h-[48px] rounded-2xl px-4 font-extrabold shadow-md transition-colors disabled:opacity-60 ${
+              isHighContrast
+                ? 'bg-yellow-300 text-black hover:bg-yellow-200'
+                : 'bg-[#111111] text-white hover:bg-black'
+            }`}
           >
             {isLoading
               ? 'جاري التنفيذ...'
@@ -270,18 +278,23 @@ export function AuthButton() {
           </button>
         </form>
 
-        <div className="my-4 flex items-center gap-2 text-xs opacity-70">
-          <span className="h-px flex-1 bg-slate-300" />
+        <div className="my-4 flex items-center gap-2 text-xs font-bold opacity-70">
+          <span className="h-px flex-1 bg-slate-900/15" />
           <span>أو</span>
-          <span className="h-px flex-1 bg-slate-300" />
+          <span className="h-px flex-1 bg-slate-900/15" />
         </div>
 
         <button
           type="button"
           disabled={isLoading}
           onClick={() => void signInWithGoogle()}
+          onPointerMove={handleLiquidPointerMove}
           aria-label="المتابعة بحساب Google"
-          className="flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl border-2 border-slate-300 px-4 text-sm font-bold hover:bg-slate-50 disabled:opacity-60"
+          className={`liquid-sheen flex min-h-[48px] w-full items-center justify-center gap-2 rounded-2xl border px-4 text-sm font-extrabold transition-colors disabled:opacity-60 ${
+            isHighContrast
+              ? 'border-yellow-300 bg-black text-yellow-300 hover:bg-yellow-300 hover:text-black'
+              : 'liquid-glass-pill text-slate-900 hover:bg-white'
+          }`}
         >
           <LogIn className="h-4 w-4 shrink-0" aria-hidden="true" />
           <span>المتابعة بحساب Google</span>

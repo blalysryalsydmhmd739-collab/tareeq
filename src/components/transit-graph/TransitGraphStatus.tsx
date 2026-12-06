@@ -29,10 +29,10 @@ export function TransitGraphStatus({
 }: TransitGraphStatusProps) {
   const panelClass = isHighContrast
     ? 'border-yellow-300 bg-black text-yellow-300'
-    : 'border-slate-200 bg-white text-slate-800';
+    : 'liquid-glass text-slate-900';
   const summaryClass = isHighContrast
     ? 'border-yellow-300 bg-black text-yellow-300'
-    : 'border-emerald-200 bg-white text-emerald-950';
+    : 'liquid-glass-pill text-slate-950';
 
   return (
     <>
@@ -53,7 +53,7 @@ export function TransitGraphStatus({
             <button
               type="button"
               onClick={onRetry}
-              className="mt-3 inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-emerald-800 px-4 text-sm font-black text-white"
+              className="mt-3 inline-flex min-h-12 items-center justify-center gap-2 rounded-2xl bg-[#111111] px-4 text-sm font-black text-white hover:bg-black"
             >
               <RotateCw className="h-4 w-4" aria-hidden="true" />
               إعادة المحاولة

@@ -41,7 +41,7 @@ export const GraphNodesLayer = memo(function GraphNodesLayer({
   const hasEmphasis = emphasisNodeIds.size > 0;
 
   return (
-    <g aria-label="محطات ومواقف الإسكندرية">
+    <g role="group" aria-label="محطات ومواقف الإسكندرية">
       {nodes.map((node) => {
         const inPath = pathNodeIds.has(node.id);
         const inEmphasis = emphasisNodeIds.has(node.id);

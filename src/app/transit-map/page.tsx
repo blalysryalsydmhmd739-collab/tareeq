@@ -15,7 +15,7 @@ export default function TransitMapPage({
 }) {
 
   return (
-    <div dir="rtl" className="flex h-[100dvh] flex-col overflow-hidden bg-slate-50">
+    <div dir="rtl" className="flex h-[100dvh] flex-col overflow-hidden bg-transparent">
       <Navbar />
       <main
         id="main-content"
