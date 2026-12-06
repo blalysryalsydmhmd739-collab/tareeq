@@ -2,7 +2,23 @@
 
 > **Mandatory:** read this file first at the start of every session, and update it before finishing.
 
-## 0. Latest Session: iOS 26 / VisionOS Liquid Glass Spatial UI Refactor
+## 0. Latest Session: Transit Map Visual Bug Fix (`/transit-map`)
+
+### Transit Map Layout, Octilinear Paths & Viewport Fix (Complete)
+- [x] **Normalized Fuzzy Corridor Matching & Zero Stray Nodes** in `src/lib/transit/graph-layout.ts`:
+  - Normalized Arabic characters (`أ/إ/آ -> ا`, `ى -> ي`, `ة -> ه`, strip diacritics) and stripped prefixes (`محطة`, `موقف`, `ترام`, `أتوبيس`, `ميدان`, `شارع`) so stops like `"موقف الورديان"` map deterministically to `"الورديان"` in West Alexandria
+  - Placed matched stops by deterministic West -> East corridor column index and any unmapped stops at their true geographic `(lng -> X, lat -> Lane)` slot inside the 3 district zones
+- [x] **Octilinear 90°/45° Metro Track Paths & Edge Bundling** in `src/lib/transit/graph-layout.ts`:
+  - Deduplicated/bundled edges per `(stopA, stopB, mode)` and replaced diagonal quadratic curves with clean horizontal parallel tracks (`6px` offset) and rounded-corner (`18px`) L-shaped/stepped octilinear paths across lanes
+- [x] **Crisp Contrast, Thick Lines, Readable Labels & `fitGraph` Centering** in `TransitGraphLayers.tsx`, `TransitGraphNodeLayer.tsx`, and `TransitGraphCanvas.tsx`:
+  - Default lines `5px` / `0.85` opacity; active route legs `7.5px` with `11px` white outer casing (`1.0` opacity) and inactive lines at `0.25` opacity
+  - Station circles `r=8` (interchange hubs `r=12` with `3.5px` `#0F172A` border), `14px` bold `Cairo` labels with `4px` white stroke halo
+  - Tightened `fitGraph` padding (`padX = 60, padY = 50`) and aligned the `"البحر المتوسط"` band to the 3 district boxes
+- [x] **Verified**: `npx tsc --noEmit` (0 errors), `npm test` (33/33 files, 141/141 tests passing including `tests/unit/transit-graph-layout.test.ts`), `npm run build` (30/30 routes, 0 errors).
+
+---
+
+## 1. Previous Session: iOS 26 / VisionOS Liquid Glass Spatial UI Refactor
 
 ### Liquid Glass Spatial Interface (Complete)
 - [x] **Monochrome Map Styling (CSS-only, Map Lock Preserved)** in `src/app/globals.css`:

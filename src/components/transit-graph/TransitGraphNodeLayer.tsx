@@ -69,8 +69,8 @@ export const GraphNodesLayer = memo(function GraphNodesLayer({
           : MODE_COLORS[primaryMode] ?? MODE_COLORS.bus;
         const isHub = node.hubDegree >= 3;
         const fill = isHighContrast ? '#000000' : '#FFFFFF';
-        const stroke = isHighContrast ? '#FACC15' : isHub ? accent : '#475569';
-        const strokeWidth = isHub ? 3 : 2;
+        const stroke = isHighContrast ? '#FACC15' : isHub ? '#0F172A' : '#475569';
+        const strokeWidth = isHub ? 3.5 : 2.5;
         const innerText = isHighContrast ? '#FACC15' : isHub ? accent : '#475569';
         const localLabelX = node.labelX - node.x;
         const localLabelY = node.labelY - node.y;
@@ -241,8 +241,9 @@ export const GraphNodesLayer = memo(function GraphNodesLayer({
                 <text
                   textAnchor="middle"
                   y={4.5}
-                  fontSize={13}
-                  fontWeight={600}
+                  fontSize={14}
+                  fontWeight={700}
+                  fontFamily="Cairo, sans-serif"
                   fill="#FFFFFF"
                   stroke="#FFFFFF"
                   strokeWidth={4}
@@ -254,8 +255,9 @@ export const GraphNodesLayer = memo(function GraphNodesLayer({
                 <text
                   textAnchor="middle"
                   y={4.5}
-                  fontSize={13}
-                  fontWeight={600}
+                  fontSize={14}
+                  fontWeight={700}
+                  fontFamily="Cairo, sans-serif"
                   fill={isHighContrast ? '#FACC15' : '#0F172A'}
                 >
                   {node.name}

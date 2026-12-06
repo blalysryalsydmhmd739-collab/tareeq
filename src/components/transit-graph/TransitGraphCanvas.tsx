@@ -127,9 +127,8 @@ export function TransitGraphCanvas({
       onViewTransformChange({ x: 0, y: 0, scale: 1 });
       return;
     }
-    // Wider canvas requires more horizontal padding for the schematic layout
-    const padX = 160;
-    const padY = 100;
+    const padX = 60;
+    const padY = 50;
     let minX = Infinity;
     let maxX = -Infinity;
     let minY = Infinity;

@@ -54,22 +54,32 @@ const INLAND_STATIONS = [
 ];
 
 function normalizeStopForLayout(name: string): string {
-  const n = name.trim().toLowerCase();
-  // Remove common prefixes
-  const cleaned = n
-    .replace(/^موقف\s+/, '')
-    .replace(/^محطة\s+/, '')
+  const n = name
+    .trim()
+    .toLowerCase()
+    .replace(/[\u064B-\u065F\u0670]/g, '')
+    .replace(/[أإآ]/g, 'ا')
+    .replace(/ى/g, 'ي')
+    .replace(/ة/g, 'ه');
+
+  // Remove common prefixes (repeatedly in case of compound prefixes like "محطة ترام")
+  let cleaned = n;
+  for (let i = 0; i < 2; i++) {
+    cleaned = cleaned.replace(/^(محطه|موقف|ترام|اتوبيس|ميدان|شارع)\s+/, '');
+  }
+
+  return cleaned
     .replace(/\s*-\s*العجمي$/, '')
-    .replace(/\s*المحطة$/, '')
-    .replace(/\s*الشيخ$/, '');
-  return cleaned;
+    .replace(/\s*المحطه$/, '')
+    .replace(/\s*الشيخ$/, '')
+    .trim();
 }
 
 function assignLaneAndColumn(
-  stop: { name: string }
-): { lane: number; column: number } {
+  stop: { name: string; lat: number; lng: number }
+): { lane: number; column: number; matched: boolean } {
   const normalized = normalizeStopForLayout(stop.name);
-  
+
   let column = -1;
   let lane = -1;
 
@@ -104,13 +114,18 @@ function assignLaneAndColumn(
     }
   }
 
-  // Fallback: place unmapped stops at the end of middle lane
+  // Fallback: place unmapped stops at their true geographic (lat -> Lane, lng -> X) slot
   if (column === -1) {
-    lane = LANE_Y.MIDDLE;
-    column = MIDDLE_STATIONS.length;
+    lane =
+      stop.lat >= 31.22
+        ? LANE_Y.COASTAL
+        : stop.lat >= 31.18
+          ? LANE_Y.MIDDLE
+          : LANE_Y.INLAND;
+    return { lane, column: -1, matched: false };
   }
 
-  return { lane, column };
+  return { lane, column, matched: true };
 }
 
 export function buildTransitGraph(
@@ -148,28 +163,44 @@ export function buildTransitGraph(
 
   // Assign deterministic lane + column positions
   const stationPositions = new Map<string, { x: number; y: number; column: number }>();
-  const laneColumns = new Map<number, number[]>(); // lane → sorted list of columns
+  const laneColumns = new Map<number, number[]>(); // lane → sorted list of matched columns
+  const assignedByStopId = new Map<string, { lane: number; column: number; matched: boolean }>();
 
   for (const stop of working) {
-    const { lane, column } = assignLaneAndColumn(stop);
-    if (!laneColumns.has(lane)) laneColumns.set(lane, []);
-    laneColumns.get(lane)!.push(column);
+    const pos = assignLaneAndColumn(stop);
+    assignedByStopId.set(stop.id, pos);
+    if (pos.matched) {
+      if (!laneColumns.has(pos.lane)) laneColumns.set(pos.lane, []);
+      laneColumns.get(pos.lane)!.push(pos.column);
+    }
   }
 
-  // Sort columns per lane and compute X positions
-  for (const [lane, columns] of laneColumns) {
-    const sorted = Array.from(new Set(columns)).sort((a, b) => a - b);
-    const startX = PADDING_X + 80;
-    for (let i = 0; i < sorted.length; i++) {
-      const col = sorted[i];
-      const x = startX + i * STATION_SPACING;
-      // Find all stops in this lane+column
-      for (const stop of working) {
-        const pos = assignLaneAndColumn(stop);
-        if (pos.lane === lane && pos.column === col) {
-          stationPositions.set(stop.id, { x, y: lane, column: col });
-        }
-      }
+  const minXBound = PADDING_X + 80;
+  const maxXBound = width - PADDING_X - 80;
+  const maxCols = Math.max(
+    COASTAL_STATIONS.length,
+    MIDDLE_STATIONS.length,
+    INLAND_STATIONS.length
+  ) - 1;
+  const colStep = (maxXBound - minXBound) / Math.max(maxCols, 1);
+
+  // Place matched stations at their deterministic West -> East corridor column
+  for (const stop of working) {
+    const pos = assignedByStopId.get(stop.id)!;
+    if (pos.matched) {
+      const x = Math.min(maxXBound, minXBound + pos.column * colStep);
+      stationPositions.set(stop.id, { x, y: pos.lane, column: pos.column });
+    }
+  }
+
+  // Place any unmapped stops at their true geographic (lng -> X, lat -> Lane) slot
+  for (const stop of working) {
+    const pos = assignedByStopId.get(stop.id)!;
+    if (!pos.matched) {
+      const clampedLng = Math.max(29.75, Math.min(30.1, stop.lng));
+      const t = (clampedLng - 29.75) / (30.1 - 29.75);
+      const x = minXBound + t * (maxXBound - minXBound);
+      stationPositions.set(stop.id, { x, y: pos.lane, column: -1 });
     }
   }
 
@@ -178,7 +209,7 @@ export function buildTransitGraph(
     .map((stop) => {
       const passingLines = lineSummaries.get(stop.id) ?? [];
       const hubDegree = passingLines.length;
-      const radius = hubDegree >= 3 ? 11 : 7;
+      const radius = hubDegree >= 3 ? 12 : 8;
       const pos = stationPositions.get(stop.id) ?? { x: width / 2, y: height / 2, column: 0 };
       return {
         id: stop.id,
@@ -207,6 +238,7 @@ export function buildTransitGraph(
 
   const nodeById = new Map(nodes.map((node) => [node.id, node]));
   const corridorCounts = new Map<string, number>();
+  const seenBundles = new Set<string>();
   const rawEdges: Array<{
     line: NetworkLine;
     sourceId: string;
@@ -224,6 +256,10 @@ export function buildTransitGraph(
       if (!source || !target || source.id === target.id) continue;
       const corridor =
         source.id < target.id ? `${source.id}::${target.id}` : `${target.id}::${source.id}`;
+      const bundleKey = `${corridor}::${line.mode}`;
+      if (seenBundles.has(bundleKey)) continue;
+      seenBundles.add(bundleKey);
+
       const corridorIndex = corridorCounts.get(corridor) ?? 0;
       corridorCounts.set(corridor, corridorIndex + 1);
       rawEdges.push({
@@ -242,18 +278,31 @@ export function buildTransitGraph(
     ({ line, sourceId, targetId, source, target, corridor, corridorIndex }, index) => {
       const total = corridorCounts.get(corridor) ?? 1;
       const centered = corridorIndex - (total - 1) / 2;
-      const dx = target.x - source.x;
-      const dy = target.y - source.y;
-      const length = Math.hypot(dx, dy) || 1;
-      const normalX = -dy / length;
-      const normalY = dx / length;
-      const curveOffset = centered * 13 + (total === 1 ? 4 : 0);
-      const startX = source.x + (dx / length) * (source.radius + 3);
-      const startY = source.y + (dy / length) * (source.radius + 3);
-      const endX = target.x - (dx / length) * (target.radius + 5);
-      const endY = target.y - (dy / length) * (target.radius + 5);
-      const cx = (startX + endX) / 2 + normalX * curveOffset;
-      const cy = (startY + endY) / 2 + normalY * curveOffset;
+      const offset = centered * 6;
+      let pathD: string;
+
+      if (Math.abs(source.y - target.y) < 10) {
+        const y = source.y + offset;
+        const dirX = target.x >= source.x ? 1 : -1;
+        const x1 = source.x + dirX * (source.radius + 3);
+        const x2 = target.x - dirX * (target.radius + 5);
+        pathD = `M ${x1.toFixed(1)} ${y.toFixed(1)} L ${x2.toFixed(1)} ${y.toFixed(1)}`;
+      } else {
+        const x1 = source.x;
+        const y1 = source.y;
+        const x2 = target.x;
+        const y2 = target.y;
+        const midX = (x1 + x2) / 2 + offset;
+        const dirX = x2 >= x1 ? 1 : -1;
+        const dirY = y2 >= y1 ? 1 : -1;
+        const r = Math.min(18, Math.abs(midX - x1), Math.abs(x2 - midX), Math.abs(y2 - y1) / 2);
+
+        if (r >= 2) {
+          pathD = `M ${x1.toFixed(1)} ${y1.toFixed(1)} H ${(midX - dirX * r).toFixed(1)} Q ${midX.toFixed(1)} ${y1.toFixed(1)} ${midX.toFixed(1)} ${(y1 + dirY * r).toFixed(1)} V ${(y2 - dirY * r).toFixed(1)} Q ${midX.toFixed(1)} ${y2.toFixed(1)} ${(midX + dirX * r).toFixed(1)} ${y2.toFixed(1)} H ${x2.toFixed(1)}`;
+        } else {
+          pathD = `M ${x1.toFixed(1)} ${y1.toFixed(1)} V ${y2.toFixed(1)} H ${x2.toFixed(1)}`;
+        }
+      }
 
       return {
         id: `edge-${line.id}-${index}`,
@@ -263,7 +312,7 @@ export function buildTransitGraph(
         mode: line.mode as TransitMode,
         sourceId,
         targetId,
-        pathD: `M ${startX.toFixed(1)} ${startY.toFixed(1)} Q ${cx.toFixed(1)} ${cy.toFixed(1)} ${endX.toFixed(1)} ${endY.toFixed(1)}`,
+        pathD,
         fareEgp: Number.isFinite(line.estimatedFareEgp) ? line.estimatedFareEgp : 5,
         frequencyMinutes: Number.isFinite(line.frequencyMinutes)
           ? line.frequencyMinutes

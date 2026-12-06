@@ -71,7 +71,7 @@ export const GraphZonesLayer = memo(function GraphZonesLayer({
       <rect width={CANVAS_WIDTH} height={CANVAS_HEIGHT} fill="url(#transit-dots)" />
       {/* Mediterranean Sea Top Band */}
       <path
-        d={`M 0 0 L ${CANVAS_WIDTH} 0 L ${CANVAS_WIDTH} 58 Q ${CANVAS_WIDTH * 0.75} 72 ${CANVAS_WIDTH * 0.5} 58 T 0 58 Z`}
+        d={`M 8 10 L ${CANVAS_WIDTH - 8} 10 L ${CANVAS_WIDTH - 8} 58 Q ${CANVAS_WIDTH * 0.75} 70 ${CANVAS_WIDTH * 0.5} 58 T 8 58 Z`}
         fill={isHighContrast ? '#0f172a' : '#e0f2fe'}
         stroke={isHighContrast ? '#38bdf8' : '#7dd3fc'}
         strokeWidth={2}
@@ -150,15 +150,15 @@ export const GraphEdgesLayer = memo(function GraphEdgesLayer({
         const modeMatches = activeMode === 'all' || edge.mode === activeMode;
         const accessMatches = !accessibleOnly || edge.isWheelchairAccessible;
 
-        let opacity = 0.82;
-        if (hasPath) opacity = inPath ? 1 : 0.14;
-        else if (hasEmphasis) opacity = inEmphasis ? 1 : 0.14;
-        else if (focusNodeId) opacity = connected ? 1 : 0.15;
-        else if (!modeMatches || !accessMatches) opacity = 0.14;
+        let opacity = 0.85;
+        if (hasPath) opacity = inPath ? 1 : 0.25;
+        else if (hasEmphasis) opacity = inEmphasis ? 1 : 0.25;
+        else if (focusNodeId) opacity = connected ? 1 : 0.25;
+        else if (!modeMatches || !accessMatches) opacity = 0.2;
 
         const isMicrobus = edge.mode === 'microbus';
-        const baseWidth = isMicrobus ? 5 : 6;
-        const strokeWidth = inPath ? 8 : connected && focusNodeId ? 7 : baseWidth;
+        const baseWidth = 5;
+        const strokeWidth = inPath ? 7.5 : connected && focusNodeId ? 6.5 : baseWidth;
         const color = isHighContrast
           ? MODE_HIGH_CONTRAST_COLORS[edge.mode]
           : MODE_COLORS[edge.mode];
@@ -169,9 +169,9 @@ export const GraphEdgesLayer = memo(function GraphEdgesLayer({
               <path
                 d={edge.pathD}
                 fill="none"
-                stroke={inPath ? '#fef08a' : '#ffffff'}
-                strokeWidth={strokeWidth + 5}
-                strokeOpacity={inPath ? 0.9 : connected ? 1 : 0}
+                stroke={inPath ? '#ffffff' : '#ffffff'}
+                strokeWidth={inPath ? 11 : strokeWidth + 5}
+                strokeOpacity={inPath ? 1 : connected ? 1 : 0}
                 strokeLinecap="round"
               />
             )}
