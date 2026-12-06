@@ -2,7 +2,22 @@
 
 > **Mandatory:** read this file first at the start of every session, and update it before finishing.
 
-## 1. Latest Session: Phase 2C Performance Optimization & Phase 2D E2E Tests
+## 1. Latest Session: `/transit-map` Journey Planner & Schematic Redesign (Complete ✅)
+- [x] **Step-by-Step Journey Planner Sidebar** ([JourneyPlannerSidebar.tsx](file:///c:/Users/lenovo/Desktop/Tareeq/src/components/transit-graph/JourneyPlannerSidebar.tsx), [JourneyStepsPanel.tsx](file:///c:/Users/lenovo/Desktop/Tareeq/src/components/transit-graph/JourneyStepsPanel.tsx), [journey-planner.ts](file:///c:/Users/lenovo/Desktop/Tareeq/src/lib/transit/journey-planner.ts)):
+  - RTL split-screen (`lg:grid-cols-[380px_1fr]`) with mobile `مخطط الرحلة` / `الخريطة التفاعلية` toggle
+  - 3-way **Hybrid Transit Mode Switcher**: `الكل (هجين)` | `مواصلات عامة` | `ميكروباص`
+  - Origin/Destination Arabic autocomplete, GPS `"موقعي الحالي"`, Swap (`⇅`), and 3 quick-tap example chips (`الورديان ← سيدي جابر`, `الهانوفيل ← محطة الرمل`, `الموقف الجديد ← سموحة`)
+  - Up to 3 ranked route options (`أقل تحويلات` / `الأسهل للكرسي المتحرك`, `الأسرع`, `الأرخص`) with exact 2026 fares
+  - Actionable vertical timeline: walk-to-stop (`travelmode=walking`), boarding & alighting instructions, collapsible intermediate stops, highlighted transfer callout cards, `"أرِها للسائق"` high-contrast card, and `"استمع بالصوت"` (`usePlaceSpeech`)
+- [x] **Alexandria Schematic Map Visuals** ([TransitGraphLayers.tsx](file:///c:/Users/lenovo/Desktop/Tareeq/src/components/transit-graph/TransitGraphLayers.tsx), [TransitGraphNodeLayer.tsx](file:///c:/Users/lenovo/Desktop/Tareeq/src/components/transit-graph/TransitGraphNodeLayer.tsx)):
+  - Stylized **Mediterranean Sea Top Band** (`البحر المتوسط (غرب ← شرق)`)
+  - Public Transit (`6px` solid) vs. Local Microbus (`5px` dashed) visual distinction
+  - London-Tube-style white rounded capsules for major interchanges (`hubDegree >= 3`)
+  - Live map ↔ journey sync: dims non-journey network to 15%, highlights active legs in `8px` glowing strokes, and renders `البداية`, `تحويل هنا`, and `الوجهة` callout badges on the map
+
+---
+
+## 2. Previous Session: Phase 2C Performance Optimization & Phase 2D E2E Tests
 
 ### Phase 2C: Performance Optimization (Complete ✅)
 - [x] **Switched to Framer Motion LazyMotion** (`src/components/Providers.tsx`):

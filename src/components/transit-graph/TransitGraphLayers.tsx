@@ -69,13 +69,30 @@ export const GraphZonesLayer = memo(function GraphZonesLayer({
   return (
     <g aria-hidden="true">
       <rect width={CANVAS_WIDTH} height={CANVAS_HEIGHT} fill="url(#transit-dots)" />
+      {/* Mediterranean Sea Top Band */}
+      <path
+        d={`M 0 0 L ${CANVAS_WIDTH} 0 L ${CANVAS_WIDTH} 58 Q ${CANVAS_WIDTH * 0.75} 72 ${CANVAS_WIDTH * 0.5} 58 T 0 58 Z`}
+        fill={isHighContrast ? '#0f172a' : '#e0f2fe'}
+        stroke={isHighContrast ? '#38bdf8' : '#7dd3fc'}
+        strokeWidth={2}
+      />
+      <text
+        x={CANVAS_WIDTH / 2}
+        y={34}
+        textAnchor="middle"
+        fontSize={16}
+        fontWeight={900}
+        fill={isHighContrast ? '#38bdf8' : '#0369a1'}
+      >
+        البحر المتوسط (غرب ← شرق)
+      </text>
       {zones.map((zone) => (
         <g key={zone.id}>
           <rect
             x={zone.start + 8}
-            y={10}
+            y={74}
             width={zone.end - zone.start - 16}
-            height={CANVAS_HEIGHT - 20}
+            height={CANVAS_HEIGHT - 84}
             rx={28}
             fill={isHighContrast ? '#09090b' : zone.fill}
             fillOpacity={isHighContrast ? 1 : 0.62}
@@ -85,7 +102,7 @@ export const GraphZonesLayer = memo(function GraphZonesLayer({
           />
           <text
             x={(zone.start + zone.end) / 2}
-            y={46}
+            y={104}
             textAnchor="middle"
             fontSize={15}
             fontWeight={800}
@@ -139,21 +156,22 @@ export const GraphEdgesLayer = memo(function GraphEdgesLayer({
         else if (focusNodeId) opacity = connected ? 1 : 0.15;
         else if (!modeMatches || !accessMatches) opacity = 0.14;
 
-        const baseWidth = 4.5;
-        const strokeWidth = inPath || (connected && focusNodeId) ? 6.5 : baseWidth;
+        const isMicrobus = edge.mode === 'microbus';
+        const baseWidth = isMicrobus ? 5 : 6;
+        const strokeWidth = inPath ? 8 : connected && focusNodeId ? 7 : baseWidth;
         const color = isHighContrast
           ? MODE_HIGH_CONTRAST_COLORS[edge.mode]
           : MODE_COLORS[edge.mode];
 
         return (
           <g key={edge.id}>
-            {isHighContrast && (
+            {(isHighContrast || inPath) && (
               <path
                 d={edge.pathD}
                 fill="none"
-                stroke="#ffffff"
-                strokeWidth={strokeWidth + 4}
-                strokeOpacity={inPath || connected ? 1 : 0}
+                stroke={inPath ? '#fef08a' : '#ffffff'}
+                strokeWidth={strokeWidth + 5}
+                strokeOpacity={inPath ? 0.9 : connected ? 1 : 0}
                 strokeLinecap="round"
               />
             )}
@@ -165,7 +183,7 @@ export const GraphEdgesLayer = memo(function GraphEdgesLayer({
               strokeOpacity={opacity}
               strokeLinecap="round"
               strokeLinejoin="round"
-              strokeDasharray={inPath ? '11 7' : undefined}
+              strokeDasharray={inPath ? '12 7' : isMicrobus ? '10 5' : undefined}
               markerEnd={`url(#transit-arrow-${edge.mode})`}
               className={inPath && !isReducedMotion ? 'transit-flow-line' : undefined}
               style={{ paintOrder: 'stroke fill' }}

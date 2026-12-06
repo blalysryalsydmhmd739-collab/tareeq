@@ -10,8 +10,14 @@ import {
 } from '@/components/transit-graph/TransitGraphControls';
 import { TransitGraphStatus } from '@/components/transit-graph/TransitGraphStatus';
 import { TransitStopInspector } from '@/components/transit-graph/TransitStopInspector';
+import { JourneyPlannerSidebar } from '@/components/transit-graph/JourneyPlannerSidebar';
 import { useTransitNetwork } from '@/components/transit-graph/useTransitNetwork';
 import { findShortestTransitPath } from '@/lib/transit/graph-layout';
+import {
+  edgeMatchesFilterMode,
+  planJourneyOptions,
+  type TransitFilterMode,
+} from '@/lib/transit/journey-planner';
 import { matchesArabicQuery } from '@/lib/arabic-search';
 import {
   CANVAS_HEIGHT,
@@ -33,11 +39,14 @@ export function TransitNetworkGraph({ initialStopName }: TransitNetworkGraphProp
 
   const { data, loading, error, graph, retry } = useTransitNetwork();
   const [activeMode, setActiveMode] = useState<TransitMode | 'all'>('all');
+  const [filterMode, setFilterMode] = useState<TransitFilterMode>('all');
   const [accessibleOnly, setAccessibleOnly] = useState(false);
   const [activeNodeId, setActiveNodeId] = useState<string | null>(null);
   const [hoveredNodeId, setHoveredNodeId] = useState<string | null>(null);
   const [originId, setOriginId] = useState('');
   const [destinationId, setDestinationId] = useState('');
+  const [selectedJourneyId, setSelectedJourneyId] = useState('fewest-transfers');
+  const [mobileView, setMobileView] = useState<'planner' | 'map'>('planner');
   const [pickingEndpoint, setPickingEndpoint] = useState<'origin' | 'destination' | null>(null);
   const [isPlannerOpen, setIsPlannerOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState(initialStopName ?? '');
@@ -45,7 +54,34 @@ export function TransitNetworkGraph({ initialStopName }: TransitNetworkGraphProp
   const [viewTransform, setViewTransform] = useState<ViewTransform>({ x: 0, y: 0, scale: 1 });
   const initialStopApplied = useRef(false);
 
-  const { nodes, edges } = graph;
+  const { nodes, edges: allEdges } = graph;
+  const edges = useMemo(
+    () => allEdges.filter((edge) => edgeMatchesFilterMode(edge, filterMode)),
+    [allEdges, filterMode]
+  );
+
+  const journeyOptions = useMemo(
+    () =>
+      originId && destinationId
+        ? planJourneyOptions(nodes, allEdges, originId, destinationId, filterMode, accessibleOnly)
+        : [],
+    [nodes, allEdges, originId, destinationId, filterMode, accessibleOnly]
+  );
+
+  const selectedJourney = useMemo(
+    () => journeyOptions.find((j) => j.id === selectedJourneyId) ?? journeyOptions[0] ?? null,
+    [journeyOptions, selectedJourneyId]
+  );
+
+  const transferNodeIds = useMemo(() => {
+    const ids = new Set<string>();
+    if (!selectedJourney) return ids;
+    for (let i = 0; i < selectedJourney.legs.length - 1; i++) {
+      const lastStop = selectedJourney.legs[i].stops[selectedJourney.legs[i].stops.length - 1];
+      if (lastStop) ids.add(lastStop.id);
+    }
+    return ids;
+  }, [selectedJourney]);
 
   const searchResults = useMemo<TransitSearchResult[]>(() => {
     const query = searchQuery.trim();
@@ -276,25 +312,89 @@ export function TransitNetworkGraph({ initialStopName }: TransitNetworkGraphProp
           onClosePlanner={() => setIsPlannerOpen(false)}
         />
 
-        <div className="relative min-h-0 flex-1 overflow-hidden">
-          <TransitGraphCanvas
-            nodes={nodes}
-            edges={edges}
-            activeNodeId={activeNodeId}
-            hoveredNodeId={hoveredNodeId}
-            pathNodeIds={path?.nodeIds ?? []}
-            pathEdgeIds={path?.edgeIds ?? []}
-            emphasisNodeIds={emphasis.nodeIds}
-            emphasisEdgeIds={emphasis.edgeIds}
-            activeMode={activeMode}
-            accessibleOnly={accessibleOnly}
-            isHighContrast={isHighContrast}
-            isReducedMotion={isReducedMotion}
-            viewTransform={viewTransform}
-            onViewTransformChange={setViewTransform}
-            onSelectNode={handleSelectNode}
-            onHoverNode={setHoveredNodeId}
-          />
+        <div className="flex items-center justify-between border-b border-slate-200 bg-white px-3 py-2 lg:hidden">
+          <div className="grid w-full grid-cols-2 gap-1 rounded-xl bg-slate-100 p-1">
+            <button
+              type="button"
+              onClick={() => setMobileView('planner')}
+              className={`min-h-10 rounded-lg text-xs font-black ${
+                mobileView === 'planner' ? 'bg-slate-900 text-white' : 'text-slate-700'
+              }`}
+            >
+              مخطط الرحلة
+            </button>
+            <button
+              type="button"
+              onClick={() => setMobileView('map')}
+              className={`min-h-10 rounded-lg text-xs font-black ${
+                mobileView === 'map' ? 'bg-slate-900 text-white' : 'text-slate-700'
+              }`}
+            >
+              الخريطة التفاعلية
+            </button>
+          </div>
+        </div>
+
+        <div className="grid min-h-0 flex-1 grid-cols-1 overflow-hidden lg:grid-cols-[380px_1fr]">
+          <div className={`${mobileView === 'planner' ? 'block' : 'hidden'} min-h-0 lg:block`}>
+            <JourneyPlannerSidebar
+              nodes={nodes}
+              originId={originId}
+              destinationId={destinationId}
+              filterMode={filterMode}
+              accessibleOnly={accessibleOnly}
+              journeyOptions={journeyOptions}
+              selectedJourneyId={selectedJourney?.id ?? selectedJourneyId}
+              isHighContrast={isHighContrast}
+              onChangeOrigin={(id) => {
+                setOriginId(id);
+                if (id === destinationId) setDestinationId('');
+              }}
+              onChangeDestination={(id) => {
+                setDestinationId(id);
+                if (id === originId) setOriginId('');
+              }}
+              onSwapEndpoints={() => {
+                setOriginId(destinationId);
+                setDestinationId(originId);
+              }}
+              onChangeFilterMode={setFilterMode}
+              onToggleAccessibleOnly={() => setAccessibleOnly((prev) => !prev)}
+              onSelectJourney={(id) => {
+                setSelectedJourneyId(id);
+                const opt = journeyOptions.find((j) => j.id === id);
+                if (opt) focusNodes(opt.nodeIds);
+              }}
+              onFocusSegment={(segIds) => {
+                focusNodes(segIds);
+                setMobileView('map');
+              }}
+              onClearJourney={clearPath}
+            />
+          </div>
+
+          <div className={`${mobileView === 'map' ? 'block' : 'hidden'} relative min-h-0 overflow-hidden lg:block`}>
+            <TransitGraphCanvas
+              nodes={nodes}
+              edges={edges}
+              activeNodeId={activeNodeId}
+              hoveredNodeId={hoveredNodeId}
+              pathNodeIds={selectedJourney?.nodeIds ?? path?.nodeIds ?? []}
+              pathEdgeIds={selectedJourney?.edgeIds ?? path?.edgeIds ?? []}
+              emphasisNodeIds={emphasis.nodeIds}
+              emphasisEdgeIds={emphasis.edgeIds}
+              activeMode={activeMode}
+              accessibleOnly={accessibleOnly}
+              isHighContrast={isHighContrast}
+              isReducedMotion={isReducedMotion}
+              journeyOriginId={originId || undefined}
+              journeyDestId={destinationId || undefined}
+              transferNodeIds={transferNodeIds}
+              viewTransform={viewTransform}
+              onViewTransformChange={setViewTransform}
+              onSelectNode={handleSelectNode}
+              onHoverNode={setHoveredNodeId}
+            />
 
           <TransitGraphStatus
             loading={loading}
@@ -323,6 +423,7 @@ export function TransitNetworkGraph({ initialStopName }: TransitNetworkGraphProp
             }}
             isHighContrast={isHighContrast}
           />
+          </div>
         </div>
       </div>
     </MotionConfig>

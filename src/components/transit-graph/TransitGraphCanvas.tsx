@@ -38,6 +38,9 @@ interface TransitGraphCanvasProps {
   accessibleOnly: boolean;
   isHighContrast: boolean;
   isReducedMotion: boolean;
+  journeyOriginId?: string;
+  journeyDestId?: string;
+  transferNodeIds?: Set<string>;
   viewTransform: ViewTransform;
   onViewTransformChange: React.Dispatch<React.SetStateAction<ViewTransform>>;
   onSelectNode: (nodeId: string) => void;
@@ -64,6 +67,9 @@ export function TransitGraphCanvas({
   accessibleOnly,
   isHighContrast,
   isReducedMotion,
+  journeyOriginId,
+  journeyDestId,
+  transferNodeIds,
   viewTransform,
   onViewTransformChange,
   onSelectNode,
@@ -297,6 +303,9 @@ export function TransitGraphCanvas({
             accessibleOnly={accessibleOnly}
             isHighContrast={isHighContrast}
             showAllLabels={viewTransform.scale >= 1.1}
+            journeyOriginId={journeyOriginId}
+            journeyDestId={journeyDestId}
+            transferNodeIds={transferNodeIds}
             onSelectNode={onSelectNode}
             onHoverNode={onHoverNode}
           />
