@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { extractBearerToken, requireRole } from '@/lib/auth-guard';
 import { getSupabaseServerClient } from '@/lib/supabase';
 import { createReportBodySchema } from '@/lib/validators';
 
@@ -37,34 +38,20 @@ export async function POST(request: NextRequest) {
     metadata,
   } = parsed.data;
 
-  const authHeader = request.headers.get('authorization');
-  const bearerToken = authHeader?.startsWith('Bearer ')
-    ? authHeader.slice(7).trim()
-    : null;
-
   let supabaseReportId: string | null = null;
   let userId: string | null = null;
 
   if (process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY) {
-    if (!bearerToken) {
-      return NextResponse.json(
-        { error: 'يجب تسجيل الدخول لإرسال تقرير إمكانية الوصول' },
-        { status: 401 }
-      );
+    const auth = await requireRole(
+      ['user', 'moderator', 'admin'],
+      extractBearerToken(request.headers.get('authorization'))
+    );
+    if (!auth.ok) {
+      return NextResponse.json({ error: auth.error }, { status: auth.status });
     }
 
     try {
-      const supabaseAuth = getSupabaseServerClient();
-      const { data: userData, error: userError } = await supabaseAuth.auth.getUser(bearerToken);
-
-      if (userError || !userData.user) {
-        return NextResponse.json(
-          { error: 'جلسة المستخدم غير صالحة أو منتهية' },
-          { status: 401 }
-        );
-      }
-
-      userId = userData.user.id;
+      userId = auth.user.id;
       const supabaseWrite = getSupabaseServerClient({
         useServiceRole: Boolean(process.env.SUPABASE_SERVICE_ROLE_KEY),
       });
