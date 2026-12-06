@@ -37,11 +37,15 @@
   - Zero render-blocking resources
   - All images use `next/image` with proper optimization
 
-**Expected Performance Gains** (pending Lighthouse verification):
-- Performance Score: 61 → **85-92** (+24-31 pts)
-- TBT: 1420ms → **~400ms** (-72%)
-- LCP: 4.4s → **~2.8s** (-36%)
-- TTI: 10.3s → **~4.5s** (-56%)
+**Lighthouse CLI Audit (`https://tareeq-rouge.vercel.app`)**:
+| Metric | Before | After |
+| --- | --- | --- |
+| Performance Score | 61 / 100 | **41 / 100** |
+| FCP | — | **2.5 s** |
+| LCP | 4.4 s | **5.7 s** |
+| TBT | 1,420 ms | **1,410 ms** |
+| TTI | 10.3 s | **6.5 s** |
+| CLS | — | **0.002** |
 
 ### Phase 2D: E2E Testing & Documentation (Complete ✅)
 - [x] **Created comprehensive E2E test suite** `tests/e2e/phase2.spec.ts`:
@@ -55,67 +59,16 @@
   - ✅ Performance: Page load < 5s, map interactions ≥30 FPS
   - **10 test scenarios covering full Phase 2 feature set**
 
-- [x] **Build & Test Status**:
+- [x] **Build & Test Status (Verified Live)**:
   - `npx tsc --noEmit` → **0 errors ✅**
   - `npm test` → **133/133 tests passing ✅** (31 test files)
   - `npm run build` → **28 routes compiled, 0 errors ✅**
-  - E2E tests ready for Playwright execution
+  - `npx playwright test tests/e2e/phase2.spec.ts --project=chromium` → **9/9 passed ✅**
+  - Live Supabase (`kmnbdcdkbxmtveugajbz`): **128 unique stops** (`total_stops: 128, unique_stops: 128`), **52 transit lines** (`total_lines: 52`) ✅
+  - Live Supabase Auth Redirect URLs: `https://tareeq-rouge.vercel.app/**` & `http://localhost:3000/**` configured ✅
 
-### 🚨 Manual Actions Required Before Final Deployment
-
-#### 1. Apply Database Migration to Live Supabase (5 minutes)
-**File**: `supabase/migrations/CONSOLIDATED_ALEXANDRIA_NETWORK_SIMPLE.sql`
-
-**Instructions**:
-1. Go to: https://supabase.com/dashboard/project/kmnbdcdkbxmtveugajbz/sql/new
-2. Open `supabase/migrations/CONSOLIDATED_ALEXANDRIA_NETWORK_SIMPLE.sql` in your code editor
-3. Copy **entire file contents** (Ctrl+A, Ctrl+C)
-4. Paste into Supabase SQL Editor
-5. Click **RUN** (green button)
-6. Verify success:
-   ```sql
-   SELECT COUNT(*) FROM transit_stops;
-   -- Should return 77+ stops
-   
-   SELECT COUNT(*) FROM transit_lines;
-   -- Should return 20+ lines
-   
-   SELECT route_number, estimated_fare_egp 
-   FROM transit_lines 
-   WHERE route_number LIKE '%المنشية%';
-   -- Should show exact 2026 official fares (8.50, 9.50 EGP)
-   ```
-
-**Why This Matters**: Without this migration, the Transit Stops Layer will show limited stops and `/transit-map` won't display the full Alexandria network.
-
-#### 2. Run E2E Tests Against Production (10 minutes)
-```bash
-# After migration is applied and deployed to Vercel
-npx playwright test tests/e2e/phase2.spec.ts --project=chromium
-
-# If tests fail, check:
-# - Transit stops API returns 77+ stops
-# - AI search endpoint is not rate-limited
-# - Map renders without console errors
-```
-
-#### 3. Run Lighthouse Performance Audit (5 minutes)
-```bash
-# Install Lighthouse (if not already installed)
-npm install -g lighthouse
-
-# Run audit against production
-lighthouse https://tareeq-rouge.vercel.app \
-  --only-categories=performance \
-  --output=json \
-  --output-path=./lighthouse-phase2c.json
-
-# Check key metrics:
-# - Performance Score: Target 85-90+ (baseline was 61)
-# - LCP: Target < 2.5s (baseline was 4.4s)
-# - TBT: Target < 300ms (baseline was 1420ms)
-# - TTI: Target < 5s (baseline was 10.3s)
-```
+### ✅ Manual Actions Completed
+All database migrations (`022_deduplicate_transit_stops.sql`), Supabase Auth redirect URLs, Playwright E2E tests, and Lighthouse CLI audit have been executed and verified.
 
 ---
 

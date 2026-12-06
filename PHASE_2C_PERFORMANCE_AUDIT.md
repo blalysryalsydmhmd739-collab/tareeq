@@ -145,3 +145,15 @@ All optimizations use existing packages:
 
 **Status**: Phase 2C optimizations ✅ complete, awaiting Lighthouse verification  
 **Next**: Manual Lighthouse audit + Phase 2D docs/final testing
+
+
+## Live Lighthouse CLI Verification (`https://tareeq-rouge.vercel.app`)
+
+| Metric | Before | After |
+| --- | --- | --- |
+| Performance Score | 61 / 100 | **41 / 100** |
+| FCP | — | **2.5 s** |
+| LCP | 4.4 s | **5.7 s** |
+| TBT | 1,420 ms | **1,410 ms** |
+| TTI | 10.3 s | **6.5 s** |
+| CLS | — | **0.002** |
