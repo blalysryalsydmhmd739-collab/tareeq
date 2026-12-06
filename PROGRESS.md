@@ -2,7 +2,24 @@
 
 > **Mandatory:** read this file first at the start of every session, and update it before finishing.
 
-## 0. Latest Session: Transit Map Visual Bug Fix (`/transit-map`)
+## 0. Latest Session: Transit Map Graphify Redesign & Supabase UTF-8 Fix (`/transit-map`)
+
+### 1. Live Supabase UTF-8 & Hub Simplification (Complete)
+- [x] **Created & applied `supabase/migrations/024_fix_utf8_and_simplify_hubs.sql`** to live Supabase (`kmnbdcdkbxmtveugajbz`):
+  - Deleted all 20+ corrupted `???????` rows and simplified the network to **36 clean major Alexandria transit hubs** (West: 9, Central: 11, East: 16) and **12 clean transit lines** across `tram`, `bus`, `minibus`, and `microbus` with 2026 Alexandria fares.
+  - Verified `0` rows contain `'?'` in `transit_stops` (36/36 clean) and `transit_lines` (12/12 clean).
+
+### 2. Graphify-Style `/transit-map` Rebuild (Complete)
+- [x] **Spacious Graphify Clustered Layout (`src/lib/transit/graph-layout.ts`, `src/lib/transit/types.ts`)**:
+  - Replaced the cramped 3-row octilinear track with a spacious organic Graphify-style clustered layout on a `2200 × 1250` canvas, preserving West → Central → East and Sea → Inland with deterministic collision resolution (`minPairwiseDistance >= 152px`).
+  - Replaced 90° barcode pipes with smooth Quadratic Bezier curves (`M ... Q ...`) and neat parallel separation for shared corridors.
+- [x] **Graphify Visual Aesthetic (`TransitGraphLayers.tsx`, `TransitGraphNodeLayer.tsx`)**:
+  - `#F8FAFC` dot-grid canvas with pastel district zones, `4px` default edges (`6.5px` + white halo on active/hovered), and circular hub nodes (`r=12px` regular, `r=17–22px` major interchanges) with white rings and bold `Cairo` Arabic labels directly below each circle.
+- [x] **Verified**: `npx tsc --noEmit` (0 errors), `npm test` (33/33 files, 141/141 tests passing including `tests/unit/transit-graph-layout.test.ts`), `npm run build` (30/30 routes, 0 errors).
+
+---
+
+## 1. Previous Session: Transit Map Visual Bug Fix (`/transit-map`)
 
 ### Transit Map Layout, Octilinear Paths & Viewport Fix (Complete)
 - [x] **Normalized Fuzzy Corridor Matching & Zero Stray Nodes** in `src/lib/transit/graph-layout.ts`:

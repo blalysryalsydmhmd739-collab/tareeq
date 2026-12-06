@@ -65,7 +65,21 @@ describe('transit graph layout', () => {
     for (const node of nodes) {
       expect(node.x).toBeGreaterThanOrEqual(8);
       expect(node.x).toBeLessThanOrEqual(CANVAS_WIDTH - 8);
+      expect(node.name).not.toContain('?');
     }
+
+    for (const edge of edges) {
+      expect(edge.lineName).not.toContain('?');
+    }
+
+    let minPairwiseDistance = Infinity;
+    for (let i = 0; i < nodes.length; i++) {
+      for (let j = i + 1; j < nodes.length; j++) {
+        const d = Math.hypot(nodes[i].x - nodes[j].x, nodes[i].y - nodes[j].y);
+        if (d < minPairwiseDistance) minPairwiseDistance = d;
+      }
+    }
+    expect(minPairwiseDistance).toBeGreaterThanOrEqual(135);
 
     expect(edges.length).toBeGreaterThan(0);
   });

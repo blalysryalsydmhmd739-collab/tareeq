@@ -68,6 +68,7 @@ export const GraphZonesLayer = memo(function GraphZonesLayer({
 
   return (
     <g aria-hidden="true">
+      <rect width={CANVAS_WIDTH} height={CANVAS_HEIGHT} fill={isHighContrast ? '#09090b' : '#F8FAFC'} />
       <rect width={CANVAS_WIDTH} height={CANVAS_HEIGHT} fill="url(#transit-dots)" />
       {/* Mediterranean Sea Top Band */}
       <path
@@ -150,15 +151,15 @@ export const GraphEdgesLayer = memo(function GraphEdgesLayer({
         const modeMatches = activeMode === 'all' || edge.mode === activeMode;
         const accessMatches = !accessibleOnly || edge.isWheelchairAccessible;
 
-        let opacity = 0.85;
-        if (hasPath) opacity = inPath ? 1 : 0.25;
-        else if (hasEmphasis) opacity = inEmphasis ? 1 : 0.25;
-        else if (focusNodeId) opacity = connected ? 1 : 0.25;
-        else if (!modeMatches || !accessMatches) opacity = 0.2;
+        let opacity = 0.78;
+        if (hasPath) opacity = inPath ? 1 : 0.12;
+        else if (hasEmphasis) opacity = inEmphasis ? 1 : 0.12;
+        else if (focusNodeId) opacity = connected ? 1 : 0.12;
+        else if (!modeMatches || !accessMatches) opacity = 0.12;
 
         const isMicrobus = edge.mode === 'microbus';
-        const baseWidth = 5;
-        const strokeWidth = inPath ? 7.5 : connected && focusNodeId ? 6.5 : baseWidth;
+        const baseWidth = 4;
+        const strokeWidth = inPath || (connected && focusNodeId) ? 6.5 : baseWidth;
         const color = isHighContrast
           ? MODE_HIGH_CONTRAST_COLORS[edge.mode]
           : MODE_COLORS[edge.mode];

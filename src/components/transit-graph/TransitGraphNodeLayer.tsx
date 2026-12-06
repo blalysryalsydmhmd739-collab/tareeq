@@ -68,20 +68,13 @@ export const GraphNodesLayer = memo(function GraphNodesLayer({
           ? '#FACC15'
           : MODE_COLORS[primaryMode] ?? MODE_COLORS.bus;
         const isHub = node.hubDegree >= 3;
-        const fill = isHighContrast ? '#000000' : '#FFFFFF';
-        const stroke = isHighContrast ? '#FACC15' : isHub ? '#0F172A' : '#475569';
-        const strokeWidth = isHub ? 3.5 : 2.5;
-        const innerText = isHighContrast ? '#FACC15' : isHub ? accent : '#475569';
+        const fill = isHighContrast ? '#000000' : accent;
+        const stroke = isHighContrast ? '#FACC15' : '#FFFFFF';
+        const strokeWidth = 3;
+        const innerText = isHighContrast ? '#FACC15' : '#FFFFFF';
         const localLabelX = node.labelX - node.x;
         const localLabelY = node.labelY - node.y;
-        const labelDistance = Math.hypot(localLabelX, localLabelY);
-        const showLabel =
-          showAllLabels ||
-          node.hubDegree >= 3 ||
-          isSelected ||
-          node.id === focusNodeId ||
-          inPath ||
-          inEmphasis;
+        const showLabel = true;
 
         return (
           <g
@@ -140,25 +133,12 @@ export const GraphNodesLayer = memo(function GraphNodesLayer({
               />
             )}
 
-            {isHub ? (
-              <rect
-                x={-16}
-                y={-10}
-                width={32}
-                height={20}
-                rx={10}
-                fill={isHighContrast ? '#000000' : '#ffffff'}
-                stroke={stroke}
-                strokeWidth={3}
-              />
-            ) : (
-              <circle
-                r={node.radius}
-                fill={fill}
-                stroke={stroke}
-                strokeWidth={strokeWidth}
-              />
-            )}
+            <circle
+              r={node.radius}
+              fill={fill}
+              stroke={stroke}
+              strokeWidth={strokeWidth}
+            />
 
             {node.id === journeyOriginId && (
               <g transform="translate(0, -28)" pointerEvents="none">
@@ -220,20 +200,6 @@ export const GraphNodesLayer = memo(function GraphNodesLayer({
                   aria-hidden="true"
                 />
               </g>
-            )}
-
-            {showLabel && labelDistance > node.radius + 30 && (
-              <line
-                x1={(localLabelX / labelDistance) * (node.radius + 2)}
-                y1={(localLabelY / labelDistance) * (node.radius + 2)}
-                x2={localLabelX}
-                y2={localLabelY}
-                stroke={isHighContrast ? '#FACC15' : '#64748B'}
-                strokeWidth={1}
-                strokeOpacity={0.55}
-                strokeDasharray="3 3"
-                pointerEvents="none"
-              />
             )}
 
             {showLabel && (
