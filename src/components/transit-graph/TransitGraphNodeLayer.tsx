@@ -19,6 +19,9 @@ export interface NodesLayerProps {
   accessibleOnly: boolean;
   isHighContrast: boolean;
   showAllLabels: boolean;
+  journeyOriginId?: string;
+  journeyDestId?: string;
+  transferNodeIds?: Set<string>;
   onSelectNode: (nodeId: string) => void;
   onHoverNode: (nodeId: string | null) => void;
 }
@@ -34,6 +37,9 @@ export const GraphNodesLayer = memo(function GraphNodesLayer({
   accessibleOnly,
   isHighContrast,
   showAllLabels,
+  journeyOriginId,
+  journeyDestId,
+  transferNodeIds,
   onSelectNode,
   onHoverNode,
 }: NodesLayerProps) {
@@ -134,12 +140,52 @@ export const GraphNodesLayer = memo(function GraphNodesLayer({
               />
             )}
 
-            <circle
-              r={node.radius}
-              fill={fill}
-              stroke={stroke}
-              strokeWidth={strokeWidth}
-            />
+            {isHub ? (
+              <rect
+                x={-16}
+                y={-10}
+                width={32}
+                height={20}
+                rx={10}
+                fill={isHighContrast ? '#000000' : '#ffffff'}
+                stroke={stroke}
+                strokeWidth={3}
+              />
+            ) : (
+              <circle
+                r={node.radius}
+                fill={fill}
+                stroke={stroke}
+                strokeWidth={strokeWidth}
+              />
+            )}
+
+            {node.id === journeyOriginId && (
+              <g transform="translate(0, -28)" pointerEvents="none">
+                <rect x={-26} y={-11} width={52} height={20} rx={10} fill="#059669" />
+                <text y={3} textAnchor="middle" fontSize={11} fontWeight={900} fill="#ffffff">
+                  البداية
+                </text>
+              </g>
+            )}
+            {node.id === journeyDestId && (
+              <g transform="translate(0, -28)" pointerEvents="none">
+                <rect x={-26} y={-11} width={52} height={20} rx={10} fill="#e11d48" />
+                <text y={3} textAnchor="middle" fontSize={11} fontWeight={900} fill="#ffffff">
+                  الوجهة
+                </text>
+              </g>
+            )}
+            {transferNodeIds?.has(node.id) &&
+              node.id !== journeyOriginId &&
+              node.id !== journeyDestId && (
+                <g transform="translate(0, -28)" pointerEvents="none">
+                  <rect x={-32} y={-11} width={64} height={20} rx={10} fill="#d97706" />
+                  <text y={3} textAnchor="middle" fontSize={11} fontWeight={900} fill="#ffffff">
+                    تحويل هنا
+                  </text>
+                </g>
+              )}
 
             {isHub && node.hubDegree > 0 && (
               <text

@@ -5,6 +5,7 @@ import jsQR from 'jsqr';
 import QRCode from 'qrcode';
 import {
   Download,
+  Hash,
   KeyRound,
   MapPin,
   QrCode,
@@ -12,6 +13,7 @@ import {
   Trash2,
   Upload,
 } from 'lucide-react';
+import { FamilyOtpLinker } from '@/components/profile/FamilyOtpLinker';
 import {
   THREE_DAYS_MS,
   validateFamilyQrPayload,
@@ -38,6 +40,7 @@ export function FamilyQrLinker({
   const [manualCode, setManualCode] = useState('');
   const [scanStatus, setScanStatus] = useState<string | null>(null);
   const [linkedChildren, setLinkedChildren] = useState<LinkedChild[]>([]);
+  const [activeTab, setActiveTab] = useState<'qr' | 'otp' | 'manual'>('qr');
 
   const handleGenerateQr = async () => {
     const now = Date.now();
@@ -149,6 +152,55 @@ export function FamilyQrLinker({
         </p>
       </div>
 
+      {/* 3-Tab Linking Switcher */}
+      <div
+        role="tablist"
+        aria-label="طرق ربط الحساب العائلي"
+        className="grid grid-cols-3 gap-1.5 rounded-2xl bg-slate-100 p-1.5"
+      >
+        {(
+          [
+            { id: 'qr', label: 'رمز QR', Icon: QrCode },
+            { id: 'otp', label: 'رمز مؤقت OTP', Icon: KeyRound },
+            { id: 'manual', label: 'كود يدوي', Icon: Hash },
+          ] as const
+        ).map(({ id, label, Icon }) => {
+          const active = activeTab === id;
+          return (
+            <button
+              key={id}
+              type="button"
+              role="tab"
+              aria-selected={active}
+              onClick={() => setActiveTab(id)}
+              className={`inline-flex min-h-[48px] items-center justify-center gap-1.5 rounded-xl px-2 text-xs font-extrabold transition ${
+                active
+                  ? 'bg-slate-900 text-white shadow-xs'
+                  : 'text-slate-700 hover:bg-white/70'
+              }`}
+            >
+              <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
+              <span>{label}</span>
+            </button>
+          );
+        })}
+      </div>
+
+      {activeTab === 'otp' ? (
+        <FamilyOtpLinker
+          onLinked={(childName) => {
+            setLinkedChildren((prev) => [
+              {
+                token: `OTP-${Date.now()}`,
+                childName,
+                lastPlace: 'مرتبط عبر رمز OTP المؤقت',
+                expiresAt: Date.now() + THREE_DAYS_MS,
+              },
+              ...prev,
+            ]);
+          }}
+        />
+      ) : (
       <div
         className={`grid grid-cols-1 gap-4 ${
           isChildUser ? '' : 'md:grid-cols-2'
@@ -253,6 +305,7 @@ export function FamilyQrLinker({
           </div>
         )}
       </div>
+      )}
 
       {!isChildUser && linkedChildren.length > 0 && (
         <div className="space-y-2">
