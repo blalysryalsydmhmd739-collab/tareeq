@@ -2,7 +2,21 @@
 
 > **Mandatory:** read this file first at the start of every session, and update it before finishing.
 
-## 1. Latest Session: `/transit-map` Journey Planner & Schematic Redesign (Complete ✅)
+## 1. Latest Session: 6-Digit Temporary Family OTP Linking (Complete ✅)
+- [x] **Database Migration**: Created [supabase/migrations/023_family_link_otp.sql](file:///c:/Users/lenovo/Desktop/Tareeq/supabase/migrations/023_family_link_otp.sql) (`public.family_link_otps` with SHA-256 `otp_hash`, 5-minute TTL, 5-attempt lockout, and strict RLS).
+- [x] **Secure OTP APIs**:
+  - [src/lib/family-otp.ts](file:///c:/Users/lenovo/Desktop/Tareeq/src/lib/family-otp.ts): `generateNumericOtp()`, `hashOtp()`, `normalizeOtpDigits()` (Arabic-Indic `٠-٩` → `0-9`).
+  - [src/app/api/v1/family/otp/generate/route.ts](file:///c:/Users/lenovo/Desktop/Tareeq/src/app/api/v1/family/otp/generate/route.ts): `requireRole()` + `checkRateLimit()` (5 per 15 min), invalidates prior unused OTPs, stores SHA-256 hash.
+  - [src/app/api/v1/family/otp/verify/route.ts](file:///c:/Users/lenovo/Desktop/Tareeq/src/app/api/v1/family/otp/verify/route.ts): `requireRole()` + `checkRateLimit()`, prevents self-linking, returns `410` on expiry, `429` after 5 failed attempts, marks `used_at` atomically.
+- [x] **Accessible UI**: [src/components/profile/FamilyOtpLinker.tsx](file:///c:/Users/lenovo/Desktop/Tareeq/src/components/profile/FamilyOtpLinker.tsx) integrated into [src/components/profile/FamilyQrLinker.tsx](file:///c:/Users/lenovo/Desktop/Tareeq/src/components/profile/FamilyQrLinker.tsx) with 3-tab switcher (`رمز QR` | `رمز مؤقت OTP` | `كود يدوي`), live countdown, copy/share, and 6-box numeric OTP input.
+- [x] **Unit Tests**: [tests/unit/family-otp.test.ts](file:///c:/Users/lenovo/Desktop/Tareeq/tests/unit/family-otp.test.ts) (6 tests covering generation/hashing, Arabic-Indic normalization, expiry `410`, self-link `400`, 5-attempt lockout `429`, and single-use `400`).
+
+### 🚨 Manual Actions Required
+- Apply `supabase/migrations/023_family_link_otp.sql` in the Supabase SQL Editor (`https://supabase.com/dashboard/project/kmnbdcdkbxmtveugajbz/sql/new`) — browser connection was interrupted by a server restart before execution.
+
+---
+
+## 2. Previous Session: `/transit-map` Journey Planner & Schematic Redesign (Complete ✅)
 - [x] **Step-by-Step Journey Planner Sidebar** ([JourneyPlannerSidebar.tsx](file:///c:/Users/lenovo/Desktop/Tareeq/src/components/transit-graph/JourneyPlannerSidebar.tsx), [JourneyStepsPanel.tsx](file:///c:/Users/lenovo/Desktop/Tareeq/src/components/transit-graph/JourneyStepsPanel.tsx), [journey-planner.ts](file:///c:/Users/lenovo/Desktop/Tareeq/src/lib/transit/journey-planner.ts)):
   - RTL split-screen (`lg:grid-cols-[380px_1fr]`) with mobile `مخطط الرحلة` / `الخريطة التفاعلية` toggle
   - 3-way **Hybrid Transit Mode Switcher**: `الكل (هجين)` | `مواصلات عامة` | `ميكروباص`
