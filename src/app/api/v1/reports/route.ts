@@ -56,16 +56,37 @@ export async function POST(request: NextRequest) {
         useServiceRole: Boolean(process.env.SUPABASE_SERVICE_ROLE_KEY),
       });
 
+      const isUuid =
+        /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(place_id);
+      let resolvedPlaceId = place_id;
+
+      if (!isUuid) {
+        const { data: matchedPlace, error: lookupError } = await supabaseWrite
+          .from('places')
+          .select('id')
+          .or(`external_osm_id.eq.${place_id},google_place_id.eq.${place_id}`)
+          .maybeSingle();
+
+        if (lookupError || !matchedPlace?.id) {
+          return NextResponse.json(
+            { error: 'المكان غير موجود في قاعدة البيانات' },
+            { status: 404 }
+          );
+        }
+        resolvedPlaceId = matchedPlace.id;
+      }
+
       const { data: insertedReport, error: insertError } = await supabaseWrite
         .from('accessibility_reports')
         .insert({
-          place_id,
+          place_id: resolvedPlaceId,
           user_id: userId,
           reported_tier,
           ramp_slope_ok: ramp_slope_ok ?? null,
           door_width_ok: door_width_ok ?? null,
           notes: notes ?? null,
           photo_url: photo_url ?? null,
+          moderation_status: 'pending',
         })
         .select('id')
         .single();
@@ -79,14 +100,6 @@ export async function POST(request: NextRequest) {
       }
 
       supabaseReportId = insertedReport?.id ?? null;
-
-      await supabaseWrite
-        .from('places')
-        .update({
-          accessibility_tier: reported_tier,
-          last_synced_at: new Date().toISOString(),
-        })
-        .eq('id', place_id);
     } catch (error) {
       console.error('[POST /api/v1/reports] Supabase error:', error);
       return NextResponse.json(

@@ -2,7 +2,25 @@
 
 > **Mandatory:** read this file first at the start of every session, and update it before finishing.
 
-## 0. Latest Session: Sprint 1 — Performance, UI Overlaps & AI Provider Fix
+## 0. Latest Session: Sprint 2 — DB Security, Zero-Placebo Features & Offline PWA
+
+- [x] **1. Database Security, RLS & Single Source of Truth (`supabase/migrations/025_security_and_real_features.sql`, `scripts/sync-osm-places-to-supabase.ts`)**:
+  - Applied `025_security_and_real_features.sql` to live Supabase (`kmnbdcdkbxmtveugajbz`): dropped `"Authenticated users can update own accessibility_reports"` self-approval RLS policy, restricted public `SELECT` on `accessibility_reports` to `approved` (plus author/moderator/admin), added `external_osm_id` + trust/accessibility columns to `public.places`, and created `place_suggestions`, `place_reviews`, `user_favorites`, and `family_links` with strict RLS.
+  - Enriched 258 generic addresses in `src/data/alexandria-places.json` with Alexandria districts and upserted all 461 places into live `public.places`.
+  - Updated `POST /api/v1/reports` & `createReportBodySchema` to resolve `osm_*` IDs to UUIDs and keep submissions `pending` (no premature `places.accessibility_tier` overwrite).
+  - Replaced `src/lib/places-cache.ts` stub with a bounded 5-minute TTL cache and added a 60s fail-fast cooldown + 800ms timeout to `src/lib/mongodb.ts`.
+- [x] **2. Zero-Placebo Real Persistence**:
+  - Added `POST /api/v1/places/suggest`, `GET/POST /api/v1/places/[placeKey]/reviews`, `GET/POST/DELETE /api/v1/favorites`, and `GET/POST/DELETE /api/v1/family/links`.
+  - Wired `SuggestPlaceModal.tsx` (removed misleading "رسوم رمزية" text), `PlaceDetailDrawer.tsx` & `src/lib/favorites.ts` (removed fake `"أحمد محمود — منذ يومين"` review), and `FamilyQrLinker.tsx` (removed hardcoded `'مكتبة الإسكندرية (مجهز بالكامل)'`).
+- [x] **3. Accessibility Trust, Deaf Communication Card & Offline PWA**:
+  - Added `GET /api/v1/places/[placeKey]/trust`, `src/lib/accessibility-specs.ts`, and `StaffCommunicationCard.tsx` (**"بطاقة تواصل مع الموظف"**); updated `PlaceAccessibilitySpecs.tsx` and `PlaceDetailDrawer.tsx` to display real `has_sign_language_or_written_support`, `last_verified_at`, and approved entrance/ramp photos.
+  - Added `src/app/manifest.ts` (`/manifest.webmanifest`) and `public/sw.js` registered in `Providers.tsx`.
+- [x] **4. Verified**:
+  - `npx tsc --noEmit` (0 errors), `npm test` (35/35 files, 152/152 tests including `tests/unit/sprint2-security-and-features.test.ts`), `npm run build` (35/35 routes, 0 errors).
+
+---
+
+## 0.1. Previous Session: Sprint 1 — Performance, UI Overlaps & AI Provider Fix
 
 - [x] **1. Leaflet Map Lifecycle & API Waterfalls (`LeafletFallbackMap.tsx`, `TransitStopsLayer.tsx`, `MapExplorer.tsx`, `places-service.ts`, `api/v1/places/nearby/route.ts`)**:
   - Removed `[center.lat, center.lng]` from `L.map(...)` initialization `useEffect` in `LeafletFallbackMap.tsx`; added a separate lightweight `useEffect` calling `map.setView(...)` on `center` changes. Fixed `TransitStopsLayer.tsx` similarly so markers aren't destroyed when `userCenter` updates (distance calculated dynamically on `popupopen`).

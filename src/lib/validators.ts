@@ -43,9 +43,12 @@ export const availableParkingQuerySchema = z.object({
 
 export type AvailableParkingQuery = z.infer<typeof availableParkingQuerySchema>;
 
+const UUID_OR_OSM_RE =
+  /^(?:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|osm_[a-zA-Z0-9_-]+)$/i;
+
 export const createReportBodySchema = z
   .object({
-    place_id: z.string().uuid('معرف المكان غير صالح'),
+    place_id: z.string().trim().regex(UUID_OR_OSM_RE, 'معرف المكان غير صالح'),
     reported_tier: z.enum(['accessible', 'partial', 'not_accessible']),
     ramp_slope_ok: z.boolean().nullable().optional(),
     door_width_ok: z.boolean().nullable().optional(),

@@ -1,6 +1,6 @@
 'use client';
 
-import React from 'react';
+import React, { useEffect } from 'react';
 import { LazyMotion, domAnimation, MotionConfig } from 'framer-motion';
 import {
   AccessibilityProvider,
@@ -37,6 +37,16 @@ const LIQUID_LENS_NORMAL_MAP_URI = `data:image/svg+xml,${encodeURIComponent(
 )}`;
 
 export function Providers({ children }: { children: React.ReactNode }) {
+  useEffect(() => {
+    if (
+      typeof window !== 'undefined' &&
+      'serviceWorker' in navigator &&
+      process.env.NODE_ENV === 'production'
+    ) {
+      navigator.serviceWorker.register('/sw.js').catch(() => {});
+    }
+  }, []);
+
   return (
     <LazyMotion features={domAnimation} strict>
       <MotionConfig reducedMotion="user">

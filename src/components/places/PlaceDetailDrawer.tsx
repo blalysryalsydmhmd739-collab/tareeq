@@ -44,8 +44,9 @@ import { LiquidSegmentedControl } from '@/components/ui/LiquidSegmentedControl';
 import { useAccessibility } from '@/context/AccessibilityContext';
 import type { TripSegment } from '@/hooks/useLiveTripTracker';
 import { formatPlaceSpeechSummary, formatTransitNarration, usePlaceSpeech } from '@/hooks/usePlaceSpeech';
-import { isFavoritePlace, toggleFavoritePlace } from '@/lib/favorites';
+import { isFavoritePlace, toggleFavoriteWithSync } from '@/lib/favorites';
 import { buildGoogleMapsDirectionsUrl } from '@/lib/geo-directions';
+import { getSupabaseBrowserClient } from '@/lib/supabase';
 
 // Code-split heavy modals, forms, and animation components on demand
 const ParkingOccupancyControl = dynamic(
@@ -385,63 +386,158 @@ export function PlaceDetailDrawer({
     };
   }, [handleSpeakPlaceDetails]);
 
-  const DEFAULT_REVIEWS: LocalReview[] = [
-    {
-      id: 'rev-1',
-      author: 'أحمد محمود',
-      rating: 5,
-      text: 'المدخل واضح والمنحدر مريح، والتعامل من الموظفين ممتاز.',
-      date: 'منذ يومين',
-    },
-  ];
-
-  const [reviews, setReviews] = useState<LocalReview[]>(DEFAULT_REVIEWS);
+  const [reviews, setReviews] = useState<LocalReview[]>([]);
   const [newReview, setNewReview] = useState('');
   const [rating, setRating] = useState<number>(5);
   const [favorited, setFavorited] = useState(false);
+  const [trustMeta, setTrustMeta] = useState<{
+    last_verified_at: string | null;
+    has_sign_language_or_written_support: boolean;
+    has_visual_signage: boolean;
+    photos: Array<{ id: string; photo_url: string; created_at: string; reported_tier: string }>;
+  }>({
+    last_verified_at: place.last_verified_at ?? null,
+    has_sign_language_or_written_support: Boolean(place.has_sign_language_or_written_support),
+    has_visual_signage: Boolean(place.has_visual_signage),
+    photos: [],
+  });
 
   useEffect(() => {
+    let active = true;
+    fetch(`/api/v1/places/${encodeURIComponent(place.id)}/trust`)
+      .then((res) => (res.ok ? res.json() : null))
+      .then((json: {
+        last_verified_at?: string | null;
+        has_sign_language_or_written_support?: boolean;
+        has_visual_signage?: boolean;
+        photos?: Array<{ id: string; photo_url: string; created_at: string; reported_tier: string }>;
+      } | null) => {
+        if (!active || !json) return;
+        setTrustMeta({
+          last_verified_at: json.last_verified_at ?? place.last_verified_at ?? null,
+          has_sign_language_or_written_support: Boolean(
+            json.has_sign_language_or_written_support ?? place.has_sign_language_or_written_support
+          ),
+          has_visual_signage: Boolean(json.has_visual_signage ?? place.has_visual_signage),
+          photos: Array.isArray(json.photos) ? json.photos : [],
+        });
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [place.id, place.last_verified_at, place.has_sign_language_or_written_support, place.has_visual_signage]);
+
+  useEffect(() => {
+    let active = true;
     setFavorited(isFavoritePlace(place.id));
+
+    let localList: LocalReview[] = [];
     try {
       const raw = window.localStorage.getItem(`tareeq_place_reviews_${place.id}`);
       if (raw) {
         const parsed = JSON.parse(raw) as LocalReview[];
-        if (Array.isArray(parsed) && parsed.length > 0) {
-          setReviews(parsed);
-          return;
-        }
+        if (Array.isArray(parsed)) localList = parsed;
       }
     } catch {
       // Ignore storage errors
     }
-    setReviews(DEFAULT_REVIEWS);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    setReviews(localList);
+
+    fetch(`/api/v1/places/${encodeURIComponent(place.id)}/reviews`)
+      .then((res) => (res.ok ? (res.json() as Promise<{ reviews?: Array<{ id: string; author_name: string; rating: number; comment: string; created_at: string }> }>) : { reviews: [] }))
+      .then((json) => {
+        if (!active || !Array.isArray(json.reviews)) return;
+        const remoteReviews: LocalReview[] = json.reviews.map((r) => ({
+          id: r.id,
+          author: r.author_name,
+          rating: r.rating,
+          text: r.comment,
+          date: new Date(r.created_at).toLocaleDateString('ar-EG'),
+        }));
+        const remoteIds = new Set(remoteReviews.map((r) => r.id));
+        const merged = [...remoteReviews, ...localList.filter((l) => !remoteIds.has(l.id))];
+        setReviews(merged);
+      })
+      .catch(() => {
+        // Keep local reviews on offline/network error
+      });
+
+    return () => {
+      active = false;
+    };
   }, [place.id]);
 
-  const handleToggleFavorite = () => {
-    const next = toggleFavoritePlace({
-      id: place.id,
-      name_ar: place.name_ar,
-      tier_label_ar: place.tier_label_ar,
-      lat: place.lat,
-      lng: place.lng,
-    });
+  const handleToggleFavorite = async () => {
+    let token: string | null = null;
+    try {
+      const supabase = getSupabaseBrowserClient();
+      const { data } = await supabase.auth.getSession();
+      token = data.session?.access_token ?? null;
+    } catch {
+      // Guest mode
+    }
+    const next = await toggleFavoriteWithSync(
+      {
+        id: place.id,
+        name_ar: place.name_ar,
+        tier_label_ar: place.tier_label_ar,
+        lat: place.lat,
+        lng: place.lng,
+      },
+      token
+    );
     setFavorited(next.some((item) => item.id === place.id));
   };
 
-  const handleAddReview = (e: React.FormEvent) => {
+  const handleAddReview = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!newReview.trim()) return;
-    const nextReviews: LocalReview[] = [
-      {
-        id: `rev-${Date.now()}`,
-        author: 'زائر طريق',
-        rating,
-        text: newReview.trim(),
-        date: 'الآن',
-      },
-      ...reviews,
-    ];
+    const commentText = newReview.trim();
+    const chosenRating = rating;
+
+    let savedReview: LocalReview | null = null;
+    try {
+      const supabase = getSupabaseBrowserClient();
+      const { data } = await supabase.auth.getSession();
+      const token = data.session?.access_token;
+      if (token) {
+        const res = await fetch(`/api/v1/places/${encodeURIComponent(place.id)}/reviews`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${token}`,
+          },
+          body: JSON.stringify({ rating: chosenRating, comment: commentText }),
+        });
+        if (res.ok) {
+          const json = (await res.json()) as {
+            review?: { id: string; author_name: string; rating: number; comment: string; created_at: string };
+          };
+          if (json.review) {
+            savedReview = {
+              id: json.review.id,
+              author: json.review.author_name,
+              rating: json.review.rating,
+              text: json.review.comment,
+              date: 'الآن',
+            };
+          }
+        }
+      }
+    } catch {
+      // Guest fallback below
+    }
+
+    const nextEntry: LocalReview = savedReview ?? {
+      id: `rev-${Date.now()}`,
+      author: 'زائر طريق',
+      rating: chosenRating,
+      text: commentText,
+      date: 'الآن',
+    };
+
+    const nextReviews: LocalReview[] = [nextEntry, ...reviews];
     setReviews(nextReviews);
     try {
       window.localStorage.setItem(
@@ -1038,7 +1134,38 @@ export function PlaceDetailDrawer({
           </section>
         )}
 
-        <PlaceAccessibilitySpecs place={place} accessibilityNeed={accessibilityNeed} />
+        <PlaceAccessibilitySpecs
+          place={{
+            ...place,
+            last_verified_at: trustMeta.last_verified_at,
+            has_sign_language_or_written_support: trustMeta.has_sign_language_or_written_support,
+            has_visual_signage: trustMeta.has_visual_signage,
+          }}
+          accessibilityNeed={accessibilityNeed}
+        />
+
+        {trustMeta.photos.length > 0 && (
+          <section
+            aria-label="صور ميدانية موثقة للمدخل والمنحدر"
+            className="rounded-2xl border border-slate-900/10 bg-white/75 p-3.5 backdrop-blur-md"
+          >
+            <p className="mb-2 text-xs font-extrabold text-slate-900">
+              صور ميدانية موثقة للمدخل والمنحدر
+            </p>
+            <div className="grid grid-cols-2 gap-2">
+              {trustMeta.photos.map((photo) => (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  key={photo.id}
+                  src={photo.photo_url}
+                  alt={`صورة موثقة لمدخل ${place.name_ar}`}
+                  className="h-24 w-full rounded-xl object-cover"
+                  loading="lazy"
+                />
+              ))}
+            </div>
+          </section>
+        )}
 
         {/* Static Coordinate Preview + Focus Main Map */}
         <div className="overflow-hidden rounded-3xl border border-slate-900/10 bg-white/75 backdrop-blur-md">

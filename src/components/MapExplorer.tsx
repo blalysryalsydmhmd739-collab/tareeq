@@ -86,6 +86,9 @@ export interface ExplorerPlace {
   kids_friendly?: boolean;
   kid_friendly?: boolean;
   is_sensory_quiet?: boolean;
+  has_sign_language_or_written_support?: boolean;
+  has_visual_signage?: boolean;
+  last_verified_at?: string | null;
   category?: PlaceCategory;
   formatted_address?: string;
   parkingLot?: ExplorerParking;

@@ -5,34 +5,45 @@ const AI_SUMMARY_TTL_SECONDS = 24 * 60 * 60; // 24 hours in seconds (86,400s)
 
 declare global {
   var _tareeqMongoClientPromise: Promise<MongoClient> | undefined;
+  var _tareeqMongoCooldownUntil: number | undefined;
   var _tareeqMongoTtsIndexEnsured: boolean | undefined;
   var _tareeqMongoAiSummaryIndexEnsured: boolean | undefined;
 }
 
+const MONGO_FAILURE_COOLDOWN_MS = 60_000;
+
 /**
  * Returns a serverless-safe singleton MongoClient promise cached on `globalThis`
- * with a short connection timeout so that offline/unreachable MongoDB instances
- * fail immediately without blocking serverless execution.
+ * with a short connection timeout and failure cooldown so unreachable MongoDB
+ * instances fail fast without blocking serverless execution.
  */
 export function getMongoClientPromise(): Promise<MongoClient> {
   if (typeof window !== 'undefined') {
     throw new Error('MongoDB client must never be imported or called in browser bundles.');
   }
 
-  const uri = process.env.MONGODB_URI;
+  const uri = process.env.MONGODB_URI?.trim();
   if (!uri) {
-    throw new Error('Missing MONGODB_URI environment variable.');
+    return Promise.reject(new Error('Missing MONGODB_URI environment variable.'));
+  }
+
+  if (
+    globalThis._tareeqMongoCooldownUntil &&
+    Date.now() < globalThis._tareeqMongoCooldownUntil
+  ) {
+    return Promise.reject(new Error('MongoDB temporarily skipped during cooldown.'));
   }
 
   if (!globalThis._tareeqMongoClientPromise) {
     const client = new MongoClient(uri, {
       maxPoolSize: 10,
-      serverSelectionTimeoutMS: 2000,
-      connectTimeoutMS: 2000,
+      serverSelectionTimeoutMS: 800,
+      connectTimeoutMS: 800,
     });
 
     globalThis._tareeqMongoClientPromise = client.connect().catch((error) => {
       globalThis._tareeqMongoClientPromise = undefined;
+      globalThis._tareeqMongoCooldownUntil = Date.now() + MONGO_FAILURE_COOLDOWN_MS;
       throw error;
     });
   }

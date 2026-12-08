@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   Download,
   Hash,
@@ -17,6 +17,7 @@ import {
   validateFamilyQrPayload,
   type QrPayload,
 } from '@/lib/family-qr';
+import { getSupabaseBrowserClient } from '@/lib/supabase';
 
 interface LinkedChild {
   token: string;
@@ -40,12 +41,43 @@ export function FamilyQrLinker({
   const [linkedChildren, setLinkedChildren] = useState<LinkedChild[]>([]);
   const [activeTab, setActiveTab] = useState<'qr' | 'otp' | 'manual'>('qr');
 
+  const getToken = async (): Promise<string | null> => {
+    try {
+      const supabase = getSupabaseBrowserClient();
+      const { data } = await supabase.auth.getSession();
+      return data.session?.access_token ?? null;
+    } catch {
+      return null;
+    }
+  };
+
+  useEffect(() => {
+    let active = true;
+    getToken().then((token) => {
+      if (!token || !active) return;
+      fetch('/api/v1/family/links', {
+        headers: { Authorization: `Bearer ${token}` },
+      })
+        .then((res) => (res.ok ? (res.json() as Promise<{ links?: LinkedChild[] }>) : { links: [] }))
+        .then((json) => {
+          if (active && Array.isArray(json.links)) {
+            setLinkedChildren(json.links);
+          }
+        })
+        .catch(() => {});
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
+
   const handleGenerateQr = async () => {
     const now = Date.now();
     const expiresAt = now + THREE_DAYS_MS;
     const token = crypto.randomUUID();
+    const code = token.slice(0, 6).toUpperCase();
     const payload: QrPayload = {
-      token,
+      token: code,
       childName: currentUserName,
       createdAt: now,
       expiresAt,
@@ -59,9 +91,59 @@ export function FamilyQrLinker({
     });
 
     setQrDataUrl(url);
-    setShortCode(token.slice(0, 6).toUpperCase());
+    setShortCode(code);
     setQrExpiresAt(expiresAt);
     setScanStatus(null);
+
+    const accessToken = await getToken();
+    if (accessToken) {
+      await fetch('/api/v1/family/links', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${accessToken}`,
+        },
+        body: JSON.stringify({
+          action: 'register_code',
+          pairing_code: code,
+          child_name: currentUserName,
+          expires_at: expiresAt,
+        }),
+      }).catch(() => {});
+    }
+  };
+
+  const pairCodeWithBackend = async (code: string, fallbackName: string, fallbackExpires: number) => {
+    const accessToken = await getToken();
+    if (!accessToken) {
+      setScanStatus('يرجى تسجيل الدخول أولاً لإتمام الربط العائلي.');
+      return;
+    }
+    const res = await fetch('/api/v1/family/links', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${accessToken}`,
+      },
+      body: JSON.stringify({
+        action: 'pair_code',
+        pairing_code: code,
+      }),
+    });
+    const json = (await res.json()) as { link?: LinkedChild; error?: string };
+    if (!res.ok || !json.link) {
+      setScanStatus(json.error || 'كود الربط غير موجود أو انتهت صلاحيته.');
+      return;
+    }
+    const linked = json.link ?? {
+      token: code,
+      childName: fallbackName,
+      lastPlace: 'لم تتم مشاركة موقع بعد',
+      expiresAt: fallbackExpires,
+    };
+    setLinkedChildren((prev) => [linked, ...prev.filter((c) => c.token !== linked.token)]);
+    setManualCode('');
+    setScanStatus('تم ربط حساب الطفل بنجاح.');
   };
 
   const handleManualPair = (e: React.FormEvent) => {
@@ -71,19 +153,7 @@ export function FamilyQrLinker({
       setScanStatus('يرجى إدخال كود ربط مكون من 6 أحرف أو أرقام.');
       return;
     }
-
-    const expiresAt = Date.now() + THREE_DAYS_MS;
-    setLinkedChildren((prev) => [
-      {
-        token: cleaned,
-        childName: `حساب طفل (${cleaned})`,
-        lastPlace: 'مكتبة الإسكندرية (مجهز بالكامل)',
-        expiresAt,
-      },
-      ...prev.filter((c) => c.token !== cleaned),
-    ]);
-    setManualCode('');
-    setScanStatus('تم ربط حساب الطفل بالكود بنجاح.');
+    void pairCodeWithBackend(cleaned, `حساب طفل (${cleaned})`, Date.now() + THREE_DAYS_MS);
   };
 
   const handleScanImageFile = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -119,16 +189,11 @@ export function FamilyQrLinker({
           return;
         }
 
-        setLinkedChildren((prev) => [
-          {
-            token: result.payload.token,
-            childName: result.payload.childName || 'طفل طريق',
-            lastPlace: 'مكتبة الإسكندرية (مجهز بالكامل)',
-            expiresAt: result.payload.expiresAt,
-          },
-          ...prev.filter((c) => c.token !== result.payload.token),
-        ]);
-        setScanStatus('تم ربط حساب الطفل بنجاح عبر رمز QR.');
+        await pairCodeWithBackend(
+          result.payload.token.slice(0, 6).toUpperCase(),
+          result.payload.childName || 'طفل طريق',
+          result.payload.expiresAt
+        );
       };
       img.src = reader.result as string;
     };
@@ -136,8 +201,15 @@ export function FamilyQrLinker({
     e.target.value = '';
   };
 
-  const handleUnlink = (token: string) => {
+  const handleUnlink = async (token: string) => {
     setLinkedChildren((prev) => prev.filter((c) => c.token !== token));
+    const accessToken = await getToken();
+    if (accessToken) {
+      await fetch(`/api/v1/family/links?code=${encodeURIComponent(token)}`, {
+        method: 'DELETE',
+        headers: { Authorization: `Bearer ${accessToken}` },
+      }).catch(() => {});
+    }
   };
 
   return (

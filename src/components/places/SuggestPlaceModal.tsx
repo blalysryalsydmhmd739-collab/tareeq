@@ -5,6 +5,7 @@ import { FileCheck, PlusCircle, ShieldAlert, X } from 'lucide-react';
 import { LiquidSegmentedControl } from '@/components/ui/LiquidSegmentedControl';
 import { useAccessibility } from '@/context/AccessibilityContext';
 import { handleLiquidPointerMove } from '@/lib/liquid-pointer';
+import { getSupabaseBrowserClient } from '@/lib/supabase';
 
 export function SuggestPlaceModal() {
   const { themeMode } = useAccessibility();
@@ -17,6 +18,8 @@ export function SuggestPlaceModal() {
   const [tier, setTier] = useState<'accessible' | 'partial'>('accessible');
   const [proofFile, setProofFile] = useState<File | null>(null);
   const [agreedPolicy, setAgreedPolicy] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [submittedMsg, setSubmittedMsg] = useState<string | null>(null);
 
   useEffect(() => {
@@ -26,16 +29,72 @@ export function SuggestPlaceModal() {
     else if (!isOpen && dialog.open) dialog.close();
   }, [isOpen]);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!nameAr.trim() || !agreedPolicy) return;
-    setSubmittedMsg(
-      'تم استلام اقتراح المكان بنجاح! سيقوم فريق طريق بمراجعة مستند الإثبات وإضافته قريباً.'
-    );
-    setNameAr('');
-    setAddress('');
-    setProofFile(null);
-    setAgreedPolicy(false);
+    if (!nameAr.trim() || !address.trim() || !agreedPolicy || isSubmitting) return;
+    setIsSubmitting(true);
+    setErrorMsg(null);
+    setSubmittedMsg(null);
+
+    try {
+      const supabase = getSupabaseBrowserClient();
+      const { data: sessionData } = await supabase.auth.getSession();
+      const token = sessionData.session?.access_token;
+
+      if (!token) {
+        setErrorMsg('يرجى تسجيل الدخول أولاً لإرسال اقتراح مكان جديد.');
+        setIsSubmitting(false);
+        return;
+      }
+
+      let photoUrl: string | null = null;
+      if (proofFile) {
+        const formData = new FormData();
+        formData.append('file', proofFile);
+        const uploadRes = await fetch('/api/v1/reports/upload', {
+          method: 'POST',
+          headers: { Authorization: `Bearer ${token}` },
+          body: formData,
+        });
+        if (uploadRes.ok) {
+          const uploadJson = (await uploadRes.json()) as { url?: string };
+          photoUrl = uploadJson.url ?? null;
+        }
+      }
+
+      const res = await fetch('/api/v1/places/suggest', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({
+          name_ar: nameAr.trim(),
+          address_ar: address.trim(),
+          accessibility_tier: tier,
+          has_ramp: tier === 'accessible',
+          photo_url: photoUrl,
+        }),
+      });
+
+      const json = (await res.json()) as { message?: string; error?: string };
+      if (!res.ok) {
+        setErrorMsg(json.error ?? 'تعذر إرسال اقتراح المكان.');
+        return;
+      }
+
+      setSubmittedMsg(
+        json.message ?? 'تم استلام اقتراح المكان بنجاح! سيقوم فريق طريق بمراجعته وإضافته قريباً.'
+      );
+      setNameAr('');
+      setAddress('');
+      setProofFile(null);
+      setAgreedPolicy(false);
+    } catch {
+      setErrorMsg('حدث خطأ في الاتصال بالخادم.');
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   return (
@@ -96,8 +155,8 @@ export function SuggestPlaceModal() {
               أو مستند رسمي يثبت التهيئة).
             </li>
             <li>
-              تُفرض <strong>رسوم رمزية كدعم لاستمرارية الموقع</strong> وتغطية
-              تكاليف المراجعة الميدانية والخرائط.
+              تتم مراجعة كل اقتراح ميدانياً من فريق طريق مجاناً لضمان دقة
+              بيانات الإتاحة للمستخدمين.
             </li>
           </ul>
         </div>
@@ -174,8 +233,14 @@ export function SuggestPlaceModal() {
               onChange={(e) => setAgreedPolicy(e.target.checked)}
               className="h-5 w-5"
             />
-            <span>أوافق على سياسة الإضافة وتقديم ورق الإثبات والرسوم الرمزية لدعم الموقع</span>
+            <span>أوافق على سياسة الإضافة وتقديم بيانات حقيقية وصورة إثبات التهيئة</span>
           </label>
+
+          {errorMsg && (
+            <p role="alert" className="text-sm font-bold text-red-700">
+              {errorMsg}
+            </p>
+          )}
 
           {submittedMsg && (
             <p role="status" className="text-sm font-bold text-emerald-800">
@@ -185,9 +250,10 @@ export function SuggestPlaceModal() {
 
           <button
             type="submit"
-            className="liquid-sheen min-h-[48px] rounded-2xl bg-[#111111] px-4 font-extrabold text-white shadow-md hover:bg-black"
+            disabled={isSubmitting}
+            className="liquid-sheen min-h-[48px] rounded-2xl bg-[#111111] px-4 font-extrabold text-white shadow-md hover:bg-black disabled:opacity-60"
           >
-            إرسال اقتراح المكان
+            {isSubmitting ? 'جاري الإرسال...' : 'إرسال اقتراح المكان'}
           </button>
         </form>
       </dialog>

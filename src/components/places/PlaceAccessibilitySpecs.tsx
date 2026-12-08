@@ -1,8 +1,19 @@
 'use client';
 
 import React from 'react';
-import { AlertTriangle, CheckCircle2, MessageSquare, ShieldCheck } from 'lucide-react';
+import {
+  AlertTriangle,
+  CheckCircle2,
+  Clock3,
+  MessageSquare,
+  ShieldCheck,
+} from 'lucide-react';
 import type { ExplorerPlace } from '@/components/MapExplorer';
+import { StaffCommunicationCard } from '@/components/places/StaffCommunicationCard';
+import {
+  formatLastVerifiedAr,
+  getHearingSupportStatus,
+} from '@/lib/accessibility-specs';
 
 interface PlaceAccessibilitySpecsProps {
   place: ExplorerPlace;
@@ -13,30 +24,48 @@ export function PlaceAccessibilitySpecs({
   place,
   accessibilityNeed,
 }: PlaceAccessibilitySpecsProps) {
+  const hearingStatus = getHearingSupportStatus(place);
+  const verifiedLabel = formatLastVerifiedAr(place.last_verified_at);
+
   return (
     <>
       {accessibilityNeed === 'hearing' && (
         <div
           role="status"
-          className="rounded-2xl border border-slate-900/15 bg-white/80 p-4 shadow-xs backdrop-blur-md"
+          className="space-y-3 rounded-2xl border border-slate-900/15 bg-white/80 p-4 shadow-xs backdrop-blur-md"
         >
-          <p className="mb-2 text-sm font-extrabold text-slate-950">
+          <p className="text-sm font-extrabold text-slate-950">
             قائمة التحقق البصرية السريعة
           </p>
           <ul className="space-y-2 text-sm font-bold text-slate-900">
             <li className="flex items-center gap-2">
-              <CheckCircle2 className="h-5 w-5 shrink-0 text-emerald-700" aria-hidden="true" />
+              {place.has_ramp ? (
+                <CheckCircle2 className="h-5 w-5 shrink-0 text-emerald-700" aria-hidden="true" />
+              ) : (
+                <AlertTriangle className="h-5 w-5 shrink-0 text-amber-600" aria-hidden="true" />
+              )}
               <span>{place.has_ramp ? 'مدخل مستوٍ بدون درج' : 'تحقق من وجود درج عند المدخل'}</span>
             </li>
             <li className="flex items-center gap-2">
-              <MessageSquare className="h-5 w-5 shrink-0 text-slate-900" aria-hidden="true" />
-              <span>تواصل كتابي / إشارة متاح</span>
+              <MessageSquare
+                className={`h-5 w-5 shrink-0 ${
+                  hearingStatus.signLanguageConfirmed ? 'text-emerald-700' : 'text-amber-600'
+                }`}
+                aria-hidden="true"
+              />
+              <span>{hearingStatus.signLanguageLabel}</span>
             </li>
             <li className="flex items-center gap-2">
-              <ShieldCheck className="h-5 w-5 shrink-0 text-slate-900" aria-hidden="true" />
-              <span>لوحات إرشادية بصرية واضحة</span>
+              <ShieldCheck
+                className={`h-5 w-5 shrink-0 ${
+                  hearingStatus.visualSignageConfirmed ? 'text-emerald-700' : 'text-amber-600'
+                }`}
+                aria-hidden="true"
+              />
+              <span>{hearingStatus.visualSignageLabel}</span>
             </li>
           </ul>
+          <StaffCommunicationCard placeName={place.name_ar} />
         </div>
       )}
 
@@ -54,7 +83,7 @@ export function PlaceAccessibilitySpecs({
       )}
 
       <div className="rounded-2xl border border-slate-900/10 bg-white/75 p-4 text-slate-900 shadow-xs backdrop-blur-md">
-        <div className="flex items-center justify-between gap-2">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           {place.accessibility_tier === 'accessible' ? (
             <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-100 px-3 py-1 text-xs font-bold text-emerald-900">
               <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
@@ -66,8 +95,12 @@ export function PlaceAccessibilitySpecs({
               <span>شبه مجهز</span>
             </span>
           )}
-          <span className="text-xs font-semibold text-slate-600">
-            {place.lat.toFixed(4)}, {place.lng.toFixed(4)}
+          <span
+            data-testid="place-last-verified"
+            className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2.5 py-1 text-[11px] font-bold text-slate-700"
+          >
+            <Clock3 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+            <span>{verifiedLabel}</span>
           </span>
         </div>
 
@@ -93,6 +126,12 @@ export function PlaceAccessibilitySpecs({
             <span>{place.has_parking ? 'موقف مخصص' : 'موقف غير مؤكد'}</span>
           </span>
         </div>
+
+        {accessibilityNeed !== 'hearing' && (
+          <div className="mt-3">
+            <StaffCommunicationCard placeName={place.name_ar} />
+          </div>
+        )}
       </div>
     </>
   );
