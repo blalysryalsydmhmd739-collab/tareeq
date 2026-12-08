@@ -1,6 +1,9 @@
 import { describe, expect, it, vi } from 'vitest';
 import {
+  AUDIO_CONSTRAINTS,
+  filterWhisperResponse,
   getMicPermissionState,
+  isWhisperHallucination,
   MIC_DENIED_MESSAGE_AR,
   requestMicPermissionAndStart,
   startMediaRecorderFallback,
@@ -42,7 +45,7 @@ describe('voice-search microphone permission flow', () => {
 
     const rec = await requestMicPermissionAndStart(MockSpeechRecognition, 'ar');
 
-    expect(getUserMediaMock).toHaveBeenCalledWith({ audio: true });
+    expect(getUserMediaMock).toHaveBeenCalledWith(AUDIO_CONSTRAINTS);
     expect(stopMock).toHaveBeenCalledTimes(1);
     expect(rec.lang).toBe('ar-EG');
     expect(callOrder).toEqual(['getUserMedia', 'track.stop', 'recognition.start']);
@@ -119,7 +122,9 @@ describe('voice-search microphone permission flow', () => {
       onstop: (() => void) | null = null;
       start() {
         this.state = 'recording';
-        this.ondataavailable?.({ data: new Blob(['audio'], { type: 'audio/webm' }) });
+        this.ondataavailable?.({
+          data: new Blob([new Uint8Array(4096)], { type: 'audio/webm' }),
+        });
       }
       stop() {
         this.state = 'inactive';
@@ -166,5 +171,52 @@ describe('voice-search microphone permission flow', () => {
     expect(onError).not.toHaveBeenCalled();
 
     vi.unstubAllGlobals();
+  });
+});
+
+describe('Whisper hallucination filtering', () => {
+  it('rejects known Arabic subtitle hallucinations such as "ترجمة نانسي قنقر"', () => {
+    expect(isWhisperHallucination('ترجمة نانسي قنقر')).toBe(true);
+    expect(isWhisperHallucination('ترجمه فلان')).toBe(true);
+    expect(isWhisperHallucination('اشترك في القناة')).toBe(true);
+    expect(isWhisperHallucination('شكراً للمشاهدة')).toBe(true);
+    expect(isWhisperHallucination('بنك مصر')).toBe(false);
+
+    expect(filterWhisperResponse({ text: 'ترجمة نانسي قنقر' })).toEqual({
+      transcript: '',
+      noSpeech: true,
+    });
+  });
+
+  it('rejects segments with high no_speech_prob or low avg_logprob', () => {
+    expect(
+      filterWhisperResponse({
+        text: 'ترجمة نانسي قنقر',
+        segments: [{ text: 'ترجمة نانسي قنقر', no_speech_prob: 0.2, avg_logprob: -0.3 }],
+      })
+    ).toEqual({ transcript: '', noSpeech: true });
+
+    expect(
+      filterWhisperResponse({
+        text: 'بنك مصر',
+        segments: [{ text: 'بنك مصر', no_speech_prob: 0.75, avg_logprob: -0.3 }],
+      })
+    ).toEqual({ transcript: '', noSpeech: true });
+
+    expect(
+      filterWhisperResponse({
+        text: 'بنك مصر',
+        segments: [{ text: 'بنك مصر', no_speech_prob: 0.1, avg_logprob: -1.5 }],
+      })
+    ).toEqual({ transcript: '', noSpeech: true });
+  });
+
+  it('keeps valid Arabic speech segments', () => {
+    expect(
+      filterWhisperResponse({
+        text: 'بنك مصر',
+        segments: [{ text: 'بنك مصر', no_speech_prob: 0.1, avg_logprob: -0.25 }],
+      })
+    ).toEqual({ transcript: 'بنك مصر', noSpeech: false });
   });
 });

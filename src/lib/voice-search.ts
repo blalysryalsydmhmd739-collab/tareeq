@@ -19,6 +19,62 @@ export async function getMicPermissionState(): Promise<'granted' | 'denied' | 'p
   return 'prompt';
 }
 
+export const AUDIO_CONSTRAINTS: MediaStreamConstraints = {
+  audio: {
+    echoCancellation: true,
+    noiseSuppression: true,
+    autoGainControl: true,
+  },
+};
+
+export interface WhisperSegment {
+  text?: string;
+  no_speech_prob?: number;
+  avg_logprob?: number;
+}
+
+export interface WhisperVerboseResponse {
+  text?: string;
+  segments?: WhisperSegment[];
+}
+
+const ARABIC_HALLUCINATION_RE = /^(ترجمة|ترجمه|اشترك في القناة|شكراً للمشاهدة)/;
+
+export function isWhisperHallucination(text: string): boolean {
+  const trimmed = text.trim();
+  if (!trimmed) return true;
+  return ARABIC_HALLUCINATION_RE.test(trimmed);
+}
+
+export function filterWhisperResponse(
+  data: WhisperVerboseResponse
+): { transcript: string; noSpeech: boolean } {
+  if (Array.isArray(data.segments) && data.segments.length > 0) {
+    const validSegments = data.segments.filter((seg) => {
+      if (typeof seg.no_speech_prob === 'number' && seg.no_speech_prob > 0.6) {
+        return false;
+      }
+      if (typeof seg.avg_logprob === 'number' && seg.avg_logprob < -1.0) {
+        return false;
+      }
+      const segText = seg.text?.trim() ?? '';
+      return segText.length > 0 && !isWhisperHallucination(segText);
+    });
+
+    const joined = validSegments.map((s) => s.text?.trim() ?? '').join(' ').trim();
+    if (!joined || isWhisperHallucination(joined)) {
+      return { transcript: '', noSpeech: true };
+    }
+    return { transcript: joined, noSpeech: false };
+  }
+
+  const raw = data.text?.trim() ?? '';
+  if (!raw || isWhisperHallucination(raw)) {
+    return { transcript: '', noSpeech: true };
+  }
+  return { transcript: raw, noSpeech: false };
+}
+
 export interface SpeechRecognitionLike {
   lang: string;
   interimResults: boolean;
@@ -52,14 +108,14 @@ export async function requestMicPermissionAndStart(
     typeof navigator !== 'undefined' &&
     navigator.mediaDevices?.getUserMedia
   ) {
-    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    const stream = await navigator.mediaDevices.getUserMedia(AUDIO_CONSTRAINTS);
     stream.getTracks().forEach((track) => track.stop());
     await new Promise((resolve) => setTimeout(resolve, 150));
   }
 
   const recognition = new SpeechRecCtor();
   recognition.lang = preferredLanguage === 'en' ? 'en-US' : 'ar-EG';
-  recognition.interimResults = false;
+  recognition.interimResults = true;
   recognition.maxAlternatives = 1;
   configure?.(recognition);
   recognition.start();
@@ -85,7 +141,7 @@ export async function startMediaRecorderFallback(
     onError: (message: string) => void;
     onEnd: () => void;
   },
-  maxDurationMs = 6000
+  maxDurationMs = 5000
 ): Promise<MediaRecorderSession> {
   if (
     typeof navigator === 'undefined' ||
@@ -95,7 +151,7 @@ export async function startMediaRecorderFallback(
     throw new Error('MediaRecorderNotSupported');
   }
 
-  const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+  const stream = await navigator.mediaDevices.getUserMedia(AUDIO_CONSTRAINTS);
   const mimeType = MediaRecorder.isTypeSupported('audio/webm') ? 'audio/webm' : '';
   const recorder = mimeType ? new MediaRecorder(stream, { mimeType }) : new MediaRecorder(stream);
   const chunks: BlobPart[] = [];
@@ -120,7 +176,7 @@ export async function startMediaRecorderFallback(
 
     try {
       const blob = new Blob(chunks, { type: recorder.mimeType || 'audio/webm' });
-      if (blob.size === 0) {
+      if (blob.size < 3072) {
         callbacks.onError('لم يتم سماع صوت، حاول التحدث بوضوح مرة أخرى.');
         callbacks.onEnd();
         return;
@@ -149,9 +205,9 @@ export async function startMediaRecorderFallback(
         return;
       }
 
-      const data = (await res.json()) as { transcript?: string };
+      const data = (await res.json()) as { transcript?: string; noSpeech?: boolean };
       const text = data.transcript?.trim() ?? '';
-      if (text) {
+      if (text && !data.noSpeech) {
         callbacks.onTranscript(normalizeVoiceTranscript(text));
       } else {
         callbacks.onError('لم يتم سماع صوت، حاول التحدث بوضوح مرة أخرى.');

@@ -2,7 +2,20 @@
 
 > **Mandatory:** read this file first at the start of every session, and update it before finishing.
 
-## 0. Latest Session: Transit Map Graphify Redesign & Supabase UTF-8 Fix (`/transit-map`)
+## 0. Latest Session: Voice Search Whisper Hallucination Fix (`/api/v1/ai/transcribe` & `src/lib/voice-search.ts`)
+
+- [x] **Whisper Hallucination Filtering (`src/app/api/v1/ai/transcribe/route.ts`, `src/lib/voice-search.ts`)**:
+  - Configured Groq Whisper (`whisper-large-v3-turbo`) with `temperature: "0"`, `language: "ar"`, `response_format: "verbose_json"`, and an Egyptian Alexandria domain `prompt`.
+  - Added `filterWhisperResponse()` and `isWhisperHallucination()` to reject silent/low-confidence segments (`no_speech_prob > 0.6` or `avg_logprob < -1.0`) and Arabic subtitle hallucinations (e.g. `"ترجمة نانسي قنقر"`, `"اشترك في القناة"`, `"شكراً للمشاهدة"`), returning `{ transcript: "", noSpeech: true }`.
+- [x] **Mic Capture & Web Speech Priority (`src/lib/voice-search.ts`)**:
+  - Enforced `AUDIO_CONSTRAINTS` (`echoCancellation`, `noiseSuppression`, `autoGainControl`) in `getUserMedia`, prioritized native `SpeechRecognition` (`ar-EG`, `interimResults: true`), and rejected `< 3KB` silent blobs in `startMediaRecorderFallback()`.
+- [x] **Unit Tests (`tests/unit/voice-search.test.ts`)**:
+  - Updated mic permission & MediaRecorder tests and added Whisper hallucination filtering tests (`"ترجمة نانسي قنقر"` → `noSpeech: true`).
+  - Verified `npx tsc --noEmit`, `npm test` (34/34 files, 148/148 tests passing), and `npm run build`.
+
+---
+
+## 0.1. Previous Session: Transit Map Graphify Redesign & Supabase UTF-8 Fix (`/transit-map`)
 
 ### 1. Live Supabase UTF-8 & Hub Simplification (Complete)
 - [x] **Created & applied `supabase/migrations/024_fix_utf8_and_simplify_hubs.sql`** to live Supabase (`kmnbdcdkbxmtveugajbz`):
