@@ -171,6 +171,25 @@ export function SearchFilterBar({
     }
   };
 
+  const handleVoiceCaptureError = async (err: unknown, fallbackMessage: string) => {
+    const name = err instanceof Error ? err.name : '';
+    const message = err instanceof Error ? err.message : String(err);
+    console.warn('[voice-search]', name, message);
+
+    if (name === 'NotAllowedError' || name === 'PermissionDeniedError' || name === 'NotFoundError') {
+      const perm = await getMicPermissionState();
+      if (perm === 'denied') {
+        setVoicePermissionDenied(true);
+        setVoiceMessage(MIC_DENIED_MESSAGE_AR);
+      } else {
+        setVoiceMessage('تعذر الوصول للميكروفون من نظام التشغيل أو لا يوجد ميكروفون متصل.');
+      }
+    } else {
+      setVoiceMessage(fallbackMessage);
+    }
+    setIsListening(false);
+  };
+
   const startRecorderFallback = async () => {
     try {
       setIsListening(true);
@@ -191,14 +210,7 @@ export function SearchFilterBar({
       });
       mediaRecorderRef.current = session;
     } catch (err) {
-      const name = err instanceof Error ? err.name : '';
-      if (name === 'NotAllowedError' || name === 'PermissionDeniedError') {
-        setVoicePermissionDenied(true);
-        setVoiceMessage(MIC_DENIED_MESSAGE_AR);
-      } else {
-        setVoiceMessage('متصفحك لا يدعم البحث الصوتي.');
-      }
-      setIsListening(false);
+      await handleVoiceCaptureError(err, 'متصفحك لا يدعم البحث الصوتي.');
     }
   };
 
@@ -277,14 +289,7 @@ export function SearchFilterBar({
       );
       recognitionRef.current = recognition as unknown as BrowserSpeechRecognition;
     } catch (err) {
-      const name = err instanceof Error ? err.name : '';
-      if (name === 'NotAllowedError' || name === 'PermissionDeniedError') {
-        setVoicePermissionDenied(true);
-        setVoiceMessage(MIC_DENIED_MESSAGE_AR);
-      } else {
-        setVoiceMessage('تعذر تشغيل الميكروفون، تأكد من توصيله.');
-      }
-      setIsListening(false);
+      await handleVoiceCaptureError(err, 'تعذر تشغيل الميكروفون، تأكد من توصيله.');
     }
   };
 
