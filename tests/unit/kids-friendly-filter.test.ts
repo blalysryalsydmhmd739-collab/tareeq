@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import {
   filterPlacesByFeatures,
   isKidFriendlyPlace,
-} from '@/lib/places-service';
+} from '@/lib/places-filtering';
 import alexandriaPlaces from '@/data/alexandria-places.json';
 
 describe('kids_friendly filter', () => {

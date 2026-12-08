@@ -46,6 +46,7 @@ import type { TripSegment } from '@/hooks/useLiveTripTracker';
 import { formatPlaceSpeechSummary, formatTransitNarration, usePlaceSpeech } from '@/hooks/usePlaceSpeech';
 import { isFavoritePlace, toggleFavoriteWithSync } from '@/lib/favorites';
 import { buildGoogleMapsDirectionsUrl } from '@/lib/geo-directions';
+import { haversineMeters } from '@/lib/geo-utils';
 import { getSupabaseBrowserClient } from '@/lib/supabase';
 
 // Code-split heavy modals, forms, and animation components on demand
@@ -554,16 +555,10 @@ export function PlaceDetailDrawer({
   const directionsUrl = `https://www.google.com/maps/dir/?api=1&destination=${place.lat},${place.lng}`;
 
   // Check if user is already at destination (within 30m)
-  const distanceToPlace = React.useMemo(() => {
-    const R = 6371000;
-    const toRad = (deg: number) => (deg * Math.PI) / 180;
-    const dLat = toRad(place.lat - userCenter.lat);
-    const dLng = toRad(place.lng - userCenter.lng);
-    const a =
-      Math.sin(dLat / 2) ** 2 +
-      Math.cos(toRad(userCenter.lat)) * Math.cos(toRad(place.lat)) * Math.sin(dLng / 2) ** 2;
-    return Math.round(2 * R * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a)));
-  }, [place.lat, place.lng, userCenter.lat, userCenter.lng]);
+  const distanceToPlace = React.useMemo(
+    () => Math.round(haversineMeters(userCenter.lat, userCenter.lng, place.lat, place.lng)),
+    [place.lat, place.lng, userCenter.lat, userCenter.lng]
+  );
 
   const isAtDestination = distanceToPlace <= 30;
 

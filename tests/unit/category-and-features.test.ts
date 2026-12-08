@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   filterPlacesByFeatures,
   mapCategoryToGoogleIncludedTypes,
-} from '@/lib/places-service';
+} from '@/lib/places-filtering';
 
 describe('Category Mapping & Feature Filtering', () => {
   it('maps categories to official Google Places API (New) includedTypes', () => {

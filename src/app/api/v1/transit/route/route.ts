@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
+import { haversineMeters } from '@/lib/geo-utils';
 import { getSupabaseServerClient } from '@/lib/supabase';
 
 const transitQuerySchema = z.object({
@@ -443,17 +444,6 @@ export function computeLastDepartureAlert(
   };
 }
 
-function haversineM(lat1: number, lng1: number, lat2: number, lng2: number): number {
-  const R = 6371000;
-  const toRad = (d: number) => (d * Math.PI) / 180;
-  const dLat = toRad(lat2 - lat1);
-  const dLng = toRad(lng2 - lng1);
-  const a =
-    Math.sin(dLat / 2) ** 2 +
-    Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLng / 2) ** 2;
-  return Math.round(2 * R * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a)));
-}
-
 async function findNearestStop(
   lat: number,
   lng: number,
@@ -490,7 +480,7 @@ async function findNearestStop(
   const candidates = FALLBACK_STOPS.filter((s) => !excludeStopId || s.id !== excludeStopId)
     .map((s) => ({
       ...s,
-      distance_m: haversineM(lat, lng, s.lat, s.lng),
+      distance_m: Math.round(haversineMeters(lat, lng, s.lat, s.lng)),
     }))
     .filter((s) => !wheelchairOnly || s.is_wheelchair_accessible)
     .sort((a, b) => a.distance_m - b.distance_m);
@@ -503,7 +493,9 @@ async function findNearestStop(
   return (
     candidates[0] ?? {
       ...FALLBACK_STOPS[0],
-      distance_m: haversineM(lat, lng, FALLBACK_STOPS[0].lat, FALLBACK_STOPS[0].lng),
+      distance_m: Math.round(
+        haversineMeters(lat, lng, FALLBACK_STOPS[0].lat, FALLBACK_STOPS[0].lng)
+      ),
     }
   );
 }
@@ -567,7 +559,9 @@ function buildRouteOption(
 
   // Taxi recommendation logic
   const maxComfortableWalkM = (need === 'wheelchair' || need === 'sensory') ? 300 : 450;
-  const directDistanceM = haversineM(originLat, originLng, destLat, destLng);
+  const directDistanceM = Math.round(
+    haversineMeters(originLat, originLng, destLat, destLng)
+  );
   const directDistanceKm = (directDistanceM / 1000).toFixed(1);
   
   let taxiRecommended = false;
@@ -637,7 +631,9 @@ export async function GET(request: NextRequest) {
   const { originLat, originLng, destLat, destLng, need } = parsed.data;
   const wheelchairOnly = need === 'wheelchair';
 
-  const directDistanceM = haversineM(originLat, originLng, destLat, destLng);
+  const directDistanceM = Math.round(
+    haversineMeters(originLat, originLng, destLat, destLng)
+  );
   let googleTransitUrl = `https://www.google.com/maps/dir/?api=1&destination=${destLat},${destLng}&travelmode=walking`;
   if (directDistanceM >= 50) {
     googleTransitUrl += `&origin=${originLat},${originLng}`;

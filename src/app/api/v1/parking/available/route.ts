@@ -1,7 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import alexandriaParkingJson from '@/data/alexandria-parking.json';
-import { deduplicateParkingLots } from '@/lib/geo-utils';
-import { haversineDistanceMeters } from '@/lib/places-service';
+import { deduplicateParkingLots, haversineMeters } from '@/lib/geo-utils';
 import { getSupabaseServerClient } from '@/lib/supabase';
 import { availableParkingQuerySchema } from '@/lib/validators';
 
@@ -108,7 +107,7 @@ export async function GET(request: NextRequest) {
       )
         .map((lot) => ({
           ...lot,
-          distance_m: haversineDistanceMeters(lat, lng, lot.lat, lot.lng),
+          distance_m: Math.round(haversineMeters(lat, lng, lot.lat, lot.lng)),
           coverage_label_ar: lot.is_covered ? 'موقف مغطى' : 'موقف مكشوف',
         }))
         .filter(

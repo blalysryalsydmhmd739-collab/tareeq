@@ -3,7 +3,7 @@
 import React from 'react';
 import { ChevronDown, X } from 'lucide-react';
 import type { CityKey } from '@/components/SearchFilterBar';
-import type { AccessibilityFeature, PlaceCategory } from '@/lib/places-service';
+import type { AccessibilityFeature, PlaceCategory } from '@/lib/places-filtering';
 
 interface FilterPopoverProps {
   isOpen: boolean;

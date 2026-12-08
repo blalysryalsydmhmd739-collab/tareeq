@@ -7,8 +7,10 @@ import {
 import {
   filterPlacesByFeatures,
   getAccessibilityTierLabelAr,
-  searchNearbyPlacesWithAccessibility,
   type AccessibilityFeature,
+} from '@/lib/places-filtering';
+import {
+  searchNearbyPlacesWithAccessibility,
   type UnifiedNearbyPlace,
 } from '@/lib/places-service';
 import { nearbyPlacesQuerySchema } from '@/lib/validators';

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { TripSegment } from '@/hooks/useLiveTripTracker';
+import { haversineMeters } from '@/lib/geo-utils';
 
 describe('Trip Timeline Segment Percentage Normalization', () => {
   it('normalizes segment percentages to sum exactly 100%', () => {
@@ -68,14 +69,9 @@ describe('GPS Geofence Auto-Advance Threshold', () => {
     const targetLat = segments[0].targetLat;
     const targetLng = segments[0].targetLng;
 
-    const R = 6371000;
-    const toRad = (d: number) => (d * Math.PI) / 180;
-    const dLat = toRad(targetLat - currentLat);
-    const dLng = toRad(targetLng - currentLng);
-    const a =
-      Math.sin(dLat / 2) ** 2 +
-      Math.cos(toRad(currentLat)) * Math.cos(toRad(targetLat)) * Math.sin(dLng / 2) ** 2;
-    const distanceM = Math.round(2 * R * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a)));
+    const distanceM = Math.round(
+      haversineMeters(currentLat, currentLng, targetLat, targetLng)
+    );
 
     expect(distanceM).toBeLessThanOrEqual(45);
 

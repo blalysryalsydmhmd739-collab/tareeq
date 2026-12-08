@@ -13,7 +13,8 @@ import { ParkingSubFilters } from '@/components/search/ParkingSubFilters';
 import { StatusSegmentedControl } from '@/components/search/StatusSegmentedControl';
 import { useAccessibility } from '@/context/AccessibilityContext';
 import { handleLiquidPointerMove } from '@/lib/liquid-pointer';
-import type { AccessibilityFeature, PlaceCategory } from '@/lib/places-service';
+import type { AccessibilityFeature, PlaceCategory } from '@/lib/places-filtering';
+import type { CityKey, ExplorerFilter } from '@/types/explorer';
 import {
   getMicPermissionState,
   MIC_DENIED_MESSAGE_AR,
@@ -23,8 +24,7 @@ import {
   type MediaRecorderSession,
 } from '@/lib/voice-search';
 
-export type ExplorerFilter = 'all' | 'accessible' | 'partial' | 'parking' | 'transit';
-export type CityKey = 'alexandria';
+export type { CityKey, ExplorerFilter } from '@/types/explorer';
 
 interface SearchFilterBarProps {
   activeFilter: ExplorerFilter;

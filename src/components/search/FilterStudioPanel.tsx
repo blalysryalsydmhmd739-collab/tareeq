@@ -5,7 +5,7 @@ import { Check, RotateCcw } from 'lucide-react';
 import type { ExplorerFilter } from '@/components/SearchFilterBar';
 import { LiquidSegmentedControl } from '@/components/ui/LiquidSegmentedControl';
 import { handleLiquidPointerMove } from '@/lib/liquid-pointer';
-import type { AccessibilityFeature, PlaceCategory } from '@/lib/places-service';
+import type { AccessibilityFeature, PlaceCategory } from '@/lib/places-filtering';
 
 interface FilterStudioPanelProps {
   isHighContrast: boolean;

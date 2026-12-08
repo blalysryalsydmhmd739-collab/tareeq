@@ -1,3 +1,5 @@
+import { haversineMeters } from '@/lib/geo-utils';
+
 export interface DirectionSummary {
   distanceMeters: number;
   walkingMinutes: number;
@@ -21,19 +23,14 @@ export function getDirectionSummary(
   destLat: number,
   destLng: number
 ): DirectionSummary {
-  const R = 6371000;
   const toRad = (deg: number) => (deg * Math.PI) / 180;
   const toDeg = (rad: number) => (rad * 180) / Math.PI;
 
   const phi1 = toRad(userLat);
   const phi2 = toRad(destLat);
-  const dPhi = toRad(destLat - userLat);
   const dLambda = toRad(destLng - userLng);
 
-  const a =
-    Math.sin(dPhi / 2) ** 2 +
-    Math.cos(phi1) * Math.cos(phi2) * Math.sin(dLambda / 2) ** 2;
-  const distanceMeters = Math.round(2 * R * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a)));
+  const distanceMeters = Math.round(haversineMeters(userLat, userLng, destLat, destLng));
   const walkingMinutes = Math.max(1, Math.round(distanceMeters / 75));
 
   const y = Math.sin(dLambda) * Math.cos(phi2);
@@ -61,15 +58,8 @@ export function buildGoogleMapsDirectionsUrl(
   let url = `https://www.google.com/maps/dir/?api=1&destination=${destLat},${destLng}&travelmode=${travelMode}`;
   
   if (originLat !== undefined && originLng !== undefined) {
-    const R = 6371000;
-    const toRad = (deg: number) => (deg * Math.PI) / 180;
-    const dLat = toRad(destLat - originLat);
-    const dLng = toRad(destLng - originLng);
-    const a =
-      Math.sin(dLat / 2) ** 2 +
-      Math.cos(toRad(originLat)) * Math.cos(toRad(destLat)) * Math.sin(dLng / 2) ** 2;
-    const distanceM = Math.round(2 * R * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a)));
-    
+    const distanceM = Math.round(haversineMeters(originLat, originLng, destLat, destLng));
+
     // Only add origin if at least 50m away
     if (distanceM >= 50) {
       url += `&origin=${originLat},${originLng}`;

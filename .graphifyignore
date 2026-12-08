@@ -1,0 +1,7 @@
+# Graphify indexing exclusions
+# Archived planning/audit documents are historical and should not shape the graph.
+docs/archive/**
+
+# Isolated ambient type definitions add noise without architectural value.
+*.d.ts
+next-env.d.ts

@@ -4,7 +4,7 @@ import React from 'react';
 import { Accessibility, Car, Check, ShieldCheck, Trees } from 'lucide-react';
 import { useAccessibility } from '@/context/AccessibilityContext';
 import { handleLiquidPointerMove } from '@/lib/liquid-pointer';
-import type { AccessibilityFeature } from '@/lib/places-service';
+import type { AccessibilityFeature } from '@/lib/places-filtering';
 
 interface FloatingAmenitiesDockProps {
   selectedFeatures: AccessibilityFeature[];

@@ -24,7 +24,7 @@ import { useAccessibility } from '@/context/AccessibilityContext';
 import { usePlaceSpeech } from '@/hooks/usePlaceSpeech';
 import { buildGoogleMapsDirectionsUrl } from '@/lib/geo-directions';
 import { handleLiquidPointerMove } from '@/lib/liquid-pointer';
-import type { PlaceCategory } from '@/lib/places-service';
+import type { PlaceCategory } from '@/lib/places-filtering';
 
 interface PlacePreviewPopupProps {
   place: ExplorerPlace;

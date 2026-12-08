@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vitest';
 import {
   classifyPlaceAccessibility,
   getAccessibilityTierLabelAr,
-  haversineDistanceMeters,
-} from '@/lib/places-service';
+} from '@/lib/places-filtering';
+import { haversineMeters } from '@/lib/geo-utils';
 
 describe('classifyPlaceAccessibility', () => {
   it('returns "accessible" when entrance and restroom or parking are accessible', () => {
@@ -101,7 +101,7 @@ describe('Arabic tier labels and haversine distance', () => {
   });
 
   it('computes realistic distance in meters between Alexandria landmarks', () => {
-    const dist = haversineDistanceMeters(31.2089, 29.9092, 31.214, 29.8856);
+    const dist = Math.round(haversineMeters(31.2089, 29.9092, 31.214, 29.8856));
     expect(dist).toBeGreaterThan(2000);
     expect(dist).toBeLessThan(3000);
   });
