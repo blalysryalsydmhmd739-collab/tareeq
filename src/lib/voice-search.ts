@@ -1,7 +1,23 @@
 import { normalizeArabicQuery } from '@/lib/arabic-search';
 
 export const MIC_DENIED_MESSAGE_AR =
-  'تم رفض إذن الميكروفون. يمكنك تفعيله من أيقونة الإعدادات بجانب رابط الموقع.';
+  'الميكروفون محظور في المتصفح — اضغط على أيقونة الإعدادات بجانب رابط الموقع بالأعلى وفعّل الميكروفون ثم أعد المحاولة.';
+
+export async function getMicPermissionState(): Promise<'granted' | 'denied' | 'prompt'> {
+  try {
+    if (typeof navigator !== 'undefined' && navigator.permissions?.query) {
+      const status = await navigator.permissions.query({
+        name: 'microphone' as PermissionName,
+      });
+      if (status.state === 'granted' || status.state === 'denied' || status.state === 'prompt') {
+        return status.state;
+      }
+    }
+  } catch {
+    // Ignore unsupported permissions.query('microphone') in Safari/Firefox
+  }
+  return 'prompt';
+}
 
 export interface SpeechRecognitionLike {
   lang: string;

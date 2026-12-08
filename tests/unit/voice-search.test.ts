@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import {
+  getMicPermissionState,
   MIC_DENIED_MESSAGE_AR,
   requestMicPermissionAndStart,
   startMediaRecorderFallback,
@@ -77,7 +78,25 @@ describe('voice-search microphone permission flow', () => {
       requestMicPermissionAndStart(MockSpeechRecognition, 'ar')
     ).rejects.toMatchObject({ name: 'NotAllowedError' });
 
-    expect(MIC_DENIED_MESSAGE_AR).toContain('تم رفض إذن الميكروفون');
+    expect(MIC_DENIED_MESSAGE_AR).toContain('الميكروفون محظور في المتصفح');
+
+    vi.unstubAllGlobals();
+  });
+
+  it('returns denied or prompt from getMicPermissionState()', async () => {
+    vi.stubGlobal('navigator', {
+      permissions: {
+        query: vi.fn().mockResolvedValue({ state: 'denied' }),
+      },
+    });
+    expect(await getMicPermissionState()).toBe('denied');
+
+    vi.stubGlobal('navigator', {
+      permissions: {
+        query: vi.fn().mockResolvedValue({ state: 'prompt' }),
+      },
+    });
+    expect(await getMicPermissionState()).toBe('prompt');
 
     vi.unstubAllGlobals();
   });

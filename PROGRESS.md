@@ -810,3 +810,8 @@ lighthouse https://tareeq-rouge.vercel.app \
   - Tries Groq `whisper-large-v3-turbo` (`https://api.groq.com/openai/v1/audio/transcriptions`) first, falling back to `gemini-2.5-flash` if `GROQ_API_KEY` is missing or fails.
   - Added `GROQ_API_KEY=` to `.env.example`.
   - Added `tests/unit/ai-provider-fallback.test.ts` (2/2 tests; full suite 34/34 files, 144/144 tests passing; `npx tsc --noEmit` 0 errors).
+
+### 39. Microphone Permissions-Policy & Native 1-Click Prompt (`next.config.ts`, `src/lib/voice-search.ts`)
+- Added `Permissions-Policy: microphone=(self)` header in `next.config.ts`.
+- Added `getMicPermissionState()` helper and updated `MIC_DENIED_MESSAGE_AR` in `src/lib/voice-search.ts`.
+- Updated `tests/unit/voice-search.test.ts` (4/4 tests passing; `npx tsc --noEmit` 0 errors).
