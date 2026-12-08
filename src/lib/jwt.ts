@@ -1,5 +1,6 @@
 import {
   createRemoteJWKSet,
+  decodeProtectedHeader,
   errors as JoseErrors,
   jwtVerify,
   SignJWT,
@@ -70,9 +71,11 @@ export async function verifySupabaseJwt(token: string): Promise<VerifySupabaseJw
   const jwtSecret = process.env.SUPABASE_JWT_SECRET?.trim();
 
   try {
-    const keyOrJwks = jwtSecret
-      ? new TextEncoder().encode(jwtSecret)
-      : getCachedJwks(issuer);
+    const header = decodeProtectedHeader(token);
+    const keyOrJwks =
+      header.alg === 'HS256' && jwtSecret
+        ? new TextEncoder().encode(jwtSecret)
+        : getCachedJwks(issuer);
 
     const { payload } = await jwtVerify(token, keyOrJwks, {
       issuer,
