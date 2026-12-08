@@ -40,9 +40,21 @@ export async function requestMicPermissionAndStart(
   preferredLanguage: 'ar' | 'en' = 'ar',
   configure?: (recognition: SpeechRecognitionLike) => void
 ): Promise<SpeechRecognitionLike> {
-  if (typeof navigator !== 'undefined' && navigator.mediaDevices?.getUserMedia) {
+  const perm = await getMicPermissionState();
+  if (perm === 'denied') {
+    const err = new Error('Microphone permission denied');
+    err.name = 'NotAllowedError';
+    throw err;
+  }
+
+  if (
+    perm !== 'granted' &&
+    typeof navigator !== 'undefined' &&
+    navigator.mediaDevices?.getUserMedia
+  ) {
     const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
     stream.getTracks().forEach((track) => track.stop());
+    await new Promise((resolve) => setTimeout(resolve, 150));
   }
 
   const recognition = new SpeechRecCtor();

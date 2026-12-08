@@ -815,3 +815,9 @@ lighthouse https://tareeq-rouge.vercel.app \
 - Added `Permissions-Policy: microphone=(self)` header in `next.config.ts`.
 - Added `getMicPermissionState()` helper and updated `MIC_DENIED_MESSAGE_AR` in `src/lib/voice-search.ts`.
 - Updated `tests/unit/voice-search.test.ts` (4/4 tests passing; `npx tsc --noEmit` 0 errors).
+
+### 40. Fix False "Mic Blocked" Banner & Audio Device Release (`src/lib/voice-search.ts`, `src/components/SearchFilterBar.tsx`)
+- Updated `requestMicPermissionAndStart` to check `getMicPermissionState()` first, skip `getUserMedia` when already `'granted'`, and wait `150ms` after `track.stop()` before `recognition.start()`.
+- Updated `SearchFilterBar.tsx` so `not-allowed` / `service-not-allowed` only shows `MIC_DENIED_MESSAGE_AR` when `getMicPermissionState() === 'denied'`, otherwise falling back to `MediaRecorder` + `/api/v1/ai/transcribe`.
+- Replaced the `"نسخ رابط إعدادات الميكروفون"` button with `"إعادة المحاولة"`.
+- Verified `npx tsc --noEmit` (0 errors) and `tests/unit/voice-search.test.ts` (4/4 passing).

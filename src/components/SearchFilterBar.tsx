@@ -10,6 +10,7 @@ import { useAccessibility } from '@/context/AccessibilityContext';
 import { handleLiquidPointerMove } from '@/lib/liquid-pointer';
 import type { AccessibilityFeature, PlaceCategory } from '@/lib/places-service';
 import {
+  getMicPermissionState,
   MIC_DENIED_MESSAGE_AR,
   normalizeVoiceTranscript,
   requestMicPermissionAndStart,
@@ -246,17 +247,19 @@ export function SearchFilterBar({
           rec.onerror = (event) => {
             const err = event?.error;
             if (err === 'not-allowed' || err === 'service-not-allowed') {
-              setVoicePermissionDenied(true);
-              setVoiceMessage(MIC_DENIED_MESSAGE_AR);
+              void getMicPermissionState().then((perm) => {
+                if (perm === 'denied') {
+                  setVoicePermissionDenied(true);
+                  setVoiceMessage(MIC_DENIED_MESSAGE_AR);
+                  setIsListening(false);
+                } else {
+                  void startRecorderFallback();
+                }
+              });
+              return;
             } else if (err === 'no-speech') {
               setVoiceMessage('لم يتم سماع صوت، حاول التحدث بوضوح مرة أخرى.');
-            } else if (err === 'audio-capture') {
-              setVoiceMessage('لم يتم العثور على ميكروفون متصل.');
-            } else if (
-              err === 'network' ||
-              err === 'service-not-allowed' ||
-              err === 'audio-capture'
-            ) {
+            } else if (err === 'network' || err === 'audio-capture') {
               void startRecorderFallback();
               return;
             } else if (err === 'aborted') {
@@ -477,25 +480,10 @@ export function SearchFilterBar({
         {voicePermissionDenied && (
           <button
             type="button"
-            onClick={async () => {
-              const isEdge = /Edg\//.test(navigator.userAgent);
-              const settingsUrl = isEdge
-                ? 'edge://settings/content/microphone'
-                : 'chrome://settings/content/microphone';
-              try {
-                await navigator.clipboard?.writeText(settingsUrl);
-                setVoiceMessage(
-                  `تم نسخ رابط الإعدادات (${settingsUrl}) — الصقه في شريط العنوان لتفعيل الميكروفون.`
-                );
-              } catch {
-                setVoiceMessage(
-                  `افتح (${settingsUrl}) في شريط العنوان أو اضغط على أيقونة القفل بجانب الرابط لتفعيل الميكروفون.`
-                );
-              }
-            }}
+            onClick={() => void handleVoiceSearch()}
             className="min-h-12 rounded-full border border-[#111111] bg-white/80 px-3 text-xs font-bold text-[#111111] hover:bg-white"
           >
-            نسخ رابط إعدادات الميكروفون
+            إعادة المحاولة
           </button>
         )}
       </div>
