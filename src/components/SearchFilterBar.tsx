@@ -13,6 +13,8 @@ import {
   MIC_DENIED_MESSAGE_AR,
   normalizeVoiceTranscript,
   requestMicPermissionAndStart,
+  startMediaRecorderFallback,
+  type MediaRecorderSession,
 } from '@/lib/voice-search';
 
 export type ExplorerFilter = 'all' | 'accessible' | 'partial' | 'parking' | 'transit';
@@ -120,6 +122,7 @@ export function SearchFilterBar({
   const [isFiltersOpen, setIsFiltersOpen] = useState(false);
   const filterBtnRef = useRef<HTMLButtonElement | null>(null);
   const recognitionRef = useRef<BrowserSpeechRecognition | null>(null);
+  const mediaRecorderRef = useRef<MediaRecorderSession | null>(null);
   const [inputValue, setInputValue] = useState(searchQuery);
   const searchTimerRef = useRef<number | null>(null);
 
@@ -167,7 +170,44 @@ export function SearchFilterBar({
     }
   };
 
+  const startRecorderFallback = async () => {
+    try {
+      setIsListening(true);
+      setVoicePermissionDenied(false);
+      setVoiceMessage('جاري الاستماع... (اضغط مرة أخرى للإيقاف)');
+      const session = await startMediaRecorderFallback(preferredLanguage, {
+        onTranscript: (text) => {
+          onSearchQueryChange(text);
+          setVoiceMessage(null);
+        },
+        onError: (msg) => {
+          setVoiceMessage(msg);
+        },
+        onEnd: () => {
+          mediaRecorderRef.current = null;
+          setIsListening(false);
+        },
+      });
+      mediaRecorderRef.current = session;
+    } catch (err) {
+      const name = err instanceof Error ? err.name : '';
+      if (name === 'NotAllowedError' || name === 'PermissionDeniedError') {
+        setVoicePermissionDenied(true);
+        setVoiceMessage(MIC_DENIED_MESSAGE_AR);
+      } else {
+        setVoiceMessage('متصفحك لا يدعم البحث الصوتي.');
+      }
+      setIsListening(false);
+    }
+  };
+
   const handleVoiceSearch = async () => {
+    if (isListening && mediaRecorderRef.current) {
+      mediaRecorderRef.current.stop();
+      setVoiceMessage('جاري معالجة الصوت...');
+      return;
+    }
+
     if (isListening && recognitionRef.current) {
       recognitionRef.current.stop?.();
       setIsListening(false);
@@ -182,7 +222,7 @@ export function SearchFilterBar({
     const SpeechRec = win.SpeechRecognition || win.webkitSpeechRecognition;
 
     if (!SpeechRec) {
-      setVoiceMessage('متصفحك لا يدعم البحث الصوتي.');
+      await startRecorderFallback();
       return;
     }
 
@@ -213,7 +253,8 @@ export function SearchFilterBar({
             } else if (err === 'audio-capture') {
               setVoiceMessage('لم يتم العثور على ميكروفون متصل.');
             } else if (err === 'network') {
-              setVoiceMessage('تعذر الاتصال بخدمة التعرف على الصوت، تحقق من الإنترنت.');
+              void startRecorderFallback();
+              return;
             } else if (err === 'aborted') {
               setVoiceMessage(null);
             } else {

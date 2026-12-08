@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import {
   MIC_DENIED_MESSAGE_AR,
   requestMicPermissionAndStart,
+  startMediaRecorderFallback,
   type SpeechRecognitionLike,
 } from '@/lib/voice-search';
 
@@ -77,6 +78,73 @@ describe('voice-search microphone permission flow', () => {
     ).rejects.toMatchObject({ name: 'NotAllowedError' });
 
     expect(MIC_DENIED_MESSAGE_AR).toContain('تم رفض إذن الميكروفون');
+
+    vi.unstubAllGlobals();
+  });
+
+  it('records audio and posts to /api/v1/ai/transcribe in MediaRecorder fallback', async () => {
+    const stopTrackMock = vi.fn();
+    vi.stubGlobal('navigator', {
+      mediaDevices: {
+        getUserMedia: vi.fn().mockResolvedValue({
+          getTracks: () => [{ stop: stopTrackMock }],
+        }),
+      },
+    });
+
+    class MockMediaRecorder {
+      static isTypeSupported = vi.fn(() => true);
+      state = 'inactive';
+      mimeType = 'audio/webm';
+      ondataavailable: ((e: { data: Blob }) => void) | null = null;
+      onstop: (() => void) | null = null;
+      start() {
+        this.state = 'recording';
+        this.ondataavailable?.({ data: new Blob(['audio'], { type: 'audio/webm' }) });
+      }
+      stop() {
+        this.state = 'inactive';
+        this.onstop?.();
+      }
+    }
+    vi.stubGlobal('MediaRecorder', MockMediaRecorder);
+
+    class MockFileReader {
+      result = 'data:audio/webm;codecs=opus;base64,YXVkaW8=';
+      onloadend: (() => void) | null = null;
+      onerror: (() => void) | null = null;
+      readAsDataURL() {
+        this.onloadend?.();
+      }
+    }
+    vi.stubGlobal('FileReader', MockFileReader);
+
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({ transcript: 'مستشفى سموحة' }),
+    });
+    vi.stubGlobal('fetch', fetchMock);
+
+    const onTranscript = vi.fn();
+    const onError = vi.fn();
+    const onEnd = vi.fn();
+
+    const session = await startMediaRecorderFallback('ar', {
+      onTranscript,
+      onError,
+      onEnd,
+    });
+    session.stop();
+
+    await vi.waitFor(() => expect(onEnd).toHaveBeenCalledTimes(1));
+
+    expect(stopTrackMock).toHaveBeenCalledTimes(1);
+    expect(fetchMock).toHaveBeenCalledWith(
+      '/api/v1/ai/transcribe',
+      expect.objectContaining({ method: 'POST' })
+    );
+    expect(onTranscript).toHaveBeenCalledWith('مستشفي سموحه');
+    expect(onError).not.toHaveBeenCalled();
 
     vi.unstubAllGlobals();
   });

@@ -794,3 +794,11 @@ lighthouse https://tareeq-rouge.vercel.app \
 ---
 
 
+
+### 37. Voice Search MediaRecorder + Gemini Transcription Fallback (`SearchFilterBar.tsx`, `src/lib/voice-search.ts`, `src/app/api/v1/ai/transcribe/route.ts`)
+- **Zero-Cost Gemini Audio Fallback (`src/app/api/v1/ai/transcribe/route.ts`)**:
+  - Added rate-limited `POST /api/v1/ai/transcribe` (20 req/min per IP, 2MB max audio payload) using `@google/genai` (`gemini-2.5-flash`) with an Egyptian Arabic + Alexandria transit/places prompt.
+  - Strips `;codecs=opus` data URL prefixes and normalizes `mimeType` before sending `inlineData` to Gemini.
+- **Seamless Client Fallback (`src/lib/voice-search.ts`, `src/components/SearchFilterBar.tsx`)**:
+  - Added `startMediaRecorderFallback` so when `SpeechRecognition` is unsupported or fails with `network`, the app automatically records via `MediaRecorder` and transcribes via `/api/v1/ai/transcribe`.
+  - Updated `tests/unit/voice-search.test.ts` (3/3 tests passing; full suite 33/33 files, 142/142 tests passing; `npx tsc --noEmit` 0 errors).
