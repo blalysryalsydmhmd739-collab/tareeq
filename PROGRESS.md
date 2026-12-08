@@ -33,7 +33,7 @@ Architecture cleanup (2026-12-09): remove duplicated utilities, slim `MapExplore
 - `npx tsc --noEmit` — ✅ 0 errors
 - `npm test` — ✅ 36 files / 157 tests passed
 - `npm run build` — ✅ compiled successfully (35 routes)
-- Circular dependencies — pending Graphify rebuild confirmation
+- Circular dependencies — ✅ 0 import cycles (Graphify: 1073 nodes, 2630 edges, 97 communities)
 
 ## Next Steps
 
@@ -43,12 +43,18 @@ Architecture cleanup (2026-12-09): remove duplicated utilities, slim `MapExplore
 
 ## Remaining Files > 350 Lines
 
-- `src/components/places/PlaceDetailDrawer.tsx` (~1330)
-- `src/app/api/v1/transit/route/route.ts` (~715)
-- `src/app/profile/page.tsx` (~658)
-- `src/components/SearchFilterBar.tsx` (~466)
-- `src/components/transit-graph/TransitNetworkGraph.tsx` (~398)
-- `src/components/profile/FamilyQrLinker.tsx` (~391)
-- `src/components/Navbar.tsx` (~385)
+- `src/components/places/PlaceDetailDrawer.tsx` — 1413
+- `src/app/api/v1/transit/route/route.ts` — 754
+- `src/app/profile/page.tsx` — 700
+- `src/components/SearchFilterBar.tsx` — 502
+- `src/components/transit-graph/TransitNetworkGraph.tsx` — 431
+- `src/components/profile/FamilyQrLinker.tsx` — 417
+- `src/components/Navbar.tsx` — 410
+- `src/components/reports/ReportPlaceForm.tsx` — 395
+- `src/components/transit-graph/JourneyPlannerSidebar.tsx` — 378
+- `src/components/ui/LiquidSegmentedControl.tsx` — 376
+- `src/lib/ai-prompts.ts` — 370
+- `src/components/MapExplorer.tsx` — 365
+- `src/app/admin/page.tsx` — 352
 
-> `MapExplorer.tsx` is now ~336 lines (was 811); `places-service.ts` is ~272 (was 453). The map panel, sidebar, and mobile toggle were extracted into `src/components/map/`.
+> `MapExplorer.tsx` is down from 811 lines; `places-service.ts` is 305 (was 453). The map panel, sidebar, and mobile toggle were extracted into `src/components/map/`.
