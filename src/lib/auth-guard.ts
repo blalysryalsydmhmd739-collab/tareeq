@@ -1,3 +1,4 @@
+import { verifySupabaseJwt } from '@/lib/jwt';
 import { getSupabaseServerClient } from '@/lib/supabase';
 import type { UserRole, UserRow } from '@/types/database';
 
@@ -41,11 +42,23 @@ export async function getCurrentUserWithRole(
   }
 
   try {
-    const supabaseAuth = getSupabaseServerClient();
-    const { data: authData, error: authError } =
-      await supabaseAuth.auth.getUser(bearerToken);
+    let authUserId: string | null = null;
+    let authEmail = '';
 
-    if (authError || !authData.user) {
+    const localVerify = await verifySupabaseJwt(bearerToken);
+    if (localVerify.ok) {
+      authUserId = localVerify.claims.sub;
+      authEmail = localVerify.claims.email;
+    } else if (localVerify.shouldFallback) {
+      const supabaseAuth = getSupabaseServerClient();
+      const { data: authData, error: authError } =
+        await supabaseAuth.auth.getUser(bearerToken);
+      if (authError || !authData.user) {
+        return null;
+      }
+      authUserId = authData.user.id;
+      authEmail = authData.user.email ?? '';
+    } else {
       return null;
     }
 
@@ -56,10 +69,10 @@ export async function getCurrentUserWithRole(
     const { data: profile } = await supabaseDb
       .from('users')
       .select('*')
-      .eq('id', authData.user.id)
+      .eq('id', authUserId)
       .maybeSingle();
 
-    const email = (authData.user.email ?? '').toLowerCase();
+    const email = authEmail.toLowerCase();
     const rawRole = profile?.role;
     const role: UserRole =
       email === PRIMARY_ADMIN_EMAIL
@@ -69,8 +82,8 @@ export async function getCurrentUserWithRole(
           : 'user';
 
     return {
-      id: authData.user.id,
-      email: authData.user.email ?? '',
+      id: authUserId,
+      email: authEmail,
       role,
       profile: profile ?? null,
     };

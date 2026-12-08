@@ -306,6 +306,8 @@ GOOGLE_PLACES_SERVER_KEY=your_places_server_key
 NEXT_PUBLIC_SUPABASE_URL=https://your-project.supabase.co
 NEXT_PUBLIC_SUPABASE_ANON_KEY=your_supabase_anon_key
 SUPABASE_SERVICE_ROLE_KEY=your_supabase_service_role_key
+SUPABASE_JWT_SECRET=your_supabase_jwt_secret
+TAREEQ_JWT_SECRET=your_64_char_hex_secret
 
 # MongoDB Atlas (Caching, Neural TTS & Logs)
 MONGODB_URI=mongodb+srv://user:pass@cluster.mongodb.net/tareeq

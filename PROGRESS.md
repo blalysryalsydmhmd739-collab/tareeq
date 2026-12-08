@@ -2,7 +2,22 @@
 
 > **Mandatory:** read this file first at the start of every session, and update it before finishing.
 
-## 0. Latest Session: Sprint 2 — DB Security, Zero-Placebo Features & Offline PWA
+## 0. Latest Session: Production `jose` JWT System & Auth Hardening
+
+- [x] **Server-Only `jose` JWT Gateway (`src/lib/jwt.ts`)**:
+  - Added `verifySupabaseJwt()` with `typeof window !== 'undefined'` guard, supporting local HS256 (`SUPABASE_JWT_SECRET`) or cached JWKS (`createRemoteJWKSet` against `https://kmnbdcdkbxmtveugajbz.supabase.co/auth/v1/.well-known/jwks.json`), checking `exp` and `iss` and extracting `sub`, `email`, and `role`.
+  - Added `signScopedJwt()` and `verifyScopedJwt()` (HS256 via `TAREEQ_JWT_SECRET`, `iss: 'tareeq'`, `aud`, `exp`, `jti`) for scoped actions (family QR / companion share links).
+- [x] **Upgraded `src/lib/auth-guard.ts`, `src/app/api/v1/family/links/route.ts` & `src/lib/services/auth-fetch.ts`**:
+  - `getCurrentUserWithRole()` / `requireRole()` now verify Supabase JWTs locally first via `verifySupabaseJwt()` (sub-millisecond) and fall back to `supabase.auth.getUser()` only when local verification cannot resolve.
+  - Added `authFetch()` in `src/lib/services/auth-fetch.ts` (auto-refresh within 60s of expiry + single `401` retry).
+  - Updated `.env.example` and `README.md` with `SUPABASE_JWT_SECRET=` and `TAREEQ_JWT_SECRET=`.
+- [x] **Verified**:
+  - `npx tsc --noEmit` (0 errors), `npm test` (36/36 files, 157/157 tests including `tests/unit/jwt-auth.test.ts`), `npm run build` (35/35 routes, 0 errors).
+- [ ] **Manual / Browser Pending**: Sign in to Supabase (`kmnbdcdkbxmtveugajbz`) & Vercel in the browser pane so `SUPABASE_JWT_SECRET` and `TAREEQ_JWT_SECRET` are added to `.env.local` and Vercel Environment Variables (Production & Preview).
+
+---
+
+## 0.1. Previous Session: Sprint 2 — DB Security, Zero-Placebo Features & Offline PWA
 
 - [x] **1. Database Security, RLS & Single Source of Truth (`supabase/migrations/025_security_and_real_features.sql`, `scripts/sync-osm-places-to-supabase.ts`)**:
   - Applied `025_security_and_real_features.sql` to live Supabase (`kmnbdcdkbxmtveugajbz`): dropped `"Authenticated users can update own accessibility_reports"` self-approval RLS policy, restricted public `SELECT` on `accessibility_reports` to `approved` (plus author/moderator/admin), added `external_osm_id` + trust/accessibility columns to `public.places`, and created `place_suggestions`, `place_reviews`, `user_favorites`, and `family_links` with strict RLS.
