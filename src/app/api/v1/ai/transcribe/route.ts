@@ -16,6 +16,38 @@ const TranscribeRequestSchema = z.object({
   language: z.enum(['ar', 'en']).optional().default('ar'),
 });
 
+async function transcribeWithGroqWhisper(
+  cleanBase64: string,
+  cleanMimeType: string,
+  language: 'ar' | 'en'
+): Promise<string | null> {
+  const groqKey = process.env.GROQ_API_KEY?.trim();
+  if (!groqKey) return null;
+
+  const buffer = Buffer.from(cleanBase64, 'base64');
+  const ext = cleanMimeType.includes('mp4') ? 'mp4' : 'webm';
+  const blob = new Blob([buffer], { type: cleanMimeType });
+
+  const form = new FormData();
+  form.append('file', blob, `audio.${ext}`);
+  form.append('model', 'whisper-large-v3-turbo');
+  form.append('language', language);
+  form.append('response_format', 'json');
+
+  const res = await fetch('https://api.groq.com/openai/v1/audio/transcriptions', {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${groqKey}` },
+    body: form,
+  });
+
+  if (!res.ok) {
+    throw new Error(`Groq Whisper error ${res.status}`);
+  }
+
+  const data = (await res.json()) as { text?: string };
+  return data.text?.trim() ?? '';
+}
+
 export async function POST(request: Request) {
   try {
     const ip =
@@ -52,6 +84,17 @@ export async function POST(request: Request) {
 
     const cleanMimeType = (mimeType || 'audio/webm').split(';')[0].trim() || 'audio/webm';
 
+    // Provider 1: Groq Whisper (whisper-large-v3-turbo)
+    try {
+      const groqText = await transcribeWithGroqWhisper(cleanBase64, cleanMimeType, language);
+      if (groqText !== null) {
+        return NextResponse.json({ transcript: groqText, provider: 'groq' });
+      }
+    } catch (err) {
+      console.warn('Groq Whisper failed, falling back to Gemini:', err instanceof Error ? err.message : err);
+    }
+
+    // Provider 2: Gemini (gemini-2.5-flash)
     const gemini = getGeminiClient();
     if (!gemini) {
       return NextResponse.json(
@@ -82,7 +125,7 @@ export async function POST(request: Request) {
     });
 
     const transcript = response.text?.trim() ?? '';
-    return NextResponse.json({ transcript });
+    return NextResponse.json({ transcript, provider: 'gemini' });
   } catch (error) {
     console.error('Audio transcription error:', error);
     return NextResponse.json(

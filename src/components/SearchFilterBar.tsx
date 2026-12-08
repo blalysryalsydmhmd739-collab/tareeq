@@ -252,7 +252,11 @@ export function SearchFilterBar({
               setVoiceMessage('لم يتم سماع صوت، حاول التحدث بوضوح مرة أخرى.');
             } else if (err === 'audio-capture') {
               setVoiceMessage('لم يتم العثور على ميكروفون متصل.');
-            } else if (err === 'network') {
+            } else if (
+              err === 'network' ||
+              err === 'service-not-allowed' ||
+              err === 'audio-capture'
+            ) {
               void startRecorderFallback();
               return;
             } else if (err === 'aborted') {

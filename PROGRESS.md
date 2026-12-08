@@ -802,3 +802,11 @@ lighthouse https://tareeq-rouge.vercel.app \
 - **Seamless Client Fallback (`src/lib/voice-search.ts`, `src/components/SearchFilterBar.tsx`)**:
   - Added `startMediaRecorderFallback` so when `SpeechRecognition` is unsupported or fails with `network`, the app automatically records via `MediaRecorder` and transcribes via `/api/v1/ai/transcribe`.
   - Updated `tests/unit/voice-search.test.ts` (3/3 tests passing; full suite 33/33 files, 142/142 tests passing; `npx tsc --noEmit` 0 errors).
+
+### 38. Multi-Provider AI & Voice Gateway (`src/lib/ai-provider.ts`, `src/app/api/v1/ai/transcribe/route.ts`)
+- **Unified Server-Only AI Fallback Chain (`src/lib/ai-provider.ts`)**:
+  - Added `generateStructuredWithFallback` with `typeof window !== 'undefined'` guard: tries Gemini first (4s timeout), automatically fails over to Groq (`llama-3.3-70b-versatile`) on 429/quota/timeout, and falls back to deterministic rule-based output if both are unavailable.
+- **Groq Whisper Primary + Gemini Fallback STT (`src/app/api/v1/ai/transcribe/route.ts`)**:
+  - Tries Groq `whisper-large-v3-turbo` (`https://api.groq.com/openai/v1/audio/transcriptions`) first, falling back to `gemini-2.5-flash` if `GROQ_API_KEY` is missing or fails.
+  - Added `GROQ_API_KEY=` to `.env.example`.
+  - Added `tests/unit/ai-provider-fallback.test.ts` (2/2 tests; full suite 34/34 files, 144/144 tests passing; `npx tsc --noEmit` 0 errors).
