@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import { motion, useReducedMotion } from 'framer-motion';
+import { m, useReducedMotion } from 'framer-motion';
 import { useAccessibility } from '@/context/AccessibilityContext';
 
 interface TareeqWheelchairLoaderProps {
@@ -39,7 +39,7 @@ export function TareeqWheelchairLoader({
           strokeLinecap="round"
         />
         {/* Scrolling dashed road */}
-        <motion.line
+        <m.line
           x1="12"
           y1="88"
           x2="148"
@@ -61,7 +61,7 @@ export function TareeqWheelchairLoader({
         />
 
         {/* Character + Wheelchair */}
-        <motion.g
+        <m.g
           animate={shouldReduce ? undefined : { y: [0, -2, 0] }}
           transition={
             shouldReduce
@@ -94,7 +94,7 @@ export function TareeqWheelchairLoader({
 
           {/* Main wheelchair wheel with rotating spokes */}
           <circle cx="76" cy="64" r="14" fill="#FFFFFF" stroke="#111111" strokeWidth="3.5" />
-          <motion.g
+          <m.g
             style={{ originX: '76px', originY: '64px' }}
             animate={shouldReduce ? undefined : { rotate: 360 }}
             transition={
@@ -105,8 +105,8 @@ export function TareeqWheelchairLoader({
           >
             <line x1="76" y1="51" x2="76" y2="77" stroke="#334155" strokeWidth="2" />
             <line x1="63" y1="64" x2="89" y2="64" stroke="#334155" strokeWidth="2" />
-          </motion.g>
-        </motion.g>
+          </m.g>
+        </m.g>
       </svg>
 
       <p className="text-sm font-bold text-slate-900">{label}</p>

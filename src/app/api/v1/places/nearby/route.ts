@@ -15,11 +15,30 @@ import { nearbyPlacesQuerySchema } from '@/lib/validators';
 import { clampInlandAlexandria } from '@/lib/geo-bounds';
 import { matchesArabicQuery } from '@/lib/arabic-search';
 
+export interface SlimNearbyPlace {
+  id: string;
+  google_place_id: string;
+  name_ar: string;
+  formatted_address?: string;
+  lat: number;
+  lng: number;
+  distance_m: number;
+  accessibility_tier: UnifiedNearbyPlace['accessibility_tier'];
+  tier_label_ar: string;
+  has_ramp: boolean;
+  has_restroom: boolean;
+  has_parking: boolean;
+  kids_friendly: boolean;
+  category?: UnifiedNearbyPlace['category'];
+}
+
 interface NearbyPlacesResponsePayload {
-  places: Array<UnifiedNearbyPlace & { tier_label_ar: string }>;
+  places: SlimNearbyPlace[];
   source: 'google_places_new' | 'supabase_seed';
   cached: boolean;
 }
+
+const MAX_NEARBY_RESULTS = 120;
 
 const PUBLIC_CACHE_HEADERS = {
   'Cache-Control': 'public, s-maxage=300, stale-while-revalidate=3600',
@@ -81,15 +100,27 @@ export async function GET(request: NextRequest) {
       );
     }
 
-    const enrichedPlaces = filtered.map((place) => {
-      const safeCoords = clampInlandAlexandria(place.lat, place.lng);
-      return {
-        ...place,
-        lat: safeCoords.lat,
-        lng: safeCoords.lng,
-        tier_label_ar: getAccessibilityTierLabelAr(place.accessibility_tier),
-      };
-    });
+    const enrichedPlaces: SlimNearbyPlace[] = filtered
+      .slice(0, MAX_NEARBY_RESULTS)
+      .map((place) => {
+        const safeCoords = clampInlandAlexandria(place.lat, place.lng);
+        return {
+          id: place.id,
+          google_place_id: place.google_place_id,
+          name_ar: place.name_ar,
+          ...(place.formatted_address ? { formatted_address: place.formatted_address } : {}),
+          lat: safeCoords.lat,
+          lng: safeCoords.lng,
+          distance_m: place.distance_m,
+          accessibility_tier: place.accessibility_tier,
+          tier_label_ar: getAccessibilityTierLabelAr(place.accessibility_tier),
+          has_ramp: place.has_ramp,
+          has_restroom: place.has_restroom,
+          has_parking: place.has_parking,
+          kids_friendly: place.kids_friendly,
+          ...(place.category ? { category: place.category } : {}),
+        };
+      });
 
     const payload: NearbyPlacesResponsePayload = {
       places: enrichedPlaces,

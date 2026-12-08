@@ -2,7 +2,32 @@
 
 > **Mandatory:** read this file first at the start of every session, and update it before finishing.
 
-## 0. Latest Session: Voice Search Whisper Hallucination Fix (`/api/v1/ai/transcribe` & `src/lib/voice-search.ts`)
+## 0. Latest Session: Sprint 1 — Performance, UI Overlaps & AI Provider Fix
+
+- [x] **1. Leaflet Map Lifecycle & API Waterfalls (`LeafletFallbackMap.tsx`, `TransitStopsLayer.tsx`, `MapExplorer.tsx`, `places-service.ts`, `api/v1/places/nearby/route.ts`)**:
+  - Removed `[center.lat, center.lng]` from `L.map(...)` initialization `useEffect` in `LeafletFallbackMap.tsx`; added a separate lightweight `useEffect` calling `map.setView(...)` on `center` changes. Fixed `TransitStopsLayer.tsx` similarly so markers aren't destroyed when `userCenter` updates (distance calculated dynamically on `popupopen`).
+  - Switched `LeafletFallbackMap.tsx` from 400+ SVG `L.marker` DOM nodes to `L.circleMarker` on the Canvas renderer (`preferCanvas: true`) with an O(1) `markerRefs` map for hover/selection highlighting (removing `document.querySelectorAll` scanning in `MapExplorer.tsx`).
+  - Eliminated duplicate initial `/api/v1/places/nearby` + `/api/v1/parking/available` calls via an 800ms geolocation readiness gate (`geoReady`), separated `fetchCenter` from map pan `center`, and moved client-only filter states (`activeFilter`, `selectedCategory`, `selectedFeatures`, `searchQuery`, `onlyAvailable`, `coveredOnly`, `minHeight220`, `maxHub150`) into local `useMemo` (`filteredPlaces` / `filteredParking`) with debounced background full-dataset search for `q.length >= 2`.
+  - Lazy-loaded `alexandria-places.json` inside `fetchFallbackSeededPlaces` and slimmed `/api/v1/places/nearby` to essential fields capped at `120` nearest/matching places.
+- [x] **2. `LazyMotion` & Heavy Client Bundles (`TareeqLogo.tsx`, `TareeqWheelchairLoader.tsx`, `ReportPlaceForm.tsx`, `KidsPlaceCard.tsx`, `TransitStopInspector.tsx`, `AccessibilityContext.tsx`, `FamilyQrLinker.tsx`, `SearchFilterBar.tsx`, `PlaceDetailDrawer.tsx`)**:
+  - Replaced full `motion` imports with `m` across all 5 components and removed the duplicate `<LazyMotion>` inside `AccessibilityContext.tsx` (single `<LazyMotion features={domAnimation} strict>` in `Providers.tsx`).
+  - Dynamically imported `qrcode` and `jsqr` on demand inside `FamilyQrLinker.tsx`, and dynamically imported `SuggestPlaceModal`, `ReportPlaceForm`, `ShowToDriverModal`, and `ParkingOccupancyControl`.
+  - Removed the redundant second `LeafletFallbackMap` inside `PlaceDetailDrawer.tsx`, replacing it with a lightweight coordinate preview + **"عرض على الخريطة الرئيسية"** button.
+- [x] **3. Desktop & Mobile UI Overlaps, Contrast & A11y (`globals.css`, `MapLegend.tsx`, `FloatingAmenitiesDock.tsx`, `FilterStudioPanel.tsx`, `LiquidSegmentedControl.tsx`, `AuthButton.tsx`, `SearchFilterBar.tsx`, `PlacePreviewPopup.tsx`, `transit-map/page.tsx`, `TransitGraphStatus.tsx`, `JourneyStepsPanel.tsx`)**:
+  - Fixed `.leaflet-container .leaflet-top { top: 5.5rem !important; }` on desktop so Leaflet `+ / -` zoom buttons sit cleanly below the floating header.
+  - Moved `MapLegend.tsx` to `lg:bottom-4 lg:left-4 lg:right-auto` (and `FloatingAmenitiesDock.tsx` to `lg:bottom-16`) so nothing hides behind the `400px` right sidebar.
+  - Removed `dark:text-zinc-200` on light frosted glass headings in `FilterStudioPanel.tsx`.
+  - Fixed `375×812` mobile navbar spacing (Profile no longer overlaps "المواصلات"), added `ps-10 pe-14` to the search input, and fixed `PlacePreviewPopup.tsx` (`fixed bottom-20` on mobile) so it sits cleanly above the floating `"عرض القائمة"` button.
+  - Updated `/transit-map` to read `?stop=` via `useSearchParams()` inside `<Suspense>`, moved `TransitGraphStatus` route summary to `top-3` clear of `TransitGraphChrome` legend, and fixed nested interactive buttons in `JourneyStepsPanel.tsx`.
+- [x] **4. `GEMINI_MODEL` & `ai-provider.ts` Fallback Chain (`gemini.ts`, `ai-provider.ts`, `summarize-place`, `parse-search`, `inspect-photo`, `analyze-report`)**:
+  - Updated default `GEMINI_MODEL` from `'gemini-3.8-flash'` to `'gemini-2.5-flash'` and wired all 4 AI endpoints through `generateStructuredWithFallback` (Gemini → Groq → Rule-based).
+- [x] **5. Verified**:
+  - `npx tsc --noEmit` (0 errors), `npm test` (34/34 files, 148/148 tests), `npm run build` (31 routes, 0 errors; `/` First Load JS `295 kB` → **`259 kB`**, `/profile` `428 kB` → **`371 kB`**, `/transit-map` `256 kB` → **`236 kB`**).
+  - Live Playwright verification on desktop (`1280×800`) and mobile (`375×812`) against production build: `initialNearbyCalls: 1`, `zoomClearOfNavbar: true`, `legendClearOfSidebar: true`, `callsAfterFilter: 1` with `loaderVisible: false`, `profileOverlapsTransit: false`, `docOverflow: false`, and zero console/page errors.
+
+---
+
+## 0.1. Previous Session: Voice Search Whisper Hallucination Fix (`/api/v1/ai/transcribe` & `src/lib/voice-search.ts`)
 
 - [x] **Whisper Hallucination Filtering (`src/app/api/v1/ai/transcribe/route.ts`, `src/lib/voice-search.ts`)**:
   - Configured Groq Whisper (`whisper-large-v3-turbo`) with `temperature: "0"`, `language: "ar"`, `response_format: "verbose_json"`, and an Egyptian Alexandria domain `prompt`.

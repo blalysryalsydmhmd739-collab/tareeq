@@ -144,7 +144,7 @@ export function FilterStudioPanel({
 
       {/* Accessibility Tier Segmented Selector */}
       <div className="space-y-1.5">
-        <p className="text-xs font-extrabold text-slate-700 dark:text-zinc-200">
+        <p className={`text-xs font-extrabold ${isHighContrast ? 'text-yellow-300' : 'text-slate-900'}`}>
           مستوى إمكانية الوصول
         </p>
         <LiquidSegmentedControl<'all' | 'accessible' | 'partial'>
@@ -162,7 +162,7 @@ export function FilterStudioPanel({
 
       {/* Radius Segmented Selector */}
       <div className="space-y-1.5">
-        <p className="text-xs font-extrabold text-slate-700 dark:text-zinc-200">
+        <p className={`text-xs font-extrabold ${isHighContrast ? 'text-yellow-300' : 'text-slate-900'}`}>
           نطاق البحث
         </p>
         <LiquidSegmentedControl<'1500' | '3000' | '5000' | '10000'>
@@ -182,7 +182,7 @@ export function FilterStudioPanel({
 
       {/* Categories */}
       <div className="space-y-1.5">
-        <p className="text-xs font-extrabold text-slate-700 dark:text-zinc-200">
+        <p className={`text-xs font-extrabold ${isHighContrast ? 'text-yellow-300' : 'text-slate-900'}`}>
           تصنيف المكان
         </p>
         <div className="flex flex-wrap gap-1.5">

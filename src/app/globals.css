@@ -112,8 +112,8 @@ html[data-theme="high_contrast"] .leaflet-tile-pane,
 
 /* Keep Leaflet top controls clear of the floating desktop Navbar */
 @media (min-width: 1024px) {
-  .leaflet-top {
-    top: 5.25rem;
+  .leaflet-container .leaflet-top {
+    top: 5.5rem !important;
   }
 }
 

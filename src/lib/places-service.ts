@@ -1,4 +1,3 @@
-import alexandriaPlacesJson from '@/data/alexandria-places.json';
 import { getSupabaseServerClient } from '@/lib/supabase';
 import type { AccessibilityTier } from '@/types/database';
 
@@ -351,7 +350,8 @@ export async function fetchFallbackSeededPlaces(
   }
 
   // Always merge with verified OpenStreetMap Alexandria dataset (461 real places)
-  // so partial Supabase seeds never hide green 'accessible' places.
+  // loaded lazily so partial Supabase seeds never hide green 'accessible' places.
+  const { default: alexandriaPlacesJson } = await import('@/data/alexandria-places.json');
   const allJsonPlaces: UnifiedNearbyPlace[] = (alexandriaPlacesJson as Array<{
     id: string;
     google_place_id: string;

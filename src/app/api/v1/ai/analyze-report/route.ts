@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
-import { getGeminiClient, GEMINI_MODEL } from '@/lib/gemini';
+import { generateStructuredWithFallback } from '@/lib/ai-provider';
 import { buildReportAnalyzerPrompt, REPORT_ANALYZER_SCHEMA } from '@/lib/ai-prompts';
 
 export const runtime = 'nodejs';
@@ -128,11 +128,6 @@ export async function POST(request: Request) {
       recentApprovedReportsSummary,
     } = parsed.data;
 
-    const gemini = getGeminiClient();
-    if (!gemini) {
-      return NextResponse.json(ruleBasedAnalysisFallback(reportedTier, rampOk, doorOk, comment, photoAlt));
-    }
-
     const { systemInstruction, prompt } = buildReportAnalyzerPrompt({
       placeName,
       currentTier,
@@ -147,36 +142,31 @@ export async function POST(request: Request) {
       recentApprovedReportsSummary,
     });
 
-    const response = await gemini.models.generateContent({
-      model: GEMINI_MODEL,
-      contents: prompt,
-      config: {
-        systemInstruction,
-        temperature: 0.1,
-        responseMimeType: 'application/json',
-        responseSchema: REPORT_ANALYZER_SCHEMA,
-      },
+    const aiResult = await generateStructuredWithFallback<Partial<AnalyzeReportResponse>>({
+      systemInstruction,
+      prompt,
+      responseSchema: REPORT_ANALYZER_SCHEMA,
+      temperature: 0.1,
+      ruleBasedFallback: () =>
+        ruleBasedAnalysisFallback(reportedTier, rampOk, doorOk, comment, photoAlt),
     });
 
-    const responseText = response.text?.trim();
-    if (!responseText) {
-      return NextResponse.json(ruleBasedAnalysisFallback(reportedTier, rampOk, doorOk, comment, photoAlt));
-    }
-
-    const json = JSON.parse(responseText) as Partial<AnalyzeReportResponse>;
+    const json = aiResult.data;
     const verdict = json.verdict || 'needs_review';
     const reasonAr = json.reasonAr || 'تم تحليل التقرير بالذكاء الاصطناعي.';
     const confidenceScore = typeof json.confidenceScore === 'number' ? json.confidenceScore : 85;
 
     const recommendation =
-      verdict === 'consistent' ? 'approve' : verdict === 'likely_spam' ? 'flag' : 'review_manually';
+      json.recommendation ||
+      (verdict === 'consistent' ? 'approve' : verdict === 'likely_spam' ? 'flag' : 'review_manually');
 
     const result: AnalyzeReportResponse = {
       verdict,
       reasonAr,
       confidenceScore,
       recommendation,
-      analysisAr: reasonAr,
+      analysisAr: json.analysisAr || reasonAr,
+      ...(aiResult.fallback ? { fallback: true } : {}),
     };
 
     return NextResponse.json(result);

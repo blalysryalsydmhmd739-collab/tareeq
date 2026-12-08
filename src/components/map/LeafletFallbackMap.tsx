@@ -16,58 +16,46 @@ interface LeafletFallbackMapProps {
   center: { lat: number; lng: number };
   places: ExplorerPlace[];
   parkingLots: ExplorerParking[];
+  selectedId?: string | null;
+  hoveredId?: string | null;
   onSelectPlace: (place: ExplorerPlace) => void;
   onSelectParking: (lot: ExplorerParking) => void;
+  onHoverPlace?: (place: ExplorerPlace | null) => void;
+  onHoverParking?: (lot: ExplorerParking | null) => void;
   showTransitStops?: boolean;
 }
 
-// Module-level icon cache (persistent across re-renders, reduces DOM thrashing)
-const markerIconCache = new Map<string, L.DivIcon>();
-
-function createMarkerIcon(kind: 'accessible' | 'partial' | 'parking'): L.DivIcon {
-  // Check cache first to avoid rebuilding identical icons
-  const cached = markerIconCache.get(kind);
-  if (cached) return cached;
-  
-  const color =
-    kind === 'accessible' ? '#059669' : kind === 'partial' ? '#D97706' : '#2563EB';
-  const symbol =
-    kind === 'accessible'
-      ? '<path d="M10 16l4 4 8-8" stroke="white" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/>'
-      : kind === 'partial'
-        ? '<path d="M16 10v7M16 21h.01" stroke="white" stroke-width="3" fill="none" stroke-linecap="round"/>'
-        : '<text x="16" y="21" text-anchor="middle" fill="white" font-size="14" font-weight="bold" font-family="sans-serif">P</text>';
-
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32"><circle cx="16" cy="16" r="14" fill="${color}" stroke="white" stroke-width="2.5"/>${symbol}</svg>`;
-
-  const icon = L.divIcon({
-    html: svg,
-    className: 'tareeq-leaflet-marker',
-    iconSize: [32, 32],
-    iconAnchor: [16, 16],
-  });
-  markerIconCache.set(kind, icon);
-  return icon;
-}
+const MARKER_COLORS = {
+  accessible: '#059669',
+  partial: '#D97706',
+  parking: '#2563EB',
+} as const;
 
 export function LeafletFallbackMap({
   center,
   places,
   parkingLots,
+  selectedId = null,
+  hoveredId = null,
   onSelectPlace,
   onSelectParking,
+  onHoverPlace,
+  onHoverParking,
   showTransitStops = false,
 }: LeafletFallbackMapProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<L.Map | null>(null);
   const layerGroupRef = useRef<L.LayerGroup | null>(null);
+  const markerRefs = useRef<Map<string, L.CircleMarker>>(new Map());
+  const activeIdsRef = useRef<Set<string>>(new Set());
+  const initialCenterRef = useRef(center);
   const [mapInstance, setMapInstance] = useState<L.Map | null>(null);
 
   useEffect(() => {
     if (!containerRef.current || mapRef.current) return;
 
     const map = L.map(containerRef.current, {
-      center: [center.lat, center.lng],
+      center: [initialCenterRef.current.lat, initialCenterRef.current.lng],
       zoom: 13,
       zoomControl: true,
       preferCanvas: true,
@@ -92,72 +80,126 @@ export function LeafletFallbackMap({
     if (resizeObserver && containerRef.current) {
       resizeObserver.observe(containerRef.current);
     }
-    setTimeout(() => map.invalidateSize(), 150);
+    const initTimer = setTimeout(() => map.invalidateSize(), 150);
 
     return () => {
+      clearTimeout(initTimer);
       window.removeEventListener('resize', handleResize);
       resizeObserver?.disconnect();
       map.remove();
       mapRef.current = null;
       layerGroupRef.current = null;
+      markerRefs.current.clear();
       setMapInstance(null);
     };
-  }, [center.lat, center.lng]);
+  }, []);
 
   useEffect(() => {
     const map = mapRef.current;
     if (!map) return;
-    map.setView([center.lat, center.lng], map.getZoom());
-    map.invalidateSize();
+    map.setView([center.lat, center.lng], map.getZoom(), { animate: true });
   }, [center.lat, center.lng]);
 
   // Memoize marker creation to avoid expensive re-renders
-  // Only recreate when places/parkingLots arrays change length or specific IDs change
   const placeMarkers = useMemo(() => {
     return places.map((place) => ({
+      id: place.id,
       position: [place.lat, place.lng] as [number, number],
-      icon: createMarkerIcon(
-        place.accessibility_tier === 'accessible' ? 'accessible' : 'partial'
-      ),
+      fillColor:
+        place.accessibility_tier === 'accessible'
+          ? MARKER_COLORS.accessible
+          : MARKER_COLORS.partial,
       title: `${place.name_ar} — ${place.tier_label_ar}`,
       data: place,
     }));
-  }, [places.length, places.map(p => p.id).join(',')]);
+  }, [places]);
 
   const parkingMarkers = useMemo(() => {
     return parkingLots.map((lot) => ({
+      id: lot.id,
       position: [lot.lat, lot.lng] as [number, number],
-      icon: createMarkerIcon('parking'),
+      fillColor: MARKER_COLORS.parking,
       title: `${lot.name_ar} — جراج متاح`,
       data: lot,
     }));
-  }, [parkingLots.length, parkingLots.map(p => p.id).join(',')]);
+  }, [parkingLots]);
 
   useEffect(() => {
     const layerGroup = layerGroupRef.current;
     if (!layerGroup) return;
     layerGroup.clearLayers();
+    markerRefs.current.clear();
+    activeIdsRef.current.clear();
 
-    // Add place markers from memoized data
-    for (const markerData of placeMarkers) {
-      const marker = L.marker(markerData.position, {
-        icon: markerData.icon,
-        title: markerData.title,
+    for (const item of placeMarkers) {
+      const marker = L.circleMarker(item.position, {
+        radius: 8,
+        fillColor: item.fillColor,
+        color: '#ffffff',
+        weight: 2.5,
+        opacity: 1,
+        fillOpacity: 0.92,
       });
-      marker.on('click', () => onSelectPlace(markerData.data));
+      marker.bindTooltip(item.title, { direction: 'top', offset: [0, -8] });
+      marker.on('click', () => onSelectPlace(item.data));
+      if (onHoverPlace) {
+        marker.on('mouseover', () => onHoverPlace(item.data));
+        marker.on('mouseout', () => onHoverPlace(null));
+      }
       marker.addTo(layerGroup);
+      markerRefs.current.set(item.id, marker);
     }
 
-    // Add parking markers from memoized data
-    for (const markerData of parkingMarkers) {
-      const marker = L.marker(markerData.position, {
-        icon: markerData.icon,
-        title: markerData.title,
+    for (const item of parkingMarkers) {
+      const marker = L.circleMarker(item.position, {
+        radius: 8,
+        fillColor: item.fillColor,
+        color: '#ffffff',
+        weight: 2.5,
+        opacity: 1,
+        fillOpacity: 0.92,
       });
-      marker.on('click', () => onSelectParking(markerData.data));
+      marker.bindTooltip(item.title, { direction: 'top', offset: [0, -8] });
+      marker.on('click', () => onSelectParking(item.data));
+      if (onHoverParking) {
+        marker.on('mouseover', () => onHoverParking(item.data));
+        marker.on('mouseout', () => onHoverParking(null));
+      }
       marker.addTo(layerGroup);
+      markerRefs.current.set(item.id, marker);
     }
-  }, [placeMarkers, parkingMarkers, onSelectPlace, onSelectParking]);
+  }, [placeMarkers, parkingMarkers, onSelectPlace, onSelectParking, onHoverPlace, onHoverParking]);
+
+  // O(1) targeted highlight via markerRefs without DOM scanning
+  useEffect(() => {
+    for (const prevId of activeIdsRef.current) {
+      if (prevId !== hoveredId && prevId !== selectedId) {
+        markerRefs.current.get(prevId)?.setStyle({
+          radius: 8,
+          weight: 2.5,
+          color: '#ffffff',
+        });
+      }
+    }
+    const nextActive = new Set<string>();
+    if (selectedId) {
+      const m = markerRefs.current.get(selectedId);
+      if (m) {
+        m.setStyle({ radius: 11, weight: 3.5, color: '#0F172A' });
+        m.bringToFront();
+        nextActive.add(selectedId);
+      }
+    }
+    if (hoveredId && hoveredId !== selectedId) {
+      const m = markerRefs.current.get(hoveredId);
+      if (m) {
+        m.setStyle({ radius: 11, weight: 3, color: '#0F172A' });
+        m.bringToFront();
+        nextActive.add(hoveredId);
+      }
+    }
+    activeIdsRef.current = nextActive;
+  }, [hoveredId, selectedId, placeMarkers, parkingMarkers]);
 
   return (
     /*

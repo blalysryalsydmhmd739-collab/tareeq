@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useEffect, useRef } from 'react';
-import { AnimatePresence, motion } from 'framer-motion';
+import { AnimatePresence, m } from 'framer-motion';
 import {
   Accessibility,
   BusFront,
@@ -78,7 +78,7 @@ export function TransitStopInspector({
     <AnimatePresence>
       {node && (
         <>
-          <motion.div
+          <m.div
             key="transit-inspector-backdrop"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
@@ -88,7 +88,7 @@ export function TransitStopInspector({
             onClick={onClose}
             aria-hidden="true"
           />
-          <motion.aside
+          <m.aside
             key="transit-inspector"
             role="dialog"
             aria-modal="true"
@@ -242,7 +242,7 @@ export function TransitStopInspector({
                 تم / إغلاق
               </button>
             </div>
-          </motion.aside>
+          </m.aside>
         </>
       )}
     </AnimatePresence>

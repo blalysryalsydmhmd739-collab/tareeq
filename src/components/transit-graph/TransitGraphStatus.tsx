@@ -74,7 +74,7 @@ export function TransitGraphStatus({
         <div
           role="status"
           aria-live="polite"
-          className={`absolute bottom-4 left-1/2 z-20 flex max-w-[calc(100%-2rem)] -translate-x-1/2 flex-wrap items-center justify-center gap-x-2 gap-y-1 rounded-full border px-3 py-1.5 text-[11px] font-bold shadow-lg sm:bottom-4 sm:max-w-[calc(100%-16rem)] ${summaryClass}`}
+          className={`absolute top-3 left-1/2 z-20 flex max-w-[calc(100%-2rem)] -translate-x-1/2 flex-wrap items-center justify-center gap-x-2 gap-y-1 rounded-full border px-3 py-1.5 text-[11px] font-bold shadow-lg sm:max-w-[calc(100%-8rem)] ${summaryClass}`}
         >
           <span className="inline-flex items-center gap-1">
             <Route className="h-3.5 w-3.5" aria-hidden="true" />

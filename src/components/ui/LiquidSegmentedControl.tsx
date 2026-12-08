@@ -343,7 +343,7 @@ export function LiquidSegmentedControl<T extends string = string>({
                 : fullWidth
                   ? 'min-h-12 px-2 text-[11px] sm:px-2.5 sm:text-xs'
                   : compactMobile
-                    ? 'min-h-12 min-w-12 px-2.5 text-xs sm:px-3.5 sm:text-sm'
+                    ? 'min-h-12 min-w-12 px-2 text-[11px] sm:px-3.5 sm:text-sm'
                     : 'min-h-12 min-w-12 px-3.5 text-xs sm:text-sm'
             } ${
               isHighlighted

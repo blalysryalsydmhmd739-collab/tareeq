@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import { motion, useReducedMotion } from 'framer-motion';
+import { m, useReducedMotion } from 'framer-motion';
 import { Accessibility, MapPin } from 'lucide-react';
 import { useAccessibility } from '@/context/AccessibilityContext';
 import type { ExplorerPlace } from '@/components/MapExplorer';
@@ -35,7 +35,7 @@ export function KidsPlaceCard({
       };
 
   return (
-    <motion.article
+    <m.article
       initial={shouldReduce ? { opacity: 0 } : { opacity: 0, y: 12 }}
       animate={shouldReduce ? { opacity: 1 } : { opacity: 1, y: 0 }}
       transition={transition}
@@ -83,6 +83,6 @@ export function KidsPlaceCard({
           )}
         </div>
       </button>
-    </motion.article>
+    </m.article>
   );
 }

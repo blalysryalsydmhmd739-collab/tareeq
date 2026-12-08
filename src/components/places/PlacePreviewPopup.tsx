@@ -110,7 +110,7 @@ export function PlacePreviewPopup({
           ? { duration: 0.14 }
           : { type: 'spring', stiffness: 420, damping: 28 }
       }
-      className={`liquid-glass-obsidian pointer-events-auto absolute bottom-20 inset-x-3 z-20 mx-auto max-w-[420px] rounded-[24px] p-4 text-white lg:bottom-24 lg:inset-x-auto lg:left-[calc((100%-432px)/2)] lg:w-[420px] lg:-translate-x-1/2 ${
+      className={`liquid-glass-obsidian pointer-events-auto fixed bottom-20 inset-x-3 z-30 mx-auto max-w-[420px] rounded-[24px] p-4 text-white lg:absolute lg:bottom-28 lg:inset-x-auto lg:left-[calc((100%-432px)/2)] lg:z-20 lg:w-[420px] lg:-translate-x-1/2 ${
         isHighContrast ? 'border-2 border-yellow-300 bg-black' : ''
       }`}
     >

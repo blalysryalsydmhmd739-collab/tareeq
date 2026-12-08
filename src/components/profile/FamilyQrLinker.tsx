@@ -1,8 +1,6 @@
 'use client';
 
 import React, { useState } from 'react';
-import jsQR from 'jsqr';
-import QRCode from 'qrcode';
 import {
   Download,
   Hash,
@@ -53,6 +51,7 @@ export function FamilyQrLinker({
       expiresAt,
     };
 
+    const { default: QRCode } = await import('qrcode');
     const url = await QRCode.toDataURL(JSON.stringify(payload), {
       width: 220,
       margin: 2,
@@ -95,7 +94,7 @@ export function FamilyQrLinker({
     const reader = new FileReader();
     reader.onload = () => {
       const img = new Image();
-      img.onload = () => {
+      img.onload = async () => {
         const canvas = document.createElement('canvas');
         canvas.width = img.width;
         canvas.height = img.height;
@@ -106,6 +105,7 @@ export function FamilyQrLinker({
         }
         ctx.drawImage(img, 0, 0);
         const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+        const { default: jsQR } = await import('jsqr');
         const decoded = jsQR(imageData.data, imageData.width, imageData.height);
 
         if (!decoded?.data) {

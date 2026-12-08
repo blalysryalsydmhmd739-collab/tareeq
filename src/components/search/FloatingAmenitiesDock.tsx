@@ -67,7 +67,7 @@ export function FloatingAmenitiesDock({
   return (
     <aside
       aria-label="تصفية سريعة للمرافق الأساسية"
-      className="pointer-events-auto hidden lg:flex fixed bottom-4 left-4 z-20 max-w-[calc(100vw-460px)] flex-wrap items-center gap-2 rounded-full p-1.5 liquid-glass"
+      className="pointer-events-auto hidden lg:flex fixed bottom-16 left-4 z-20 max-w-[calc(100vw-460px)] flex-wrap items-center gap-2 rounded-full p-1.5 liquid-glass"
     >
       {items.map((item) => (
         <button

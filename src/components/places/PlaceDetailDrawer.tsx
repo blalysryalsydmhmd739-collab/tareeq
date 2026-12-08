@@ -37,12 +37,9 @@ import {
   X,
 } from 'lucide-react';
 import type { ExplorerPlace } from '@/components/MapExplorer';
-import { ParkingOccupancyControl } from '@/components/parking/ParkingOccupancyControl';
 import { PlaceAccessibilitySpecs } from '@/components/places/PlaceAccessibilitySpecs';
 import { PlaceAiSummaryCard } from '@/components/places/PlaceAiSummaryCard';
 import { PlaceNavigationActions } from '@/components/places/PlaceNavigationActions';
-import { ShowToDriverModal } from '@/components/places/ShowToDriverModal';
-import { ReportPlaceForm } from '@/components/reports/ReportPlaceForm';
 import { LiquidSegmentedControl } from '@/components/ui/LiquidSegmentedControl';
 import { useAccessibility } from '@/context/AccessibilityContext';
 import type { TripSegment } from '@/hooks/useLiveTripTracker';
@@ -50,9 +47,19 @@ import { formatPlaceSpeechSummary, formatTransitNarration, usePlaceSpeech } from
 import { isFavoritePlace, toggleFavoritePlace } from '@/lib/favorites';
 import { buildGoogleMapsDirectionsUrl } from '@/lib/geo-directions';
 
-// Code-split heavy map and animation components to reduce initial JS execution
-const LeafletFallbackMap = dynamic(
-  () => import('@/components/map/LeafletFallbackMap').then((m) => m.LeafletFallbackMap),
+// Code-split heavy modals, forms, and animation components on demand
+const ParkingOccupancyControl = dynamic(
+  () => import('@/components/parking/ParkingOccupancyControl').then((m) => m.ParkingOccupancyControl),
+  { ssr: false }
+);
+
+const ShowToDriverModal = dynamic(
+  () => import('@/components/places/ShowToDriverModal').then((m) => m.ShowToDriverModal),
+  { ssr: false }
+);
+
+const ReportPlaceForm = dynamic(
+  () => import('@/components/reports/ReportPlaceForm').then((m) => m.ReportPlaceForm),
   { ssr: false }
 );
 
@@ -1033,24 +1040,30 @@ export function PlaceDetailDrawer({
 
         <PlaceAccessibilitySpecs place={place} accessibilityNeed={accessibilityNeed} />
 
-        {/* Mini Map + Route + Expand */}
+        {/* Static Coordinate Preview + Focus Main Map */}
         <div className="overflow-hidden rounded-3xl border border-slate-900/10 bg-white/75 backdrop-blur-md">
-          <div className="relative isolate z-0 h-44 w-full bg-slate-100">
-            <LeafletFallbackMap
-              center={{ lat: place.lat, lng: place.lng }}
-              places={place.parkingLot ? [] : [place]}
-              parkingLots={place.parkingLot ? [place.parkingLot] : []}
-              onSelectPlace={() => {}}
-              onSelectParking={() => {}}
-            />
+          <div className="flex flex-wrap items-center justify-between gap-3 bg-gradient-to-l from-slate-100 via-slate-50 to-sky-50/70 p-4">
+            <div className="flex min-w-0 items-center gap-3">
+              <span className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[#111111] text-white shadow-sm">
+                <MapPin className="h-5 w-5" aria-hidden="true" />
+              </span>
+              <div className="min-w-0">
+                <p className="text-xs font-extrabold text-slate-900">
+                  موقع المكان على الخريطة
+                </p>
+                <p className="truncate text-[11px] font-semibold text-slate-600" dir="ltr">
+                  {place.lat.toFixed(5)}, {place.lng.toFixed(5)}
+                </p>
+              </div>
+            </div>
             <button
               type="button"
               onClick={() => onExpandMap(place)}
-              aria-label="تكبير الخريطة"
-              className="liquid-sheen liquid-glass-pill absolute top-2 left-2 z-10 inline-flex min-h-[40px] items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-extrabold text-slate-900 hover:bg-white"
+              aria-label="عرض على الخريطة الرئيسية"
+              className="liquid-sheen liquid-glass-pill inline-flex min-h-[44px] items-center gap-1.5 rounded-full px-4 py-2 text-xs font-extrabold text-slate-900 hover:bg-white"
             >
               <Maximize2 className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>تكبير الخريطة</span>
+              <span>عرض على الخريطة الرئيسية</span>
             </button>
           </div>
 

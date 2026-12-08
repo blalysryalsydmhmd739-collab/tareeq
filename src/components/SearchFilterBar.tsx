@@ -1,9 +1,14 @@
 'use client';
 
 import React, { useEffect, useRef, useState } from 'react';
+import dynamic from 'next/dynamic';
 import { LocateFixed, Mic, Search, SlidersHorizontal, TrainFront } from 'lucide-react';
-import { SuggestPlaceModal } from '@/components/places/SuggestPlaceModal';
 import { FilterPopover } from '@/components/search/FilterPopover';
+
+const SuggestPlaceModal = dynamic(
+  () => import('@/components/places/SuggestPlaceModal').then((m) => m.SuggestPlaceModal),
+  { ssr: false }
+);
 import { ParkingSubFilters } from '@/components/search/ParkingSubFilters';
 import { StatusSegmentedControl } from '@/components/search/StatusSegmentedControl';
 import { useAccessibility } from '@/context/AccessibilityContext';
@@ -336,7 +341,7 @@ export function SearchFilterBar({
           }}
           placeholder="ابحث عن مكان، مطعم، مستشفى أو جراج..."
           aria-label="ابحث عن مكان أو جراج بالاسم"
-          className={`min-h-12 w-full rounded-full pr-10 pl-14 text-sm font-medium focus:outline-none focus:ring-2 ${
+          className={`min-h-12 w-full rounded-full ps-10 pe-14 text-sm font-medium focus:outline-none focus:ring-2 ${
             isHighContrast
               ? 'border-2 border-yellow-300 bg-black text-yellow-300 placeholder:text-yellow-200/70 focus:ring-yellow-300'
               : 'border border-white/80 bg-white/85 text-slate-900 shadow-[inset_0_1px_2px_rgba(15,23,42,0.06)] placeholder:text-slate-600 focus:border-[#111111] focus:ring-[#111111]/15'

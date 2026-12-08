@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
-import { getGeminiClient, GEMINI_MODEL } from '@/lib/gemini';
+import { generateStructuredWithFallback } from '@/lib/ai-provider';
 import { buildSearchParserPrompt, SEARCH_PARSER_SCHEMA } from '@/lib/ai-prompts';
 
 export const runtime = 'nodejs';
@@ -112,44 +112,27 @@ export async function POST(request: Request) {
     }
 
     const { query } = parsed.data;
-    const gemini = getGeminiClient();
-
-    if (!gemini) {
-      return NextResponse.json(ruleBasedFallbackParse(query));
-    }
-
     const { systemInstruction, prompt } = buildSearchParserPrompt(query);
 
-    const response = await gemini.models.generateContent({
-      model: GEMINI_MODEL,
-      contents: prompt,
-      config: {
-        systemInstruction,
-        temperature: 0.1,
-        responseMimeType: 'application/json',
-        responseSchema: SEARCH_PARSER_SCHEMA,
-      },
+    const aiResult = await generateStructuredWithFallback<Partial<ParsedSearchResponse>>({
+      systemInstruction,
+      prompt,
+      responseSchema: SEARCH_PARSER_SCHEMA,
+      temperature: 0.1,
+      ruleBasedFallback: () => ruleBasedFallbackParse(query),
     });
 
-    const responseText = response.text?.trim();
-    if (!responseText) {
-      return NextResponse.json(ruleBasedFallbackParse(query));
-    }
-
-    try {
-      const json = JSON.parse(responseText) as Partial<ParsedSearchResponse>;
-      const result: ParsedSearchResponse = {
-        searchQuery: json.searchQuery !== undefined ? json.searchQuery : query,
-        category: (json.category as ParsedSearchResponse['category']) || 'all',
-        status: (json.status as ParsedSearchResponse['status']) || 'all',
-        features: Array.isArray(json.features) ? json.features : [],
-        city: normalizeCity(json.city),
-        need: (json.need as ParsedSearchResponse['need']) || 'all',
-      };
-      return NextResponse.json(result);
-    } catch {
-      return NextResponse.json(ruleBasedFallbackParse(query));
-    }
+    const json = aiResult.data;
+    const result: ParsedSearchResponse = {
+      searchQuery: json.searchQuery !== undefined ? json.searchQuery : query,
+      category: (json.category as ParsedSearchResponse['category']) || 'all',
+      status: (json.status as ParsedSearchResponse['status']) || 'all',
+      features: Array.isArray(json.features) ? json.features : [],
+      city: normalizeCity(json.city),
+      need: (json.need as ParsedSearchResponse['need']) || 'all',
+      ...(aiResult.fallback ? { fallback: true } : {}),
+    };
+    return NextResponse.json(result);
   } catch (error) {
     console.warn('AI search parse error, using fallback:', error);
     try {

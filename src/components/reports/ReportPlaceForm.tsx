@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useEffect, useRef, useState } from 'react';
-import { AnimatePresence, motion } from 'framer-motion';
+import { AnimatePresence, m } from 'framer-motion';
 import { CheckCircle2, Flag, Sparkles, Upload, X } from 'lucide-react';
 import { AuthButton } from '@/components/AuthButton';
 import { LiquidSegmentedControl } from '@/components/ui/LiquidSegmentedControl';
@@ -367,7 +367,7 @@ export function ReportPlaceForm({ placeId, placeName }: ReportPlaceFormProps) {
               {errorMsg && <p className="text-red-700">{errorMsg}</p>}
               <AnimatePresence>
                 {successMsg && (
-                  <motion.p
+                  <m.p
                     initial={{ opacity: 0, scale: 0.95 }}
                     animate={{ opacity: 1, scale: 1 }}
                     exit={{ opacity: 0 }}
@@ -375,7 +375,7 @@ export function ReportPlaceForm({ placeId, placeName }: ReportPlaceFormProps) {
                   >
                     <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" />
                     <span>{successMsg}</span>
-                  </motion.p>
+                  </m.p>
                 )}
               </AnimatePresence>
             </div>

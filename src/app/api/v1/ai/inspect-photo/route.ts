@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
-import { getGeminiClient, GEMINI_MODEL } from '@/lib/gemini';
+import { generateStructuredWithFallback } from '@/lib/ai-provider';
 import { buildPhotoInspectorPrompt, PHOTO_INSPECTOR_SCHEMA } from '@/lib/ai-prompts';
 import type { AccessibilityTier } from '@/types/database';
 
@@ -41,25 +41,11 @@ export async function POST(request: Request) {
     // Remove data URL prefix if present
     const cleanBase64 = photoBase64.replace(/^data:[^;]+;base64,/, '');
 
-    const gemini = getGeminiClient();
-    if (!gemini) {
-      const fallback: PhotoInspectResponse = {
-        altText: 'صورة توضيحية لمدخل المكان والمرافق المتاحة للزوار',
-        ramp_slope_ok: true,
-        door_width_ok: true,
-        suggested_tier: 'partial',
-        reported_tier: 'partial',
-        confidenceNote: 'تم ضبط القيم التقديرية (مفتاح الذكاء الاصطناعي غير مفعل).',
-        observations_ar: 'تم ضبط القيم التقديرية (مفتاح الذكاء الاصطناعي غير مفعل).',
-        fallback: true,
-      };
-      return NextResponse.json(fallback);
-    }
-
     const { systemInstruction, prompt } = buildPhotoInspectorPrompt();
 
-    const response = await gemini.models.generateContent({
-      model: GEMINI_MODEL,
+    const aiResult = await generateStructuredWithFallback<Partial<PhotoInspectResponse>>({
+      systemInstruction,
+      prompt,
       contents: [
         {
           inlineData: {
@@ -69,20 +55,23 @@ export async function POST(request: Request) {
         },
         prompt,
       ],
-      config: {
-        systemInstruction,
-        temperature: 0.2,
-        responseMimeType: 'application/json',
-        responseSchema: PHOTO_INSPECTOR_SCHEMA,
-      },
+      skipGroq: true,
+      responseSchema: PHOTO_INSPECTOR_SCHEMA,
+      temperature: 0.2,
+      timeoutMs: 6000,
+      ruleBasedFallback: () => ({
+        altText: 'صورة توضيحية لمدخل المكان والمرافق المتاحة للزوار',
+        ramp_slope_ok: true,
+        door_width_ok: true,
+        suggested_tier: 'partial',
+        reported_tier: 'partial',
+        confidenceNote: 'تم استخدام التحليل التقديري بسبب تعذر الاتصال بالذكاء الاصطناعي.',
+        observations_ar: 'تم استخدام التحليل التقديري بسبب تعذر الاتصال بالذكاء الاصطناعي.',
+        fallback: true,
+      }),
     });
 
-    const responseText = response.text?.trim();
-    if (!responseText) {
-      throw new Error('Empty Gemini Vision response');
-    }
-
-    const json = JSON.parse(responseText) as Partial<PhotoInspectResponse>;
+    const json = aiResult.data;
     const tier = json.suggested_tier || json.reported_tier || 'partial';
     const note = json.confidenceNote || json.observations_ar || 'تم فحص صورة المكان وتوليد الوصف بنجاح.';
 
@@ -94,6 +83,7 @@ export async function POST(request: Request) {
       reported_tier: tier,
       confidenceNote: note,
       observations_ar: note,
+      ...(aiResult.fallback ? { fallback: true } : {}),
     };
 
     return NextResponse.json(result);

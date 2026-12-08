@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
-import { getGeminiClient, GEMINI_MODEL } from '@/lib/gemini';
+import { generateStructuredWithFallback } from '@/lib/ai-provider';
 import { getMongoDb, ensureAiSummariesIndexes } from '@/lib/mongodb';
 import { buildPlaceSummarizerPrompt } from '@/lib/ai-prompts';
 import { normalizeArabicForSpeech } from '@/lib/arabic-speech-normalizer';
@@ -134,17 +134,7 @@ export async function POST(request: Request) {
       // Ignore Mongo error
     }
 
-    // 3. Generate summary via Gemini API
-    const gemini = getGeminiClient();
-    if (!gemini) {
-      const fallbackSummary = generateRuleBasedSummary(placeName, tier, features, need, parkingInfo, transitInfo);
-      return NextResponse.json({
-        summary: fallbackSummary,
-        spokenSummary: normalizeArabicForSpeech(fallbackSummary),
-        source: 'fallback',
-      });
-    }
-
+    // 3. Generate summary via Gemini -> Groq -> Rule-based fallback
     const { systemInstruction, prompt } = buildPlaceSummarizerPrompt({
       placeName,
       tier,
@@ -156,17 +146,26 @@ export async function POST(request: Request) {
       transitInfo,
     });
 
-    const response = await gemini.models.generateContent({
-      model: GEMINI_MODEL,
-      contents: prompt,
-      config: {
-        systemInstruction,
-        temperature: 0.25,
-      },
+    const aiResult = await generateStructuredWithFallback<string>({
+      systemInstruction,
+      prompt,
+      rawText: true,
+      temperature: 0.25,
+      ruleBasedFallback: () =>
+        generateRuleBasedSummary(placeName, tier, features, need, parkingInfo, transitInfo),
     });
 
-    const summaryText = response.text?.trim();
-    const finalSummary = summaryText || generateRuleBasedSummary(placeName, tier, features, need, parkingInfo, transitInfo);
+    const finalSummary =
+      aiResult.data?.trim() ||
+      generateRuleBasedSummary(placeName, tier, features, need, parkingInfo, transitInfo);
+
+    if (aiResult.fallback) {
+      return NextResponse.json({
+        summary: finalSummary,
+        spokenSummary: normalizeArabicForSpeech(finalSummary),
+        source: 'fallback',
+      });
+    }
 
     // Save in memory
     memorySummaries.set(cacheKey, finalSummary);

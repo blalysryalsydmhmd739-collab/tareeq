@@ -175,6 +175,11 @@ export function MapExplorer() {
     lat: CITIES.alexandria.lat,
     lng: CITIES.alexandria.lng,
   });
+  const [fetchCenter, setFetchCenter] = useState<{ lat: number; lng: number }>({
+    lat: CITIES.alexandria.lat,
+    lng: CITIES.alexandria.lng,
+  });
+  const [geoReady, setGeoReady] = useState(false);
   const [userLocation, setUserLocation] = useState<{ lat: number; lng: number }>({
     lat: CITIES.alexandria.lat,
     lng: CITIES.alexandria.lng,
@@ -193,13 +198,13 @@ export function MapExplorer() {
   const [minHeight220, setMinHeight220] = useState(false);
   const [maxHub150, setMaxHub150] = useState(false);
   const [places, setPlaces] = useState<ExplorerPlace[]>([]);
+  const [searchExtraPlaces, setSearchExtraPlaces] = useState<ExplorerPlace[]>([]);
   const [parkingLots, setParkingLots] = useState<ExplorerParking[]>([]);
   const [isLoading, setIsLoading] = useState(true);
 
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [selectedPlace, setSelectedPlace] = useState<ExplorerPlace | null>(null);
   const [hoveredPlaceId, setHoveredPlaceId] = useState<string | null>(null);
-  const lastHoveredMarkerIdRef = useRef<string | null>(null);
   const [drawerPlace, setDrawerPlace] = useState<ExplorerPlace | null>(null);
   const [sidebarTab, setSidebarTab] = useState<'places' | 'filters'>('places');
   const [mobileView, setMobileView] = useState<'list' | 'map'>('list');
@@ -209,16 +214,39 @@ export function MapExplorer() {
   }, [defaultRadiusM]);
 
   useEffect(() => {
-    if (typeof window === 'undefined' || !navigator.geolocation) return;
+    if (typeof window === 'undefined' || !navigator.geolocation) {
+      setGeoReady(true);
+      return;
+    }
+    let settled = false;
+    const fallbackTimer = setTimeout(() => {
+      if (!settled) {
+        settled = true;
+        setGeoReady(true);
+      }
+    }, 800);
+
     navigator.geolocation.getCurrentPosition(
       (pos) => {
+        if (settled) return;
+        settled = true;
+        clearTimeout(fallbackTimer);
         const coords = { lat: pos.coords.latitude, lng: pos.coords.longitude };
         setCenter(coords);
+        setFetchCenter(coords);
         setUserLocation(coords);
+        setGeoReady(true);
       },
-      () => {},
-      { enableHighAccuracy: true, timeout: 8000, maximumAge: 60000 }
+      () => {
+        if (settled) return;
+        settled = true;
+        clearTimeout(fallbackTimer);
+        setGeoReady(true);
+      },
+      { enableHighAccuracy: false, timeout: 750, maximumAge: 60000 }
     );
+
+    return () => clearTimeout(fallbackTimer);
   }, []);
 
   useEffect(() => {
@@ -228,36 +256,21 @@ export function MapExplorer() {
   }, [mobileView]);
 
   const fetchSpatialData = useCallback(async () => {
+    if (!geoReady) return;
     setIsLoading(true);
     try {
       const parkingParams = new URLSearchParams({
-        lat: String(center.lat),
-        lng: String(center.lng),
+        lat: String(fetchCenter.lat),
+        lng: String(fetchCenter.lng),
         radius: String(radiusMeters),
         vehicleHeight: '0',
       });
-      if (onlyAvailable) parkingParams.set('onlyAvailable', 'true');
-      if (coveredOnly) parkingParams.set('coveredOnly', 'true');
-      if (minHeight220) parkingParams.set('minHeightCm', '220');
-      if (maxHub150) parkingParams.set('maxHubDistanceM', '150');
 
       const placesParams = new URLSearchParams({
-        lat: String(center.lat),
-        lng: String(center.lng),
+        lat: String(fetchCenter.lat),
+        lng: String(fetchCenter.lng),
         radius: String(radiusMeters),
       });
-      if (activeFilter === 'accessible' || activeFilter === 'partial') {
-        placesParams.set('status', activeFilter);
-      }
-      if (selectedCategory !== 'all') {
-        placesParams.set('category', selectedCategory);
-      }
-      if (selectedFeatures.length > 0) {
-        placesParams.set('features', selectedFeatures.join(','));
-      }
-      if (searchQuery.trim()) {
-        placesParams.set('q', searchQuery.trim());
-      }
 
       const [placesRes, parkingRes] = await Promise.all([
         fetch(`/api/v1/places/nearby?${placesParams.toString()}`),
@@ -274,13 +287,13 @@ export function MapExplorer() {
       const fetchedPlaces = (placesJson.places ?? [])
         .map((p) => ({
           ...p,
-          distance_m: haversineMeters(center.lat, center.lng, p.lat, p.lng),
+          distance_m: haversineMeters(fetchCenter.lat, fetchCenter.lng, p.lat, p.lng),
         }))
         .sort((a, b) => a.distance_m - b.distance_m);
       const fetchedParking = (parkingJson.parking_lots ?? [])
         .map((pk) => ({
           ...pk,
-          distance_m: haversineMeters(center.lat, center.lng, pk.lat, pk.lng),
+          distance_m: haversineMeters(fetchCenter.lat, fetchCenter.lng, pk.lat, pk.lng),
         }))
         .sort((a, b) => a.distance_m - b.distance_m);
 
@@ -292,29 +305,69 @@ export function MapExplorer() {
     } finally {
       setIsLoading(false);
     }
-  }, [
-    center.lat,
-    center.lng,
-    radiusMeters,
-    activeFilter,
-    selectedCategory,
-    selectedFeatures,
-    searchQuery,
-    onlyAvailable,
-    coveredOnly,
-    minHeight220,
-    maxHub150,
-  ]);
+  }, [fetchCenter.lat, fetchCenter.lng, radiusMeters, geoReady]);
 
   useEffect(() => {
     void fetchSpatialData();
   }, [fetchSpatialData]);
 
+  // Background full-dataset search when user types 2+ chars (no loading screen wipe)
+  useEffect(() => {
+    const trimmed = searchQuery.trim();
+    if (!geoReady || trimmed.length < 2) {
+      setSearchExtraPlaces([]);
+      return;
+    }
+    const controller = new AbortController();
+    const timer = setTimeout(() => {
+      const params = new URLSearchParams({
+        lat: String(fetchCenter.lat),
+        lng: String(fetchCenter.lng),
+        radius: String(Math.max(radiusMeters, 15000)),
+        q: trimmed,
+      });
+      fetch(`/api/v1/places/nearby?${params.toString()}`, { signal: controller.signal })
+        .then((res) => (res.ok ? (res.json() as Promise<{ places?: ExplorerPlace[] }>) : { places: [] }))
+        .then((json) => {
+          const rows = (json.places ?? []).map((p) => ({
+            ...p,
+            distance_m: haversineMeters(fetchCenter.lat, fetchCenter.lng, p.lat, p.lng),
+          }));
+          setSearchExtraPlaces(rows);
+        })
+        .catch(() => {
+          // Ignore abort or transient search errors; local filter remains active.
+        });
+    }, 280);
+
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+    };
+  }, [searchQuery, fetchCenter.lat, fetchCenter.lng, radiusMeters, geoReady]);
+
+  const combinedPlaces = useMemo(() => {
+    if (searchQuery.trim().length < 2 || searchExtraPlaces.length === 0) {
+      return places;
+    }
+    const seen = new Set(places.map((p) => p.id));
+    const merged = [...places];
+    for (const extra of searchExtraPlaces) {
+      if (!seen.has(extra.id)) {
+        seen.add(extra.id);
+        merged.push(extra);
+      }
+    }
+    return merged;
+  }, [places, searchExtraPlaces, searchQuery]);
+
   const filteredPlaces = useMemo(() => {
     if (activeFilter === 'parking' || activeFilter === 'transit') return [];
-    return places.filter((place) => {
+    return combinedPlaces.filter((place) => {
       const matchesTier =
         activeFilter === 'all' || place.accessibility_tier === activeFilter;
+      const matchesCategory =
+        selectedCategory === 'all' || place.category === selectedCategory;
       const matchesQuery =
         !searchQuery.trim() ||
         matchesArabicQuery(place.name_ar, searchQuery) ||
@@ -326,9 +379,9 @@ export function MapExplorer() {
           (!selectedFeatures.includes('parking') || place.has_parking) &&
           (!selectedFeatures.includes('kids') || isKidFriendlyPlace(place)));
       const matchesQuiet = !quietOnly || isQuietFriendlyPlace(place);
-      return matchesTier && matchesQuery && matchesFeatures && matchesQuiet;
+      return matchesTier && matchesCategory && matchesQuery && matchesFeatures && matchesQuiet;
     });
-  }, [places, activeFilter, searchQuery, selectedFeatures, quietOnly]);
+  }, [combinedPlaces, activeFilter, selectedCategory, searchQuery, selectedFeatures, quietOnly]);
 
   useEffect(() => {
     setVisibleCount(24);
@@ -344,41 +397,39 @@ export function MapExplorer() {
     ) {
       return [];
     }
-    return parkingLots.filter(
-      (lot) => !searchQuery.trim() || matchesArabicQuery(lot.name_ar, searchQuery)
-    );
-  }, [parkingLots, activeFilter, selectedFeatures, selectedCategory, quietOnly, searchQuery]);
+    return parkingLots.filter((lot) => {
+      if (searchQuery.trim() && !matchesArabicQuery(lot.name_ar, searchQuery)) return false;
+      if (onlyAvailable && lot.available_spots_est <= 0) return false;
+      if (coveredOnly && !lot.is_covered) return false;
+      if (minHeight220 && lot.max_height_cm !== null && lot.max_height_cm < 220) return false;
+      if (maxHub150 && (lot.distance_to_main_hub_m === null || lot.distance_to_main_hub_m > 150)) {
+        return false;
+      }
+      return true;
+    });
+  }, [
+    parkingLots,
+    activeFilter,
+    selectedFeatures,
+    selectedCategory,
+    quietOnly,
+    searchQuery,
+    onlyAvailable,
+    coveredOnly,
+    minHeight220,
+    maxHub150,
+  ]);
 
   const visiblePlaces = useMemo(
     () => filteredPlaces.slice(0, visibleCount),
     [filteredPlaces, visibleCount]
   );
 
-  // List <-> Map hover and selection sync without touching LeafletFallbackMap.tsx
-  useEffect(() => {
-    if (typeof document === 'undefined') return;
-    const hoveredItem =
-      places.find((p) => p.id === hoveredPlaceId) ??
-      parkingLots.find((lot) => lot.id === hoveredPlaceId);
-    const activeSelected =
-      places.find((p) => p.id === selectedId) ??
-      parkingLots.find((lot) => lot.id === selectedId);
-    const markerEls = document.querySelectorAll<HTMLElement>(
-      '.leaflet-marker-icon.tareeq-leaflet-marker'
-    );
-    markerEls.forEach((el) => {
-      const title = el.getAttribute('title') ?? '';
-      const isHovered = Boolean(hoveredItem && title.startsWith(`${hoveredItem.name_ar} —`));
-      const isSelected = Boolean(activeSelected && title.startsWith(`${activeSelected.name_ar} —`));
-      el.classList.toggle('tareeq-marker-hovered', isHovered);
-      el.classList.toggle('tareeq-marker-selected', isSelected);
-    });
-  }, [hoveredPlaceId, selectedId, places, parkingLots, filteredPlaces.length, filteredParking.length, mobileView, drawerPlace]);
-
   const handleCityChange = (nextCity: CityKey) => {
     setCity(nextCity);
     const nextCoords = { lat: CITIES[nextCity].lat, lng: CITIES[nextCity].lng };
     setCenter(nextCoords);
+    setFetchCenter(nextCoords);
     setUserLocation(nextCoords);
   };
 
@@ -387,6 +438,7 @@ export function MapExplorer() {
     navigator.geolocation.getCurrentPosition((pos) => {
       const coords = { lat: pos.coords.latitude, lng: pos.coords.longitude };
       setCenter(coords);
+      setFetchCenter(coords);
       setUserLocation(coords);
     });
   };
@@ -412,7 +464,6 @@ export function MapExplorer() {
 
   const handleMapSelectPlace = useCallback(
     (place: ExplorerPlace) => {
-      lastHoveredMarkerIdRef.current = place.id;
       setSelectedId(place.id);
       setSelectedPlace(place);
       setHoveredPlaceId(place.id);
@@ -427,7 +478,6 @@ export function MapExplorer() {
   const handleMapSelectParking = useCallback(
     (lot: ExplorerParking) => {
       const mapped = parkingToExplorerPlace(lot);
-      lastHoveredMarkerIdRef.current = lot.id;
       setSelectedId(lot.id);
       setSelectedPlace(mapped);
       setHoveredPlaceId(lot.id);
@@ -443,64 +493,28 @@ export function MapExplorer() {
   );
 
   const handleClosePreview = useCallback(() => {
-    lastHoveredMarkerIdRef.current = null;
     setSelectedPlace(null);
   }, []);
 
-  const handleMapMarkerHover = useCallback(
-    (e: React.MouseEvent<HTMLDivElement>) => {
-      const target = e.target as HTMLElement | null;
-      const markerEl = target?.closest?.('.tareeq-leaflet-marker') as HTMLElement | null;
-      if (!markerEl) {
-        if (!target?.closest?.('[data-testid="place-preview-popup"]')) {
-          lastHoveredMarkerIdRef.current = null;
-          setHoveredPlaceId(null);
-        }
-        return;
-      }
-      const title = markerEl.getAttribute('title') ?? '';
-      if (!title) return;
+  const handleMapHoverPlace = useCallback((place: ExplorerPlace | null) => {
+    if (!place) {
+      setHoveredPlaceId(null);
+      return;
+    }
+    setSelectedId(place.id);
+    setSelectedPlace(place);
+    setHoveredPlaceId(place.id);
+  }, []);
 
-      if (title.endsWith(' — جراج متاح')) {
-        const lotName = title.slice(0, -' — جراج متاح'.length);
-        const matchedParking =
-          filteredParking.find((lot) => lot.name_ar === lotName) ??
-          parkingLots.find((lot) => lot.name_ar === lotName);
-        if (matchedParking) {
-          if (lastHoveredMarkerIdRef.current === matchedParking.id) return;
-          lastHoveredMarkerIdRef.current = matchedParking.id;
-          setSelectedId(matchedParking.id);
-          setSelectedPlace(parkingToExplorerPlace(matchedParking));
-          setHoveredPlaceId(matchedParking.id);
-          return;
-        }
-      }
-
-      const matchedPlace = filteredPlaces.find(
-        (p) => title === `${p.name_ar} — ${p.tier_label_ar}` || title.startsWith(`${p.name_ar} —`)
-      );
-      if (matchedPlace) {
-        if (lastHoveredMarkerIdRef.current === matchedPlace.id) return;
-        lastHoveredMarkerIdRef.current = matchedPlace.id;
-        setSelectedId(matchedPlace.id);
-        setSelectedPlace(matchedPlace);
-        setHoveredPlaceId(matchedPlace.id);
-        return;
-      }
-
-      const matchedParking = filteredParking.find((lot) =>
-        title.startsWith(`${lot.name_ar} —`)
-      );
-      if (matchedParking) {
-        if (lastHoveredMarkerIdRef.current === matchedParking.id) return;
-        lastHoveredMarkerIdRef.current = matchedParking.id;
-        setSelectedId(matchedParking.id);
-        setSelectedPlace(parkingToExplorerPlace(matchedParking));
-        setHoveredPlaceId(matchedParking.id);
-      }
-    },
-    [filteredPlaces, filteredParking, parkingLots]
-  );
+  const handleMapHoverParking = useCallback((lot: ExplorerParking | null) => {
+    if (!lot) {
+      setHoveredPlaceId(null);
+      return;
+    }
+    setSelectedId(lot.id);
+    setSelectedPlace(parkingToExplorerPlace(lot));
+    setHoveredPlaceId(lot.id);
+  }, []);
 
   const handleOpenDetails = useCallback(
     (place: ExplorerPlace) => {
@@ -582,10 +596,6 @@ export function MapExplorer() {
       <div
         role="region"
         aria-label="خريطة الأماكن والمواقف"
-        onMouseOver={handleMapMarkerHover}
-        onMouseLeave={() => {
-          lastHoveredMarkerIdRef.current = null;
-        }}
         className={`${
           drawerPlace
             ? 'hidden'
@@ -598,9 +608,13 @@ export function MapExplorer() {
           center={center}
           places={filteredPlaces}
           parkingLots={filteredParking}
+          selectedId={selectedId}
+          hoveredId={hoveredPlaceId}
           showTransitStops={activeFilter === 'transit' || showTransitStops}
           onSelectPlace={handleMapSelectPlace}
           onSelectParking={handleMapSelectParking}
+          onHoverPlace={handleMapHoverPlace}
+          onHoverParking={handleMapHoverParking}
         />
 
         <MapLegend showTransit={activeFilter === 'transit' || showTransitStops} />

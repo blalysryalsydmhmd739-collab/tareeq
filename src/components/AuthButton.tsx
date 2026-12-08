@@ -133,7 +133,7 @@ export function AuthButton() {
 
   const btnSize = isKids
     ? 'min-h-16 min-w-16 px-4 py-2 text-base'
-    : 'min-h-12 min-w-12 px-2.5 py-2 text-xs sm:px-4 sm:text-sm';
+    : 'min-h-12 min-w-12 px-2 py-2 text-xs min-[400px]:px-2.5 sm:px-4 sm:text-sm';
 
   const btnColors = isHighContrast
     ? 'border-yellow-300 bg-black text-yellow-300 hover:bg-yellow-300 hover:text-black'
@@ -152,7 +152,7 @@ export function AuthButton() {
         className={`liquid-sheen inline-flex shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-full border font-bold transition-colors ${btnSize} ${btnColors}`}
       >
         <LogIn className="h-4 w-4 shrink-0" aria-hidden="true" />
-        <span className="sm:hidden">دخول</span>
+        <span className="hidden min-[400px]:inline sm:hidden">دخول</span>
         <span className="hidden sm:inline">تسجيل الدخول</span>
       </button>
 

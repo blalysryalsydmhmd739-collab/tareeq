@@ -60,6 +60,11 @@ interface TransitStopsLayerProps {
 
 export function TransitStopsLayer({ map, show, userCenter }: TransitStopsLayerProps) {
   const groupRef = useRef<L.LayerGroup | null>(null);
+  const userCenterRef = useRef(userCenter);
+
+  useEffect(() => {
+    userCenterRef.current = userCenter;
+  }, [userCenter]);
 
   useEffect(() => {
     if (!map || !show) return;
@@ -73,9 +78,26 @@ export function TransitStopsLayer({ map, show, userCenter }: TransitStopsLayerPr
         const { nodes } = buildTransitGraph(data.stops, data.lines);
         for (const node of nodes) {
           const mode = node.lines[0]?.mode ?? 'bus';
-          const marker = L.marker([node.lat, node.lng], { icon: transitIcon(mode, node.isWheelchairAccessible), title: node.name });
-          const distanceM = haversineMeters(userCenter.lat, userCenter.lng, node.lat, node.lng);
-          marker.bindPopup(popupHtml(node, distanceM), { closeButton: true });
+          const marker = L.marker([node.lat, node.lng], {
+            icon: transitIcon(mode, node.isWheelchairAccessible),
+            title: node.name,
+          });
+          const initialDist = haversineMeters(
+            userCenterRef.current.lat,
+            userCenterRef.current.lng,
+            node.lat,
+            node.lng
+          );
+          marker.bindPopup(popupHtml(node, initialDist), { closeButton: true });
+          marker.on('popupopen', () => {
+            const liveDist = haversineMeters(
+              userCenterRef.current.lat,
+              userCenterRef.current.lng,
+              node.lat,
+              node.lng
+            );
+            marker.setPopupContent(popupHtml(node, liveDist));
+          });
           marker.addTo(group);
         }
       })
@@ -88,7 +110,7 @@ export function TransitStopsLayer({ map, show, userCenter }: TransitStopsLayerPr
       group.remove();
       groupRef.current = null;
     };
-  }, [map, show, userCenter.lat, userCenter.lng]);
+  }, [map, show]);
 
   return null;
 }

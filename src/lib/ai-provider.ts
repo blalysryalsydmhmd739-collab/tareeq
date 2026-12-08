@@ -5,6 +5,9 @@ export type AIProviderName = 'gemini' | 'groq' | 'rule-based';
 export interface StructuredFallbackOptions<T> {
   systemInstruction: string;
   prompt: string;
+  contents?: unknown;
+  skipGroq?: boolean;
+  rawText?: boolean;
   responseSchema?: unknown;
   temperature?: number;
   timeoutMs?: number;
@@ -43,7 +46,8 @@ async function callGroqStructured<T>(
   systemInstruction: string,
   prompt: string,
   temperature: number,
-  timeoutMs: number
+  timeoutMs: number,
+  rawText = false
 ): Promise<T | null> {
   const groqKey = process.env.GROQ_API_KEY?.trim();
   if (!groqKey) return null;
@@ -61,9 +65,12 @@ async function callGroqStructured<T>(
       body: JSON.stringify({
         model: 'llama-3.3-70b-versatile',
         temperature,
-        response_format: { type: 'json_object' },
+        ...(rawText ? {} : { response_format: { type: 'json_object' } }),
         messages: [
-          { role: 'system', content: `${systemInstruction}\nReturn valid JSON only.` },
+          {
+            role: 'system',
+            content: rawText ? systemInstruction : `${systemInstruction}\nReturn valid JSON only.`,
+          },
           { role: 'user', content: prompt },
         ],
       }),
@@ -79,7 +86,7 @@ async function callGroqStructured<T>(
     };
     const content = json.choices?.[0]?.message?.content?.trim();
     if (!content) return null;
-    return JSON.parse(content) as T;
+    return (rawText ? content : JSON.parse(content)) as T;
   } finally {
     clearTimeout(timer);
   }
@@ -105,11 +112,11 @@ export async function generateStructuredWithFallback<T>(
       const response = await withTimeout(
         gemini.models.generateContent({
           model: GEMINI_MODEL,
-          contents: options.prompt,
+          contents: (options.contents ?? options.prompt) as string,
           config: {
             systemInstruction: options.systemInstruction,
             temperature,
-            responseMimeType: 'application/json',
+            ...(options.rawText ? {} : { responseMimeType: 'application/json' }),
             ...(options.responseSchema ? { responseSchema: options.responseSchema } : {}),
           },
         }),
@@ -119,7 +126,7 @@ export async function generateStructuredWithFallback<T>(
       const text = response.text?.trim();
       if (text) {
         return {
-          data: JSON.parse(text) as T,
+          data: (options.rawText ? text : JSON.parse(text)) as T,
           provider: 'gemini',
           fallback: false,
         };
@@ -129,22 +136,25 @@ export async function generateStructuredWithFallback<T>(
     }
   }
 
-  try {
-    const groqData = await callGroqStructured<T>(
-      options.systemInstruction,
-      options.prompt,
-      temperature,
-      timeoutMs
-    );
-    if (groqData !== null) {
-      return {
-        data: groqData,
-        provider: 'groq',
-        fallback: false,
-      };
+  if (!options.skipGroq) {
+    try {
+      const groqData = await callGroqStructured<T>(
+        options.systemInstruction,
+        options.prompt,
+        temperature,
+        timeoutMs,
+        options.rawText
+      );
+      if (groqData !== null) {
+        return {
+          data: groqData,
+          provider: 'groq',
+          fallback: false,
+        };
+      }
+    } catch (err) {
+      console.warn('Groq failed, falling back to rule-based:', err instanceof Error ? err.message : err);
     }
-  } catch (err) {
-    console.warn('Groq failed, falling back to rule-based:', err instanceof Error ? err.message : err);
   }
 
   return {

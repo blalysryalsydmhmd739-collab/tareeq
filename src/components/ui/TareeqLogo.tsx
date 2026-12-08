@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import { motion, useReducedMotion } from 'framer-motion';
+import { m, useReducedMotion } from 'framer-motion';
 
 interface TareeqLogoProps {
   className?: string;
@@ -23,7 +23,7 @@ export function TareeqLogo({
       className={className}
     >
       {/* Map pin flowing into winding road */}
-      <motion.path
+      <m.path
         d="M32 8C21.5 8 13 16.5 13 27C13 38.5 26 48 32 54C38 48 51 38.5 51 27C51 16.5 42.5 8 32 8Z"
         stroke="#111111"
         strokeWidth="4"
@@ -33,7 +33,7 @@ export function TareeqLogo({
         animate={shouldAnimate ? { pathLength: 1 } : undefined}
         transition={{ duration: 0.9, ease: 'easeInOut' }}
       />
-      <motion.path
+      <m.path
         d="M12 56C18 46 28 45 36 42C43 39 48 35 52 30"
         stroke="#334155"
         strokeWidth="3.5"
