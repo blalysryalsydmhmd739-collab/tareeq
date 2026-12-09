@@ -9,8 +9,9 @@ import type {
 
 const ALEXANDRIA_CENTER = { lat: 31.2, lng: 29.92 };
 const ALEXANDRIA_RADIUS_M = 60_000;
+const MAX_STOPS_LIMIT = 100;
 const CACHE_HEADERS = {
-  'Cache-Control': 'public, s-maxage=300, stale-while-revalidate=3600',
+  'Cache-Control': 'public, s-maxage=300, stale-while-revalidate=600',
 };
 
 function toMode(value: unknown): TransitMode {
@@ -35,6 +36,7 @@ async function loadLiveNetwork(): Promise<{ stops: NetworkStop[]; lines: Network
         p_lng: ALEXANDRIA_CENTER.lng,
         p_radius_m: ALEXANDRIA_RADIUS_M,
         p_wheelchair_only: false,
+        p_limit: MAX_STOPS_LIMIT,
       }),
       supabase
         .from('transit_lines')

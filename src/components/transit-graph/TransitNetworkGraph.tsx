@@ -55,7 +55,7 @@ export function TransitNetworkGraph({ initialStopName }: TransitNetworkGraphProp
   const [plannerResetKey, setPlannerResetKey] = useState(0);
   const initialStopApplied = useRef(false);
 
-  const { nodes, edges: allEdges, semanticEdges } = graph;
+  const { nodes, edges: allEdges, semanticEdges, bridgeEdges } = graph;
   const edges = useMemo(
     () => allEdges.filter((edge) => edgeMatchesFilterMode(edge, filterMode)),
     [allEdges, filterMode]
@@ -68,9 +68,9 @@ export function TransitNetworkGraph({ initialStopName }: TransitNetworkGraphProp
   const journeyOptions = useMemo(
     () =>
       originId && destinationId
-        ? planJourneyOptions(nodes, allEdges, originId, destinationId, filterMode, accessibleOnly)
+        ? planJourneyOptions(nodes, allEdges, bridgeEdges, originId, destinationId, filterMode, accessibleOnly)
         : [],
-    [nodes, allEdges, originId, destinationId, filterMode, accessibleOnly]
+    [nodes, allEdges, bridgeEdges, originId, destinationId, filterMode, accessibleOnly]
   );
 
   const selectedJourney = useMemo(

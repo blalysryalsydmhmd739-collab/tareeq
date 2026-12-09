@@ -1,5 +1,5 @@
-import { haversineMeters } from '@/lib/geo-utils';
 import { MODE_COLORS, MODE_LABELS_AR, type GraphEdge, type GraphNode, type TransitMode } from '@/lib/transit/types';
+import { createBridgeEdges, calculateStepCost } from '@/lib/transit/journey-bridge';
 
 export type TransitFilterMode = 'all' | 'public' | 'microbus';
 export type BridgeMode = 'walk' | 'taxi-feeder';
@@ -9,6 +9,9 @@ export function getModeLabel(mode: TransitMode | BridgeMode): string {
   if (mode === 'taxi-feeder') return 'تاكسي توصيل';
   return MODE_LABELS_AR[mode as TransitMode] || mode;
 }
+
+// Export bridge creation for memoization in useTransitNetwork
+export { createBridgeEdges };
 
 export interface JourneyLeg {
   lineId: string;
@@ -43,87 +46,6 @@ export function edgeMatchesFilterMode(edge: GraphEdge, filterMode: TransitFilter
   return true;
 }
 
-/**
- * Creates virtual bridge edges between nearby stops to handle disconnected graph regions.
- * - Walk bridges: ≤600m (300m for wheelchair/sensory needs)
- * - Taxi-feeder bridges: ≤2km for longer gaps
- */
-function createBridgeEdges(
-  nodes: GraphNode[],
-  edges: GraphEdge[],
-  accessibleOnly: boolean
-): GraphEdge[] {
-  const maxWalkMeters = accessibleOnly ? 300 : 600;
-  const maxTaxiMeters = 2000;
-  
-  // Build adjacency to identify connected components
-  const adjacency = new Map<string, Set<string>>();
-  for (const node of nodes) {
-    adjacency.set(node.id, new Set());
-  }
-  for (const edge of edges) {
-    adjacency.get(edge.sourceId)?.add(edge.targetId);
-    adjacency.get(edge.targetId)?.add(edge.sourceId);
-  }
-
-  const bridges: GraphEdge[] = [];
-
-  for (let i = 0; i < nodes.length; i++) {
-    for (let j = i + 1; j < nodes.length; j++) {
-      const a = nodes[i];
-      const b = nodes[j];
-      
-      // Skip if already connected
-      if (adjacency.get(a.id)?.has(b.id)) continue;
-
-      const distMeters = haversineMeters(a.lat, a.lng, b.lat, b.lng);
-      
-      if (distMeters <= maxWalkMeters) {
-        const walkMinutes = Math.ceil(distMeters / 80); // ~80m/min walking speed
-        bridges.push({
-          id: `bridge-walk-${a.id}-${b.id}`,
-          lineId: 'virtual-walk',
-          routeNumber: 'مشي',
-          lineName: 'جسر مشي',
-          mode: 'bus', // Generic transit mode for rendering
-          sourceId: a.id,
-          targetId: b.id,
-          pathD: '',
-          fareEgp: 0,
-          frequencyMinutes: 0,
-          isWheelchairAccessible: true,
-          isBridge: true,
-          bridgeMode: 'walk' as any,
-          bridgeDistanceMeters: distMeters,
-          estimatedMinutes: walkMinutes,
-        } as any);
-      } else if (!accessibleOnly && distMeters <= maxTaxiMeters) {
-        const taxiMinutes = Math.ceil(distMeters / 300); // ~300m/min taxi speed in traffic
-        const taxiFare = Math.max(15, Math.ceil(distMeters / 1000) * 8); // EGP 15 base + 8/km
-        bridges.push({
-          id: `bridge-taxi-${a.id}-${b.id}`,
-          lineId: 'virtual-taxi',
-          routeNumber: 'تاكسي',
-          lineName: 'جسر تاكسي توصيل',
-          mode: 'bus',
-          sourceId: a.id,
-          targetId: b.id,
-          pathD: '',
-          fareEgp: taxiFare,
-          frequencyMinutes: 0,
-          isWheelchairAccessible: false,
-          isBridge: true,
-          bridgeMode: 'taxi-feeder' as any,
-          bridgeDistanceMeters: distMeters,
-          estimatedMinutes: taxiMinutes,
-        } as any);
-      }
-    }
-  }
-
-  return bridges;
-}
-
 interface SearchState {
   nodeId: string;
   lineId: string | null;
@@ -137,6 +59,7 @@ interface SearchState {
 function runWeightedSearch(
   nodes: GraphNode[],
   edges: GraphEdge[],
+  bridgeEdges: GraphEdge[],
   originId: string,
   destinationId: string,
   options: {
@@ -144,14 +67,14 @@ function runWeightedSearch(
     accessibleOnly: boolean;
     transferPenalty: number;
     fareWeight: number;
+    quietWeight?: number;
   }
 ): SearchState | null {
   if (!originId || !destinationId || originId === destinationId) return null;
   const nodeMap = new Map(nodes.map((n) => [n.id, n]));
   if (!nodeMap.has(originId) || !nodeMap.has(destinationId)) return null;
 
-  // Add virtual bridge edges to handle disconnected graph regions
-  const bridgeEdges = createBridgeEdges(nodes, edges, options.accessibleOnly);
+  // Use pre-computed bridge edges (passed from memoized hook)
   const allEdges = [...edges, ...bridgeEdges];
 
   const adjacency = new Map<string, Array<{ nextId: string; edge: GraphEdge }>>();
@@ -190,12 +113,19 @@ function runWeightedSearch(
 
     for (const { nextId, edge } of adjacency.get(current.nodeId) ?? []) {
       if (current.nodeIds.includes(nextId)) continue;
+      
+      const sourceNode = nodeMap.get(current.nodeId)!;
+      const targetNode = nodeMap.get(nextId)!;
       const isTransfer = current.lineId !== null && current.lineId !== edge.lineId;
       const addedFare = current.lineId === edge.lineId ? 0 : edge.fareEgp;
-      const stepCost =
-        1 +
-        (isTransfer ? options.transferPenalty : 0) +
-        addedFare * options.fareWeight;
+      
+      // Use distance-weighted cost calculation
+      const stepCost = calculateStepCost(edge, sourceNode, targetNode, {
+        isTransfer,
+        transferPenalty: options.transferPenalty,
+        fareWeight: options.fareWeight,
+        quietWeight: options.quietWeight,
+      });
 
       queue.push({
         nodeId: nextId,
@@ -282,6 +212,7 @@ function buildJourneyOption(
 export function planJourneyOptions(
   nodes: GraphNode[],
   edges: GraphEdge[],
+  bridgeEdges: GraphEdge[],
   originId: string,
   destinationId: string,
   filterMode: TransitFilterMode,
@@ -294,18 +225,28 @@ export function planJourneyOptions(
       label: accessibleOnly ? 'الأسهل للكرسي المتحرك' : 'أقل تحويلات',
       transferPenalty: 6,
       fareWeight: 0.05,
+      quietWeight: 0,
     },
     {
       id: 'fastest',
       label: 'الأسرع',
       transferPenalty: 2.2,
       fareWeight: 0,
+      quietWeight: 0,
     },
     {
       id: 'cheapest',
       label: 'الأرخص',
       transferPenalty: 2.5,
       fareWeight: 1.5,
+      quietWeight: 0,
+    },
+    {
+      id: 'sensory-friendly',
+      label: 'مناسب للحساسية الحسية',
+      transferPenalty: 5,
+      fareWeight: 0.1,
+      quietWeight: 10,
     },
   ];
 
@@ -313,11 +254,12 @@ export function planJourneyOptions(
   const seenSignatures = new Set<string>();
 
   for (const strategy of strategies) {
-    const state = runWeightedSearch(nodes, edges, originId, destinationId, {
+    const state = runWeightedSearch(nodes, edges, bridgeEdges, originId, destinationId, {
       filterMode,
       accessibleOnly,
       transferPenalty: strategy.transferPenalty,
       fareWeight: strategy.fareWeight,
+      quietWeight: strategy.quietWeight,
     });
     if (!state) continue;
     const signature = state.edgeIds.join(',');
