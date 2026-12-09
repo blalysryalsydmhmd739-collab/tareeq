@@ -1,6 +1,6 @@
 'use client';
 
-import { Maximize2, ZoomIn, ZoomOut } from 'lucide-react';
+import { Maximize2, RotateCcw, ZoomIn, ZoomOut } from 'lucide-react';
 import {
   MODE_COLORS,
   MODE_HIGH_CONTRAST_COLORS,
@@ -12,6 +12,7 @@ interface ZoomControlsProps {
   onZoomIn: () => void;
   onZoomOut: () => void;
   onFit: () => void;
+  onReset: () => void;
   isHighContrast: boolean;
 }
 
@@ -19,9 +20,10 @@ export function TransitGraphZoomControls({
   onZoomIn,
   onZoomOut,
   onFit,
+  onReset,
   isHighContrast,
 }: ZoomControlsProps) {
-  const buttonClass = `liquid-sheen flex min-h-12 min-w-12 items-center justify-center rounded-full border shadow-sm transition-colors ${
+  const buttonClass = `liquid-sheen flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full border shadow-sm transition-colors ${
     isHighContrast
       ? 'border-yellow-300 bg-black text-yellow-300 hover:bg-zinc-900'
       : 'liquid-glass-pill text-slate-900 hover:bg-white'
@@ -42,6 +44,15 @@ export function TransitGraphZoomControls({
         className={buttonClass}
       >
         <Maximize2 className="h-5 w-5" aria-hidden="true" />
+      </button>
+      <button
+        type="button"
+        onClick={onReset}
+        aria-label="إعادة ضبط الخريطة"
+        title="إعادة ضبط الخريطة والفلاتر"
+        className={buttonClass}
+      >
+        <RotateCcw className="h-5 w-5" aria-hidden="true" />
       </button>
     </div>
   );

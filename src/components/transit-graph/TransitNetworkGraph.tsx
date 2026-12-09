@@ -52,6 +52,7 @@ export function TransitNetworkGraph({ initialStopName }: TransitNetworkGraphProp
   const [searchQuery, setSearchQuery] = useState(initialStopName ?? '');
   const [searchSelection, setSearchSelection] = useState<{ type: 'stop' | 'line'; nodeId?: string; lineId?: string } | null>(null);
   const [viewTransform, setViewTransform] = useState<ViewTransform>({ x: 0, y: 0, scale: 1 });
+  const [plannerResetKey, setPlannerResetKey] = useState(0);
   const initialStopApplied = useRef(false);
 
   const { nodes, edges: allEdges, semanticEdges } = graph;
@@ -278,6 +279,22 @@ export function TransitNetworkGraph({ initialStopName }: TransitNetworkGraphProp
     setPickingEndpoint(null);
   };
 
+  const handleReset = useCallback(() => {
+    setActiveNodeId(null);
+    setHoveredNodeId(null);
+    setOriginId('');
+    setDestinationId('');
+    setSelectedJourneyId('fewest-transfers');
+    setPickingEndpoint(null);
+    setSearchQuery('');
+    setSearchSelection(null);
+    setActiveMode('all');
+    setAccessibleOnly(false);
+    setFilterMode('all');
+    setIsPlannerOpen(false);
+    setPlannerResetKey((key) => key + 1);
+  }, []);
+
   return (
     <MotionConfig reducedMotion={isReducedMotion ? 'always' : 'user'}>
       <div className={`flex h-full min-h-0 w-full flex-col overflow-hidden ${isHighContrast ? 'bg-black' : 'bg-transparent'}`}>
@@ -342,6 +359,7 @@ export function TransitNetworkGraph({ initialStopName }: TransitNetworkGraphProp
         <div className="grid min-h-0 flex-1 grid-cols-1 overflow-hidden lg:grid-cols-[380px_1fr]">
           <div className={`${mobileView === 'planner' ? 'block' : 'hidden'} min-h-0 lg:block`}>
             <JourneyPlannerSidebar
+              key={plannerResetKey}
               nodes={nodes}
               originId={originId}
               destinationId={destinationId}
@@ -398,6 +416,7 @@ export function TransitNetworkGraph({ initialStopName }: TransitNetworkGraphProp
               onViewTransformChange={setViewTransform}
               onSelectNode={handleSelectNode}
               onHoverNode={setHoveredNodeId}
+              onReset={handleReset}
             />
 
           <TransitGraphStatus

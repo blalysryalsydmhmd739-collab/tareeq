@@ -46,6 +46,7 @@ interface TransitGraphCanvasProps {
   onViewTransformChange: React.Dispatch<React.SetStateAction<ViewTransform>>;
   onSelectNode: (nodeId: string) => void;
   onHoverNode: (nodeId: string | null) => void;
+  onReset: () => void;
 }
 
 const MIN_SCALE = 0.55;
@@ -75,13 +76,17 @@ export function TransitGraphCanvas({
   onViewTransformChange,
   onSelectNode,
   onHoverNode,
+  onReset,
 }: TransitGraphCanvasProps) {
   const svgRef = useRef<SVGSVGElement | null>(null);
   const pointersRef = useRef(new Map<number, { x: number; y: number }>());
   const panStartRef = useRef({ x: 0, y: 0, clientX: 0, clientY: 0 });
   const pinchStartRef = useRef<{ distance: number; scale: number; anchorX: number; anchorY: number; x: number; y: number } | null>(null);
+  const viewTransformRef = useRef(viewTransform);
+  const viewAnimationRef = useRef<number | null>(null);
   const [isPanning, setIsPanning] = useState(false);
   const focusNodeId = hoveredNodeId ?? activeNodeId;
+  viewTransformRef.current = viewTransform;
 
   const connectedEdgeIds = useMemo(() => {
     const ids = new Set<string>();
@@ -138,8 +143,45 @@ export function TransitGraphCanvas({
     [nodes, edges, viewTransform.scale, overrideNodeIds, pathEdgeSet, emphasisEdgeSet]
   );
 
+  const cancelViewAnimation = useCallback(() => {
+    if (viewAnimationRef.current !== null) {
+      cancelAnimationFrame(viewAnimationRef.current);
+      viewAnimationRef.current = null;
+    }
+  }, []);
+
+  const animateToTransform = useCallback(
+    (target: ViewTransform) => {
+      cancelViewAnimation();
+      if (isReducedMotion) {
+        onViewTransformChange(target);
+        return;
+      }
+      const from = viewTransformRef.current;
+      const start = performance.now();
+      const duration = 320;
+      const step = (now: number) => {
+        const progress = Math.min(1, (now - start) / duration);
+        const eased = 1 - Math.pow(1 - progress, 3);
+        onViewTransformChange({
+          x: from.x + (target.x - from.x) * eased,
+          y: from.y + (target.y - from.y) * eased,
+          scale: from.scale + (target.scale - from.scale) * eased,
+        });
+        if (progress < 1) {
+          viewAnimationRef.current = requestAnimationFrame(step);
+        } else {
+          viewAnimationRef.current = null;
+        }
+      };
+      viewAnimationRef.current = requestAnimationFrame(step);
+    },
+    [cancelViewAnimation, isReducedMotion, onViewTransformChange]
+  );
+
   const zoomBy = useCallback(
     (factor: number) => {
+      cancelViewAnimation();
       onViewTransformChange((previous) => {
         const scale = clamp(previous.scale * factor, MIN_SCALE, MAX_SCALE);
         const ratio = scale / previous.scale;
@@ -150,13 +192,12 @@ export function TransitGraphCanvas({
         };
       });
     },
-    [onViewTransformChange]
+    [cancelViewAnimation, onViewTransformChange]
   );
 
-  const fitGraph = useCallback(() => {
+  const computeFitTransform = useCallback((): ViewTransform => {
     if (nodes.length === 0) {
-      onViewTransformChange({ x: 0, y: 0, scale: 1 });
-      return;
+      return { x: 0, y: 0, scale: 1 };
     }
     const padX = 60;
     const padY = 50;
@@ -179,12 +220,28 @@ export function TransitGraphCanvas({
     );
     const centerX = (minX + maxX) / 2;
     const centerY = (minY + maxY) / 2;
-    onViewTransformChange({
+    return {
       scale,
       x: CANVAS_WIDTH / 2 - centerX * scale,
       y: CANVAS_HEIGHT / 2 - centerY * scale,
-    });
-  }, [nodes, onViewTransformChange]);
+    };
+  }, [nodes]);
+
+  const fitGraph = useCallback(
+    (animated = false) => {
+      const target = computeFitTransform();
+      if (animated) animateToTransform(target);
+      else onViewTransformChange(target);
+    },
+    [animateToTransform, computeFitTransform, onViewTransformChange]
+  );
+
+  const handleReset = useCallback(() => {
+    onReset();
+    fitGraph(true);
+  }, [fitGraph, onReset]);
+
+  useEffect(() => () => cancelViewAnimation(), [cancelViewAnimation]);
 
   const hasFittedRef = useRef(false);
   useEffect(() => {
@@ -224,6 +281,7 @@ export function TransitGraphCanvas({
   const handlePointerDown = (event: React.PointerEvent<SVGSVGElement>) => {
     if (event.button !== 0) return;
     if ((event.target as Element).closest('[data-graph-node="true"]')) return;
+    cancelViewAnimation();
 
     pointersRef.current.set(event.pointerId, { x: event.clientX, y: event.clientY });
     svgRef.current?.setPointerCapture(event.pointerId);
@@ -349,7 +407,8 @@ export function TransitGraphCanvas({
       <TransitGraphZoomControls
         onZoomIn={() => zoomBy(1.2)}
         onZoomOut={() => zoomBy(0.83)}
-        onFit={fitGraph}
+        onFit={() => fitGraph()}
+        onReset={handleReset}
         isHighContrast={isHighContrast}
       />
       <TransitGraphLegend isHighContrast={isHighContrast} />
