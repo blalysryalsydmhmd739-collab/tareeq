@@ -121,14 +121,14 @@ export function JourneyStepsPanel({
                   : 'border-slate-200 bg-white hover:border-sky-300'
               }`}
             >
-              <button
-                type="button"
-                onClick={() => onFocusSegment(leg.stops.map((s) => s.id))}
-                aria-label={`التركيز على مرحلة ${leg.routeNumber}`}
-                className="w-full cursor-pointer text-start focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#111111]"
-              >
+              <div className="w-full">
                 <div className="flex items-start justify-between gap-2">
-                  <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => onFocusSegment(leg.stops.map((s) => s.id))}
+                    aria-label={`التركيز على مرحلة ${leg.routeNumber}`}
+                    className="flex items-center gap-2 cursor-pointer text-start focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#111111]"
+                  >
                     <span
                       className="inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-extrabold text-white"
                       style={{ backgroundColor: leg.color }}
@@ -137,7 +137,7 @@ export function JourneyStepsPanel({
                       <span>{getModeLabel(leg.mode)}</span>
                       <span>{leg.routeNumber}</span>
                     </span>
-                  </div>
+                  </button>
                   <span className="rounded-lg bg-emerald-50 px-2 py-0.5 text-xs font-black text-emerald-800">
                     {leg.fareEgp} ج.م
                   </span>
@@ -149,7 +149,7 @@ export function JourneyStepsPanel({
                   <span className="font-black">{stopCount}</span> محطات عند{' '}
                   <span className="underline decoration-sky-400">{alightStop?.name}</span>
                 </p>
-              </button>
+              </div>
 
               <div className="mt-2 flex items-center justify-between text-xs text-slate-600">
                 <span>

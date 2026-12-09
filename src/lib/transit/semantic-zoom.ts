@@ -8,8 +8,11 @@ import type {
   TransitTier,
 } from '@/lib/transit/types';
 
-/** Tier 2 stops appear once the graph is zoomed to at least this scale. */
-export const TIER_2_MIN_SCALE = 0.8;
+/** 
+ * Tier 2 stops appear once the graph is zoomed to at least this scale.
+ * Responsive: lower threshold (0.65) on mobile (<768px) for better discoverability.
+ */
+export const TIER_2_MIN_SCALE = typeof window !== 'undefined' && window.innerWidth < 768 ? 0.65 : 0.8;
 /** Tier 3 feeder stops appear once the graph is zoomed to at least this scale. */
 export const TIER_3_MIN_SCALE = 1.25;
 /** Tier 2 labels appear once the graph is zoomed to at least this scale. */

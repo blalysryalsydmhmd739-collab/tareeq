@@ -5,6 +5,7 @@ import dynamic from 'next/dynamic';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import { useCanHover } from '@/hooks/useCanHover';
+import { haversineMeters } from '@/lib/geo-utils';
 import type { ExplorerParking, ExplorerPlace } from '@/components/MapExplorer';
 
 // Lazy-load transit layer only when user toggles it ON
@@ -51,6 +52,7 @@ export function LeafletFallbackMap({
   const markerRefs = useRef<Map<string, L.CircleMarker>>(new Map());
   const activeIdsRef = useRef<Set<string>>(new Set());
   const initialCenterRef = useRef(center);
+  const prevCenterRef = useRef(center);
   const [mapInstance, setMapInstance] = useState<L.Map | null>(null);
 
   useEffect(() => {
@@ -99,8 +101,21 @@ export function LeafletFallbackMap({
   useEffect(() => {
     const map = mapRef.current;
     if (!map) return;
-    map.setView([center.lat, center.lng], map.getZoom(), { animate: true });
-  }, [center.lat, center.lng]);
+    
+    // Only update map view if center changed significantly (>10m threshold)
+    // This prevents unnecessary tile reloads and animation churn on minor state updates
+    const distanceMeters = haversineMeters(
+      prevCenterRef.current.lat,
+      prevCenterRef.current.lng,
+      center.lat,
+      center.lng
+    );
+    
+    if (distanceMeters > 10) {
+      map.setView([center.lat, center.lng], map.getZoom(), { animate: true });
+      prevCenterRef.current = center;
+    }
+  }, [center]);
 
   // Memoize marker creation to avoid expensive re-renders
   const placeMarkers = useMemo(() => {

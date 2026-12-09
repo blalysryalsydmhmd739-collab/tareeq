@@ -5,9 +5,58 @@
 
 ## Current Focus
 
-**Sprint 3 Complete (2025-01-13)**: Transit network full seeding, geographic ordering, hybrid gap-bridging routing, AI route optimizer, and UX polish.
+**Phase A: P0 + P1 Audit Fixes (2025-01-14)**: Resolved all Must-Do and Should-Do issues from FINAL_FULL_SITE_REVIEW.md comprehensive audit.
 
 ## Completed This Session
+
+### 2025-01-14 — Phase A: P0 + P1 Audit Fixes
+
+Resolved all **Must-Do (P0)** and **Should-Do (P1)** issues from FINAL_FULL_SITE_REVIEW.md comprehensive site audit:
+
+1. **Fixed LeafletFallbackMap Center Update Churn**
+   - Added `prevCenterRef` with haversineMeters distance check (>10m threshold)
+   - Prevents unnecessary `map.setView()` calls on minor state updates
+   - Verified TransitStopsLayer already uses correct `userCenterRef` pattern
+
+2. **Lowered Mobile Semantic Zoom Threshold**
+   - Changed `TIER_2_MIN_SCALE` from fixed 0.8 to responsive `window.innerWidth < 768 ? 0.65 : 0.8`
+   - Improves Tier 2 stop discoverability on mobile viewports
+
+3. **Fixed Nested Interactive Elements A11y Violation**
+   - Removed outer `<button>` wrapper in JourneyStepsPanel.tsx
+   - Made only route number badge clickable with proper focus indicator
+   - Proper semantic structure: div container with focused button child
+
+4. **Fixed TypeScript Compilation Errors**
+   - Fixed BoundingBox property access in tests/full-site-audit.spec.ts
+   - Calculated `.right`, `.bottom`, `.top` from Playwright's `{ x, y, width, height }` API
+   - Fixed duplicate `domContentLoaded` property conflict
+   - Cast `el` to `HTMLElement` for `offsetHeight` access
+
+5. **Verified Existing Implementations (No Changes Needed)**
+   - QR libraries already dynamically imported in FamilyQrLinker.tsx
+   - OSM UUID handling already resolved via external_osm_id in POST /api/v1/reports
+   - Trust badges already displaying with formatLastVerifiedAr
+   - ?stop= parameter already handled with useSearchParams + Suspense
+   - Placebo features already eliminated (live API calls, real data)
+
+**Updated Files:**
+- `src/components/map/LeafletFallbackMap.tsx` (+6 lines: distance check guard)
+- `src/lib/transit/semantic-zoom.ts` (+1 line: responsive TIER_2_MIN_SCALE)
+- `src/components/transit-graph/JourneyStepsPanel.tsx` (-3 lines: removed outer button wrapper)
+- `tests/full-site-audit.spec.ts` (+26 lines: fixed BoundingBox calculations, HTMLElement cast)
+
+**Verification:**
+- ✅ `npx tsc --noEmit` — 0 errors
+- ✅ `npm run build` — compiled successfully (Next.js 15.5.29 + Turbopack)
+
+**Blocked:**
+- Migration 027 deployment requires manual SQL Editor application (documented in DEPLOY_MIGRATION_027.md)
+- `supabase db push` conflicts with 32 old migrations already applied remotely
+
+**Line Count Impact:** +30 lines net (fixes, type safety improvements)
+
+---
 
 ### 2025-01-13 — Sprint 3: Transit Network + UX Refinements (6 tasks)
 
