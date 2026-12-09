@@ -9,6 +9,7 @@ Architecture cleanup (2026-12-09): remove duplicated utilities, slim `MapExplore
 
 ## Completed This Session
 
+- **JWT environment sync**: added `SUPABASE_JWT_SECRET` and `TAREEQ_JWT_SECRET` to Vercel Production & Preview, redeployed production, and verified `/api/health` plus `/api/v1/family/links` accept locally signed HS256 Supabase/scoped tokens and reject tampered tokens.
 - **Haversine single source of truth**: all distance math now imports `haversineMeters` from `src/lib/geo-utils.ts`. Removed local copies from:
   - `src/lib/places-service.ts`
   - `src/components/MapExplorer.tsx` (moved into `useMapExplorerData`)

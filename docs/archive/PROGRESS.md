@@ -13,7 +13,7 @@
   - Updated `.env.example` and `README.md` with `SUPABASE_JWT_SECRET=` and `TAREEQ_JWT_SECRET=`.
 - [x] **Verified**:
   - `npx tsc --noEmit` (0 errors), `npm test` (36/36 files, 157/157 tests including `tests/unit/jwt-auth.test.ts`), `npm run build` (35/35 routes, 0 errors).
-- [ ] **Manual / Browser Pending**: Sign in to Supabase (`kmnbdcdkbxmtveugajbz`) & Vercel in the browser pane so `SUPABASE_JWT_SECRET` and `TAREEQ_JWT_SECRET` are added to `.env.local` and Vercel Environment Variables (Production & Preview).
+- [x] **JWT Environment Setup**: `SUPABASE_JWT_SECRET` and `TAREEQ_JWT_SECRET` are present in local `.env.local` and in Vercel Environment Variables for Production & Preview. Redeployed production and verified `/api/health` plus `/api/v1/family/links` with locally signed HS256 Supabase and scoped Tareeq tokens (accept) and tampered tokens (reject).
 
 ---
 
