@@ -4,6 +4,7 @@ import React, { useEffect, useRef, useState, useMemo } from 'react';
 import dynamic from 'next/dynamic';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
+import { useCanHover } from '@/hooks/useCanHover';
 import type { ExplorerParking, ExplorerPlace } from '@/components/MapExplorer';
 
 // Lazy-load transit layer only when user toggles it ON
@@ -43,6 +44,7 @@ export function LeafletFallbackMap({
   onHoverParking,
   showTransitStops = false,
 }: LeafletFallbackMapProps) {
+  const canHover = useCanHover();
   const containerRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<L.Map | null>(null);
   const layerGroupRef = useRef<L.LayerGroup | null>(null);
@@ -142,7 +144,7 @@ export function LeafletFallbackMap({
       });
       marker.bindTooltip(item.title, { direction: 'top', offset: [0, -8] });
       marker.on('click', () => onSelectPlace(item.data));
-      if (onHoverPlace) {
+      if (onHoverPlace && canHover) {
         marker.on('mouseover', () => onHoverPlace(item.data));
         marker.on('mouseout', () => onHoverPlace(null));
       }
@@ -161,14 +163,14 @@ export function LeafletFallbackMap({
       });
       marker.bindTooltip(item.title, { direction: 'top', offset: [0, -8] });
       marker.on('click', () => onSelectParking(item.data));
-      if (onHoverParking) {
+      if (onHoverParking && canHover) {
         marker.on('mouseover', () => onHoverParking(item.data));
         marker.on('mouseout', () => onHoverParking(null));
       }
       marker.addTo(layerGroup);
       markerRefs.current.set(item.id, marker);
     }
-  }, [placeMarkers, parkingMarkers, onSelectPlace, onSelectParking, onHoverPlace, onHoverParking]);
+  }, [canHover, placeMarkers, parkingMarkers, onSelectPlace, onSelectParking, onHoverPlace, onHoverParking]);
 
   // O(1) targeted highlight via markerRefs without DOM scanning
   useEffect(() => {

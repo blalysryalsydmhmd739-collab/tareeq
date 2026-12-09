@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import dynamic from 'next/dynamic';
 import { useReducedMotion } from 'framer-motion';
 import { ExplorerMapPanel } from '@/components/map/ExplorerMapPanel';
@@ -10,6 +10,7 @@ import { FloatingAmenitiesDock } from '@/components/search/FloatingAmenitiesDock
 import type { CityKey } from '@/components/SearchFilterBar';
 import { TareeqWheelchairLoader } from '@/components/ui/TareeqWheelchairLoader';
 import { useAccessibility } from '@/context/AccessibilityContext';
+import { useCanHover } from '@/hooks/useCanHover';
 import { useExplorerFilters } from '@/hooks/useExplorerFilters';
 import { useExplorerResults } from '@/hooks/useExplorerResults';
 import { useMapExplorerData } from '@/hooks/useMapExplorerData';
@@ -122,8 +123,39 @@ export function MapExplorer() {
 
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [selectedPlace, setSelectedPlace] = useState<ExplorerPlace | null>(null);
+  const [hoveredPlace, setHoveredPlace] = useState<ExplorerPlace | null>(null);
   const [hoveredPlaceId, setHoveredPlaceId] = useState<string | null>(null);
   const [drawerPlace, setDrawerPlace] = useState<ExplorerPlace | null>(null);
+  const canHover = useCanHover();
+  const hoverCloseTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const hoveredPlaceRef = useRef<ExplorerPlace | null>(null);
+
+  useEffect(() => {
+    hoveredPlaceRef.current = hoveredPlace;
+  }, [hoveredPlace]);
+
+  const clearHoverCloseTimer = useCallback(() => {
+    if (hoverCloseTimerRef.current !== null) {
+      clearTimeout(hoverCloseTimerRef.current);
+      hoverCloseTimerRef.current = null;
+    }
+  }, []);
+
+  useEffect(() => {
+    return () => clearHoverCloseTimer();
+  }, [clearHoverCloseTimer]);
+
+  const scheduleHoverClose = useCallback(() => {
+    if (!canHover) return;
+
+    clearHoverCloseTimer();
+    const idToClear = hoveredPlaceRef.current?.id ?? null;
+    hoverCloseTimerRef.current = setTimeout(() => {
+      hoverCloseTimerRef.current = null;
+      setHoveredPlace(null);
+      setHoveredPlaceId((current) => (current === idToClear ? null : current));
+    }, 250);
+  }, [canHover, clearHoverCloseTimer]);
   const [sidebarTab, setSidebarTab] = useState<'places' | 'filters'>('places');
   const [mobileView, setMobileView] = useState<'list' | 'map'>('list');
 
@@ -149,6 +181,7 @@ export function MapExplorer() {
 
   const handleMapSelectPlace = useCallback(
     (place: ExplorerPlace) => {
+      clearHoverCloseTimer();
       setSelectedId(place.id);
       setSelectedPlace(place);
       setHoveredPlaceId(place.id);
@@ -157,11 +190,12 @@ export function MapExplorer() {
         speakPlaceReadout(`${place.name_ar}، ${place.tier_label_ar}`, preferredLanguage);
       }
     },
-    [autoVoiceReadout, preferredLanguage, setCenter]
+    [autoVoiceReadout, clearHoverCloseTimer, preferredLanguage, setCenter]
   );
 
   const handleMapSelectParking = useCallback(
     (lot: ExplorerParking) => {
+      clearHoverCloseTimer();
       const mapped = parkingToExplorerPlace(lot);
       setSelectedId(lot.id);
       setSelectedPlace(mapped);
@@ -174,12 +208,15 @@ export function MapExplorer() {
         );
       }
     },
-    [autoVoiceReadout, preferredLanguage, setCenter]
+    [autoVoiceReadout, clearHoverCloseTimer, preferredLanguage, setCenter]
   );
 
   const handleClosePreview = useCallback(() => {
+    clearHoverCloseTimer();
+    setHoveredPlace(null);
     setSelectedPlace(null);
-  }, []);
+    setHoveredPlaceId(null);
+  }, [clearHoverCloseTimer]);
 
   const handleToggleMobileView = useCallback(() => {
     setMobileView((prev) => {
@@ -189,28 +226,52 @@ export function MapExplorer() {
     });
   }, []);
 
-  const handleMapHoverPlace = useCallback((place: ExplorerPlace | null) => {
-    if (!place) {
-      setHoveredPlaceId(null);
-      return;
-    }
-    setSelectedId(place.id);
-    setSelectedPlace(place);
-    setHoveredPlaceId(place.id);
-  }, []);
+  const handleMapHoverPlace = useCallback(
+    (place: ExplorerPlace | null) => {
+      if (!canHover) return;
 
-  const handleMapHoverParking = useCallback((lot: ExplorerParking | null) => {
-    if (!lot) {
-      setHoveredPlaceId(null);
-      return;
-    }
-    setSelectedId(lot.id);
-    setSelectedPlace(parkingToExplorerPlace(lot));
-    setHoveredPlaceId(lot.id);
-  }, []);
+      if (!place) {
+        scheduleHoverClose();
+        return;
+      }
+
+      clearHoverCloseTimer();
+      setHoveredPlace(place);
+      setHoveredPlaceId(place.id);
+    },
+    [canHover, clearHoverCloseTimer, scheduleHoverClose]
+  );
+
+  const handleMapHoverParking = useCallback(
+    (lot: ExplorerParking | null) => {
+      if (!canHover) return;
+
+      if (!lot) {
+        scheduleHoverClose();
+        return;
+      }
+
+      clearHoverCloseTimer();
+      setHoveredPlace(parkingToExplorerPlace(lot));
+      setHoveredPlaceId(lot.id);
+    },
+    [canHover, clearHoverCloseTimer, scheduleHoverClose]
+  );
+
+  const handlePreviewMouseEnter = useCallback(() => {
+    if (!canHover) return;
+    clearHoverCloseTimer();
+  }, [canHover, clearHoverCloseTimer]);
+
+  const handlePreviewMouseLeave = useCallback(() => {
+    if (!canHover) return;
+    scheduleHoverClose();
+  }, [canHover, scheduleHoverClose]);
 
   const handleOpenDetails = useCallback(
     (place: ExplorerPlace) => {
+      clearHoverCloseTimer();
+      setHoveredPlace(null);
       setSelectedId(place.id);
       setSelectedPlace(place);
       setDrawerPlace(place);
@@ -218,7 +279,7 @@ export function MapExplorer() {
         speakPlaceReadout(`${place.name_ar}، ${place.tier_label_ar}`, preferredLanguage);
       }
     },
-    [autoVoiceReadout, preferredLanguage]
+    [autoVoiceReadout, clearHoverCloseTimer, preferredLanguage]
   );
   if (isKids) {
     return (
@@ -227,6 +288,8 @@ export function MapExplorer() {
       </div>
     );
   }
+
+  const previewPlace = hoveredPlace ?? selectedPlace;
 
   return (
     <div className="relative flex min-h-0 flex-1 flex-col lg:h-[100dvh] lg:overflow-hidden">
@@ -278,7 +341,7 @@ export function MapExplorer() {
         selectedId={selectedId}
         hoveredId={hoveredPlaceId}
         showTransit={activeFilter === 'transit' || showTransitStops}
-        selectedPlace={selectedPlace}
+        previewPlace={previewPlace}
         drawerOpen={Boolean(drawerPlace)}
         userLocation={userLocation}
         mobileView={mobileView}
@@ -286,6 +349,8 @@ export function MapExplorer() {
         onSelectParking={handleMapSelectParking}
         onHoverPlace={handleMapHoverPlace}
         onHoverParking={handleMapHoverParking}
+        onPreviewMouseEnter={handlePreviewMouseEnter}
+        onPreviewMouseLeave={handlePreviewMouseLeave}
         onClosePreview={handleClosePreview}
         onOpenDetails={handleOpenDetails}
       />

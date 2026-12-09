@@ -30,7 +30,7 @@ interface ExplorerMapPanelProps {
   selectedId: string | null;
   hoveredId: string | null;
   showTransit: boolean;
-  selectedPlace: ExplorerPlace | null;
+  previewPlace: ExplorerPlace | null;
   drawerOpen: boolean;
   userLocation: LatLng;
   mobileView: 'list' | 'map';
@@ -38,6 +38,8 @@ interface ExplorerMapPanelProps {
   onSelectParking: (lot: ExplorerParking) => void;
   onHoverPlace: (place: ExplorerPlace | null) => void;
   onHoverParking: (lot: ExplorerParking | null) => void;
+  onPreviewMouseEnter: () => void;
+  onPreviewMouseLeave: () => void;
   onClosePreview: () => void;
   onOpenDetails: (place: ExplorerPlace) => void;
 }
@@ -50,7 +52,7 @@ export function ExplorerMapPanel({
   selectedId,
   hoveredId,
   showTransit,
-  selectedPlace,
+  previewPlace,
   drawerOpen,
   userLocation,
   mobileView,
@@ -58,6 +60,8 @@ export function ExplorerMapPanel({
   onSelectParking,
   onHoverPlace,
   onHoverParking,
+  onPreviewMouseEnter,
+  onPreviewMouseLeave,
   onClosePreview,
   onOpenDetails,
 }: ExplorerMapPanelProps) {
@@ -89,11 +93,13 @@ export function ExplorerMapPanel({
       <MapLegend showTransit={showTransit} />
 
       <AnimatePresence>
-        {selectedPlace && !drawerOpen && (
+        {previewPlace && !drawerOpen && (
           <PlacePreviewPopup
-            key={selectedPlace.id}
-            place={selectedPlace}
+            key={previewPlace.id}
+            place={previewPlace}
             userLocation={userLocation}
+            onMouseEnter={onPreviewMouseEnter}
+            onMouseLeave={onPreviewMouseLeave}
             onClose={onClosePreview}
             onOpenDetails={onOpenDetails}
           />

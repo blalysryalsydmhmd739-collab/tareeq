@@ -82,9 +82,11 @@ const HUB_ANCHORS: Record<string, { x: number; y: number }> = {
   'سان ستيفانو': { x: 1640, y: 230 },
   'باكوس': { x: 1680, y: 470 },
   'العوايد': { x: 1590, y: 950 },
+  'لوران': { x: 1710, y: 240 }, // Between سان ستيفانو and السرايا
+  'السرايا': { x: 1750, y: 250 }, // Between لوران and سيدي بشر
+  'سيدي بشر': { x: 1790, y: 220 },
   'فيكتوريا': { x: 1810, y: 630 },
   'الساعه': { x: 1820, y: 860 },
-  'سيدي بشر': { x: 1790, y: 220 },
   'ميامي': { x: 1920, y: 330 },
   'العصافره': { x: 1970, y: 510 },
   'المندره': { x: 2040, y: 710 },
@@ -104,10 +106,83 @@ function normalizeKey(name: string): string {
     .trim();
 }
 
-function clampNodePosition(x: number, y: number): { x: number; y: number } {
+/**
+ * Geographic bands for Alexandria stops (North/Coastal on top, Inland below).
+ * Y positions increase downward, so Coastal < Middle < Inland.
+ */
+const GEOGRAPHIC_BANDS: Record<string, 'coastal' | 'middle' | 'inland'> = {
+  // Coastal (corniche / seafront) – lowest Y values
+  'بحري': 'coastal',
+  'الانفوشي': 'coastal',
+  'راس التين': 'coastal',
+  'المنشيه': 'coastal',
+  'محطه الرمل': 'coastal',
+  'الشاطبي': 'coastal',
+  'ستانلي': 'coastal',
+  'جليم': 'coastal',
+  'سان ستيفانو': 'coastal',
+  'لوران': 'coastal',
+  'السرايا': 'coastal',
+  'سيدي بشر': 'coastal',
+  'ميامي': 'coastal',
+  'المنتزه': 'coastal',
+  'ابوقير': 'coastal',
+
+  // Middle (district hubs, secondary interchanges)
+  'سبورتنج': 'middle',
+  'فيكتوريا': 'middle',
+  'سيدي جابر': 'middle',
+  'فلمنج': 'middle',
+  'باكوس': 'middle',
+  'المندره': 'middle',
+  'العصافره': 'middle',
+  'رشدي': 'middle',
+  'زيزينيا': 'middle',
+  'بولكلي': 'middle',
+
+  // Inland (deep neighborhoods, transit terminals)
+  'الورديان': 'inland',
+  'القباري': 'inland',
+  'محرم بك': 'inland',
+  'كرموز': 'inland',
+  'محطه مصر': 'inland',
+  'الموقف الجديد': 'inland',
+  'سموحه': 'inland',
+  'النزهه': 'inland',
+  'العوايد': 'inland',
+  'الساعه': 'inland',
+  'الابراهيميه': 'inland',
+  'الدخيله': 'inland',
+  'المكس': 'inland',
+};
+
+const BAND_Y_RANGES: Record<'coastal' | 'middle' | 'inland', [number, number]> = {
+  coastal: [MARGIN_TOP, 480],
+  middle: [420, 800],
+  inland: [720, CANVAS_HEIGHT - MARGIN_BOTTOM],
+};
+
+function getNodeBand(node: GraphNode): 'coastal' | 'middle' | 'inland' | null {
+  const key = normalizeKey(node.name);
+  return GEOGRAPHIC_BANDS[key] ?? null;
+}
+
+function clampNodePosition(
+  x: number,
+  y: number,
+  band: 'coastal' | 'middle' | 'inland' | null = null
+): { x: number; y: number } {
+  let clampedY = Math.max(MARGIN_TOP, Math.min(CANVAS_HEIGHT - MARGIN_BOTTOM, y));
+
+  // Enforce geographic band constraints
+  if (band) {
+    const [minY, maxY] = BAND_Y_RANGES[band];
+    clampedY = Math.max(minY, Math.min(maxY, clampedY));
+  }
+
   return {
     x: Math.max(MARGIN_X, Math.min(CANVAS_WIDTH - MARGIN_X, x)),
-    y: Math.max(MARGIN_TOP, Math.min(CANVAS_HEIGHT - MARGIN_BOTTOM, y)),
+    y: clampedY,
   };
 }
 
@@ -118,6 +193,9 @@ function enforceMinDistance(nodes: GraphNode[], minDistance: number): void {
       for (let j = i + 1; j < nodes.length; j++) {
         const a = nodes[i];
         const b = nodes[j];
+        const bandA = getNodeBand(a);
+        const bandB = getNodeBand(b);
+
         let dx = b.x - a.x;
         let dy = b.y - a.y;
         let dist = Math.hypot(dx, dy);
@@ -132,12 +210,23 @@ function enforceMinDistance(nodes: GraphNode[], minDistance: number): void {
           const push = (minDistance - dist) / 2 + 1;
           const ux = dx / dist;
           const uy = dy / dist;
-          const nextA = clampNodePosition(a.x - ux * push, a.y - uy * push);
-          const nextB = clampNodePosition(b.x + ux * push, b.y + uy * push);
-          a.x = nextA.x;
-          a.y = nextA.y;
-          b.x = nextB.x;
-          b.y = nextB.y;
+
+          // If nodes are in different bands, prefer horizontal separation
+          if (bandA && bandB && bandA !== bandB) {
+            const nextA = clampNodePosition(a.x - ux * push * 1.4, a.y - uy * push * 0.6, bandA);
+            const nextB = clampNodePosition(b.x + ux * push * 1.4, b.y + uy * push * 0.6, bandB);
+            a.x = nextA.x;
+            a.y = nextA.y;
+            b.x = nextB.x;
+            b.y = nextB.y;
+          } else {
+            const nextA = clampNodePosition(a.x - ux * push, a.y - uy * push, bandA);
+            const nextB = clampNodePosition(b.x + ux * push, b.y + uy * push, bandB);
+            a.x = nextA.x;
+            a.y = nextA.y;
+            b.x = nextB.x;
+            b.y = nextB.y;
+          }
           moved = true;
         }
       }
@@ -346,9 +435,13 @@ export function buildTransitGraph(
     const fallbackY =
       MARGIN_TOP + ((31.33 - stop.lat) / (31.33 - 31.02)) * (height - MARGIN_TOP - MARGIN_BOTTOM);
 
+    // Determine geographic band for this stop
+    const band = GEOGRAPHIC_BANDS[key] ?? null;
+
     const pos = clampNodePosition(
       anchor ? anchor.x : fallbackX + (index % 3) * 18,
-      anchor ? anchor.y : fallbackY + (index % 2) * 18
+      anchor ? anchor.y : fallbackY + (index % 2) * 18,
+      band
     );
 
     const nodeLines = Array.from(linesByStopId.get(stop.id)?.values() ?? []);

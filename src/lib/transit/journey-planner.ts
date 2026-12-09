@@ -1,18 +1,27 @@
-import { MODE_COLORS, type GraphEdge, type GraphNode, type TransitMode } from '@/lib/transit/types';
+import { haversineMeters } from '@/lib/geo-utils';
+import { MODE_COLORS, MODE_LABELS_AR, type GraphEdge, type GraphNode, type TransitMode } from '@/lib/transit/types';
 
 export type TransitFilterMode = 'all' | 'public' | 'microbus';
+export type BridgeMode = 'walk' | 'taxi-feeder';
+
+export function getModeLabel(mode: TransitMode | BridgeMode): string {
+  if (mode === 'walk') return 'مشي';
+  if (mode === 'taxi-feeder') return 'تاكسي توصيل';
+  return MODE_LABELS_AR[mode as TransitMode] || mode;
+}
 
 export interface JourneyLeg {
   lineId: string;
   lineName: string;
   routeNumber: string;
-  mode: TransitMode;
+  mode: TransitMode | BridgeMode;
   color: string;
   fareEgp: number;
   stops: GraphNode[];
   edgeIds: string[];
   isWheelchairAccessible: boolean;
   estimatedMinutes: number;
+  isBridge?: boolean;
 }
 
 export interface JourneyOption {
@@ -25,12 +34,94 @@ export interface JourneyOption {
   totalMinutes: number;
   transferCount: number;
   isWheelchairAccessible: boolean;
+  hasBridge?: boolean;
 }
 
 export function edgeMatchesFilterMode(edge: GraphEdge, filterMode: TransitFilterMode): boolean {
   if (filterMode === 'public') return edge.mode !== 'microbus';
   if (filterMode === 'microbus') return edge.mode === 'microbus';
   return true;
+}
+
+/**
+ * Creates virtual bridge edges between nearby stops to handle disconnected graph regions.
+ * - Walk bridges: ≤600m (300m for wheelchair/sensory needs)
+ * - Taxi-feeder bridges: ≤2km for longer gaps
+ */
+function createBridgeEdges(
+  nodes: GraphNode[],
+  edges: GraphEdge[],
+  accessibleOnly: boolean
+): GraphEdge[] {
+  const maxWalkMeters = accessibleOnly ? 300 : 600;
+  const maxTaxiMeters = 2000;
+  
+  // Build adjacency to identify connected components
+  const adjacency = new Map<string, Set<string>>();
+  for (const node of nodes) {
+    adjacency.set(node.id, new Set());
+  }
+  for (const edge of edges) {
+    adjacency.get(edge.sourceId)?.add(edge.targetId);
+    adjacency.get(edge.targetId)?.add(edge.sourceId);
+  }
+
+  const bridges: GraphEdge[] = [];
+
+  for (let i = 0; i < nodes.length; i++) {
+    for (let j = i + 1; j < nodes.length; j++) {
+      const a = nodes[i];
+      const b = nodes[j];
+      
+      // Skip if already connected
+      if (adjacency.get(a.id)?.has(b.id)) continue;
+
+      const distMeters = haversineMeters(a.lat, a.lng, b.lat, b.lng);
+      
+      if (distMeters <= maxWalkMeters) {
+        const walkMinutes = Math.ceil(distMeters / 80); // ~80m/min walking speed
+        bridges.push({
+          id: `bridge-walk-${a.id}-${b.id}`,
+          lineId: 'virtual-walk',
+          routeNumber: 'مشي',
+          lineName: 'جسر مشي',
+          mode: 'bus', // Generic transit mode for rendering
+          sourceId: a.id,
+          targetId: b.id,
+          pathD: '',
+          fareEgp: 0,
+          frequencyMinutes: 0,
+          isWheelchairAccessible: true,
+          isBridge: true,
+          bridgeMode: 'walk' as any,
+          bridgeDistanceMeters: distMeters,
+          estimatedMinutes: walkMinutes,
+        } as any);
+      } else if (!accessibleOnly && distMeters <= maxTaxiMeters) {
+        const taxiMinutes = Math.ceil(distMeters / 300); // ~300m/min taxi speed in traffic
+        const taxiFare = Math.max(15, Math.ceil(distMeters / 1000) * 8); // EGP 15 base + 8/km
+        bridges.push({
+          id: `bridge-taxi-${a.id}-${b.id}`,
+          lineId: 'virtual-taxi',
+          routeNumber: 'تاكسي',
+          lineName: 'جسر تاكسي توصيل',
+          mode: 'bus',
+          sourceId: a.id,
+          targetId: b.id,
+          pathD: '',
+          fareEgp: taxiFare,
+          frequencyMinutes: 0,
+          isWheelchairAccessible: false,
+          isBridge: true,
+          bridgeMode: 'taxi-feeder' as any,
+          bridgeDistanceMeters: distMeters,
+          estimatedMinutes: taxiMinutes,
+        } as any);
+      }
+    }
+  }
+
+  return bridges;
 }
 
 interface SearchState {
@@ -59,9 +150,13 @@ function runWeightedSearch(
   const nodeMap = new Map(nodes.map((n) => [n.id, n]));
   if (!nodeMap.has(originId) || !nodeMap.has(destinationId)) return null;
 
+  // Add virtual bridge edges to handle disconnected graph regions
+  const bridgeEdges = createBridgeEdges(nodes, edges, options.accessibleOnly);
+  const allEdges = [...edges, ...bridgeEdges];
+
   const adjacency = new Map<string, Array<{ nextId: string; edge: GraphEdge }>>();
-  for (const edge of edges) {
-    if (!edgeMatchesFilterMode(edge, options.filterMode)) continue;
+  for (const edge of allEdges) {
+    if (!edgeMatchesFilterMode(edge, options.filterMode) && !(edge as any).isBridge) continue;
     if (options.accessibleOnly) {
       if (!edge.isWheelchairAccessible) continue;
       if (!nodeMap.get(edge.sourceId)?.isWheelchairAccessible) continue;
@@ -124,30 +219,43 @@ function buildJourneyOption(
   nodeMap: Map<string, GraphNode>
 ): JourneyOption {
   const legs: JourneyLeg[] = [];
+  let hasBridge = false;
+  
   for (let i = 0; i < state.edges.length; i++) {
     const edge = state.edges[i];
     const fromNode = nodeMap.get(state.nodeIds[i]);
     const toNode = nodeMap.get(state.nodeIds[i + 1]);
     if (!fromNode || !toNode) continue;
 
+    const isBridge = !!(edge as any).isBridge;
+    const bridgeMode = (edge as any).bridgeMode as BridgeMode | undefined;
+    
+    if (isBridge) hasBridge = true;
+
     const prevLeg = legs[legs.length - 1];
-    if (prevLeg && prevLeg.lineId === edge.lineId) {
+    if (prevLeg && prevLeg.lineId === edge.lineId && !isBridge) {
       prevLeg.stops.push(toNode);
       prevLeg.edgeIds.push(edge.id);
       prevLeg.estimatedMinutes += edge.mode === 'tram' ? 4 : 3;
       prevLeg.isWheelchairAccessible = prevLeg.isWheelchairAccessible && edge.isWheelchairAccessible;
     } else {
+      const mode = isBridge ? (bridgeMode ?? 'walk') : edge.mode;
+      const color = isBridge 
+        ? (bridgeMode === 'walk' ? '#6B7280' : '#F59E0B')
+        : MODE_COLORS[edge.mode];
+      
       legs.push({
         lineId: edge.lineId,
         lineName: edge.lineName,
         routeNumber: edge.routeNumber || edge.lineName,
-        mode: edge.mode,
-        color: MODE_COLORS[edge.mode],
+        mode,
+        color,
         fareEgp: edge.fareEgp,
         stops: [fromNode, toNode],
         edgeIds: [edge.id],
         isWheelchairAccessible: edge.isWheelchairAccessible,
-        estimatedMinutes: edge.mode === 'tram' ? 5 : 4,
+        estimatedMinutes: (edge as any).estimatedMinutes ?? (edge.mode === 'tram' ? 5 : 4),
+        isBridge,
       });
     }
   }
@@ -167,6 +275,7 @@ function buildJourneyOption(
     totalMinutes,
     transferCount,
     isWheelchairAccessible: legs.every((leg) => leg.isWheelchairAccessible),
+    hasBridge,
   };
 }
 

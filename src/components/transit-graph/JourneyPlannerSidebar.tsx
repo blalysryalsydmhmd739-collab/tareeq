@@ -4,8 +4,7 @@ import React, { useMemo, useState } from 'react';
 import { ArrowUpDown, Crosshair, Navigation, Route, X } from 'lucide-react';
 import { matchesArabicQuery } from '@/lib/arabic-search';
 import type { GraphNode } from '@/lib/transit/types';
-import { MODE_LABELS_AR } from '@/lib/transit/types';
-import type { JourneyOption, TransitFilterMode } from '@/lib/transit/journey-planner';
+import { getModeLabel, type JourneyOption, type TransitFilterMode } from '@/lib/transit/journey-planner';
 import { JourneyStepsPanel } from '@/components/transit-graph/JourneyStepsPanel';
 
 interface JourneyPlannerSidebarProps {
@@ -352,7 +351,7 @@ export function JourneyPlannerSidebar({
                         className="rounded px-1.5 py-0.5 text-white"
                         style={{ backgroundColor: leg.color }}
                       >
-                        {MODE_LABELS_AR[leg.mode]}
+                        {getModeLabel(leg.mode)}
                       </span>
                     </React.Fragment>
                   ))}

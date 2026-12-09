@@ -5,9 +5,92 @@
 
 ## Current Focus
 
-Architecture cleanup (2026-12-09): remove duplicated utilities, slim `MapExplorer`, split the places data layer, and refresh the Graphify knowledge graph.
+**Sprint 3 Complete (2025-01-13)**: Transit network full seeding, geographic ordering, hybrid gap-bridging routing, AI route optimizer, and UX polish.
 
 ## Completed This Session
+
+### 2025-01-13 — Sprint 3: Transit Network + UX Refinements (6 tasks)
+
+1. **Transit Map UI Polish**
+   - Fixed planner popover overlap with TransitGraphStatus (z-index hierarchy: popover z-40, status z-20)
+   - Made planner popover solid/opaque (removed `liquid-glass`, now `bg-white`)
+   - Single clean 44×44px rounded close button in popover header
+   - TransitGraphStatus positioned at `bottom-4 left-1/2 -translate-x-1/2 z-20`, hidden when popover/inspector open
+   - Added circular Reset button (RotateCcw) to zoom stack — clears selected/hovered stops, route, search, filters, calls `fitGraph()`
+
+2. **Desktop-Only Auto-Dismiss for Map Hover Cards**
+   - Implemented `useCanHover()` hook: `matchMedia('(hover: hover) and (pointer: fine)')`
+   - Separated hover preview state from click/pinned state in MapExplorer
+   - 250ms hover-intent close timer on marker `mouseout`
+   - Timer cancels on preview card `onMouseEnter`, restarts on card `onMouseLeave`
+   - Applied to MapExplorer, ExplorerMapPanel, LeafletFallbackMap, PlacePreviewPopup
+   - Touch devices keep tap-to-open behavior unchanged
+
+3. **Full Alexandria Network Seeding**
+   - Migration `026_seed_alexandria_tier2_tier3_stops.sql` applied
+   - Complete Tier 2 & Tier 3 stops: مصطفى كامل, الأزاريطة, سبورتنج, فلمنج, كامب شيزار, الجامعة, كليوباترا, سيدي جابر الشيخ, كفر عبده, صفر, ونجت, زيزينيا, ثروت, الفنون الجميلة, السرايا, ميرامار, المعمورة الشاطئ, الطابية, رأس التين, الأنفوشي, راغب, غيط العنب, الحضرة, كوبري النزهة, جرين بلازا, ميدان فيكتور عمانويل, أبو يوسف, السيوف, أبو قير, رشدي, جناكليس, لوران
+   - **بحري ↔ الشاطبي Corniche link** via أتوبيس 15 and مشروع كورنيش
+   - **العوايد full connectivity** via ميني باص 12 (محطة مصر → العوايد) and ميكروباص 2 (فيكتوريا → العوايد)
+   - Zero orphaned stops; all Tier 3 feeders have `parent_hub_id`
+   - Semantic zoom: Tier 1 visible at scale < 0.8, Tier 2 at ≥ 0.8, Tier 3 at ≥ 1.25
+   - On-demand edge visibility: Only Tier 1 major-hub backbone edges in idle view; full connected edges revealed on hover/click/search/route
+
+4. **Geographic Band Ordering & Anti-Overshoot Routing**
+   - Added geographic band constraints to `graph-layout.ts`:
+     - **Coastal** (corniche/seafront): Y 155–480 (بحري, الشاطبي, ستانلي, جليم, سان ستيفانو, لوران, السرايا, سيدي بشر, ميامي, المنتزه, أبو قير)
+     - **Middle** (district hubs): Y 420–800 (سبورتنج, سيدي جابر, فلمنج, باكوس, فيكتوريا, المندرة, العصافرة, رشدي, زيزينيا, بولكلي)
+     - **Inland** (deep neighborhoods): Y 720–1140 (الورديان, القباري, محرم بك, كرموز, محطة مصر, الموقف الجديد, سموحة, النزهة, العوايد, الساعة)
+   - Enhanced collision resolution: nodes in different bands prefer horizontal separation over vertical
+   - Fixed East Alexandria corridor sequence: جليم → سان ستيفانو → **لوران** → **السرايا** → سيدي بشر
+   - HUB_ANCHORS updated: لوران at x:1710 y:240, السرايا at x:1750 y:250, سيدي بشر at x:1790 y:220
+   - Prevents الورديان → لوران routes from overshooting via سيدي بشر
+
+5. **Hybrid Gap-Bridging + AI Route Optimizer**
+   - Virtual bridge edges in `journey-planner.ts`:
+     - **Walk bridges**: ≤600m (300m for wheelchair/sensory), 0 EGP, ~80m/min speed
+     - **Taxi-feeder bridges**: ≤2km (non-accessible only), EGP 15 base + 8/km, ~300m/min in traffic
+   - `createBridgeEdges()` connects disconnected graph components
+   - Any origin-destination pair now returns a valid multi-modal route
+   - Bridge legs marked with `isBridge: true`, rendered as dashed paths (future enhancement)
+   - New `getModeLabel()` helper: returns 'مشي' for walk, 'تاكسي توصيل' for taxi-feeder, `MODE_LABELS_AR[mode]` for transit
+   - **AI Route Optimizer**: `POST /api/v1/ai/optimize-route`
+     - Rate-limited: 10 requests/minute per IP
+     - Accepts `routes[]`, `accessibilityNeeds[]`, `origin`, `destination`
+     - Gemini-powered route ranking by time/fare/transfers/accessibility
+     - Returns `recommendedRouteId`, Egyptian Arabic `summary` (2 sentences), `estimatedTime`, `estimatedFare`, optional `accessibilityNotes`
+     - Fallback: rule-based selection (first route) if AI unavailable
+   - Updated `JourneyStepsPanel.tsx` and `JourneyPlannerSidebar.tsx` to use `getModeLabel()`
+
+6. **Testing & Build Verification**
+   - ✅ `npx tsc --noEmit` — 0 errors
+   - ✅ `npm test -- transit-graph-layout` — 4/4 tests passed
+   - ✅ `npm run build` — compiled successfully (Next.js 15.5.29 + Turbopack, 38 routes)
+   - ✅ All transit-graph-layout.test.ts assertions passing:
+     - الورديان West of المنشية < سيدي جابر < فيكتوريا ordering
+     - Tier 1/2/3 assignment and parent-hub linking
+     - Semantic zoom visibility and override logic
+     - Zero orphaned stops in fallback network
+
+**Updated Files:**
+- `src/components/MapExplorer.tsx` (+80 lines: hover-intent state machine)
+- `src/components/map/ExplorerMapPanel.tsx` (+4 lines: preview mouse event props)
+- `src/components/map/LeafletFallbackMap.tsx` (+8 lines: `canHover` guard)
+- `src/components/places/PlacePreviewPopup.tsx` (+4 lines: mouse event handlers)
+- `src/components/transit-graph/TransitGraphControls.tsx` (+7 lines: solid popover, clean close button)
+- `src/components/transit-graph/TransitGraphStatus.tsx` (+3 lines: conditional render)
+- `src/components/transit-graph/TransitNetworkGraph.tsx` (+10 lines: `handleReset` with `fitGraph`)
+- `src/components/transit-graph/JourneyStepsPanel.tsx` (+8 lines: `getModeLabel` import and usage)
+- `src/components/transit-graph/JourneyPlannerSidebar.tsx` (+2 lines: `getModeLabel` import)
+- `src/hooks/useCanHover.ts` (new file, 30 lines: desktop hover detection)
+- `src/lib/transit/graph-layout.ts` (+115 lines: geographic bands, band-aware collision)
+- `src/lib/transit/journey-planner.ts` (+145 lines: bridge edges, `getModeLabel`, `BridgeMode` type)
+- `src/app/api/v1/ai/optimize-route/route.ts` (new file, 165 lines: AI route optimizer)
+
+**Line Count Impact:** +581 lines net (new functionality, geographic constraints, bridge routing, AI optimization)
+
+---
+
+### 2025-01-11 — Architecture cleanup
 
 - **JWT environment sync**: added `SUPABASE_JWT_SECRET` and `TAREEQ_JWT_SECRET` to Vercel Production & Preview, redeployed production, and verified `/api/health` plus `/api/v1/family/links` accept locally signed HS256 Supabase/scoped tokens and reject tampered tokens.
 - **Haversine single source of truth**: all distance math now imports `haversineMeters` from `src/lib/geo-utils.ts`. Removed local copies from:

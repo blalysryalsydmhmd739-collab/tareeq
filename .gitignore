@@ -49,3 +49,5 @@ skills-lock.json
 # Graphify local knowledge graph (keep GRAPH_REPORT.md tracked)
 graphify-out/*
 !graphify-out/GRAPH_REPORT.md
+.vercel
+.env*

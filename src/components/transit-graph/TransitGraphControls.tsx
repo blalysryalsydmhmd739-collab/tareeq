@@ -155,6 +155,7 @@ export function TransitGraphControls({
         </span>
         <button
           type="button"
+          data-testid="transit-planner-toggle"
           onClick={onTogglePlanner}
           aria-expanded={isPlannerOpen}
           aria-controls="transit-path-planner"
@@ -178,9 +179,12 @@ export function TransitGraphControls({
         <div
           id="transit-path-planner"
           role="dialog"
+          data-testid="transit-planner-popover"
           aria-label="تخطيط المسار"
-          className={`absolute top-[calc(100%+0.5rem)] left-2 right-2 z-50 max-h-[70dvh] overflow-y-auto rounded-3xl border p-3.5 shadow-2xl sm:left-2 sm:right-auto sm:w-[26rem] ${
-            isHighContrast ? 'border-yellow-300 bg-black text-white' : 'liquid-glass text-slate-900'
+          className={`absolute top-[calc(100%+0.5rem)] left-2 right-2 z-40 max-h-[70dvh] overflow-y-auto rounded-3xl border p-3.5 shadow-2xl sm:left-2 sm:right-auto sm:w-[26rem] ${
+            isHighContrast
+              ? 'border-yellow-300 bg-black text-white'
+              : 'border-slate-200 bg-white text-slate-900'
           }`}
         >
           <div className={`mb-2 flex items-center justify-between gap-2 border-b pb-2 ${isHighContrast ? 'border-yellow-300/40' : 'border-slate-200'}`}>
@@ -189,7 +193,11 @@ export function TransitGraphControls({
               type="button"
               onClick={onClosePlanner}
               aria-label="إغلاق نافذة تخطيط المسار"
-              className={`inline-flex min-h-12 min-w-12 items-center justify-center rounded-lg border ${controlClass}`}
+              className={`inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full border transition-colors ${
+                isHighContrast
+                  ? 'border-yellow-300 text-yellow-300 hover:bg-yellow-300 hover:text-black'
+                  : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-100'
+              }`}
             >
               <X className="h-4 w-4" aria-hidden="true" />
             </button>

@@ -29,6 +29,8 @@ import type { PlaceCategory } from '@/lib/places-filtering';
 interface PlacePreviewPopupProps {
   place: ExplorerPlace;
   userLocation: { lat: number; lng: number };
+  onMouseEnter?: () => void;
+  onMouseLeave?: () => void;
   onClose: () => void;
   onOpenDetails: (place: ExplorerPlace) => void;
 }
@@ -55,6 +57,8 @@ function getCategoryIcon(category?: PlaceCategory) {
 export function PlacePreviewPopup({
   place,
   userLocation,
+  onMouseEnter,
+  onMouseLeave,
   onClose,
   onOpenDetails,
 }: PlacePreviewPopupProps) {
@@ -102,6 +106,8 @@ export function PlacePreviewPopup({
       role="region"
       aria-label={`معاينة سريعة: ${place.name_ar}`}
       data-testid="place-preview-popup"
+      onMouseEnter={onMouseEnter}
+      onMouseLeave={onMouseLeave}
       initial={shouldReduce ? { opacity: 0 } : { opacity: 0, scale: 0.9, y: 14 }}
       animate={shouldReduce ? { opacity: 1 } : { opacity: 1, scale: 1, y: 0 }}
       exit={shouldReduce ? { opacity: 0 } : { opacity: 0, scale: 0.92, y: 10 }}

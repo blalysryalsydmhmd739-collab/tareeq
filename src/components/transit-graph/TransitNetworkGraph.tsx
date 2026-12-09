@@ -419,17 +419,19 @@ export function TransitNetworkGraph({ initialStopName }: TransitNetworkGraphProp
               onReset={handleReset}
             />
 
-          <TransitGraphStatus
-            loading={loading}
-            error={error}
-            isEmpty={nodes.length === 0}
-            source={data?.source ?? null}
-            onRetry={retry}
-            isHighContrast={isHighContrast}
-            path={path}
-            onOpenPathDetails={() => setIsPlannerOpen(true)}
-            onClearPath={clearPath}
-          />
+          {!isPlannerOpen && !inspectorNode && (
+            <TransitGraphStatus
+              loading={loading}
+              error={error}
+              isEmpty={nodes.length === 0}
+              source={data?.source ?? null}
+              onRetry={retry}
+              isHighContrast={isHighContrast}
+              path={path}
+              onOpenPathDetails={() => setIsPlannerOpen(true)}
+              onClearPath={clearPath}
+            />
+          )}
 
           <TransitStopInspector
             node={inspectorNode}

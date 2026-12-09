@@ -14,8 +14,7 @@ import {
   Volume2,
   X,
 } from 'lucide-react';
-import type { JourneyLeg, JourneyOption } from '@/lib/transit/journey-planner';
-import { MODE_LABELS_AR } from '@/lib/transit/types';
+import { getModeLabel, type JourneyLeg, type JourneyOption } from '@/lib/transit/journey-planner';
 import { usePlaceSpeech } from '@/hooks/usePlaceSpeech';
 
 interface JourneyStepsPanelProps {
@@ -50,7 +49,7 @@ export function JourneyStepsPanel({
       const alight = leg.stops[leg.stops.length - 1]?.name ?? '';
       const stopCount = Math.max(1, leg.stops.length - 1);
       parts.push(
-        `المرحلة ${idx + 1}: اركب ${MODE_LABELS_AR[leg.mode]} ${leg.routeNumber} من ${board}، وانزل بعد ${stopCount} محطات عند ${alight}. الأجرة ${leg.fareEgp} جنيه.`
+        `المرحلة ${idx + 1}: اركب ${getModeLabel(leg.mode)} ${leg.routeNumber} من ${board}، وانزل بعد ${stopCount} محطات عند ${alight}. الأجرة ${leg.fareEgp} جنيه.`
       );
       if (idx < journey.legs.length - 1) {
         parts.push(`تحويل في ${alight}، دقيقتين مشي للموقف التالي.`);
@@ -135,7 +134,7 @@ export function JourneyStepsPanel({
                       style={{ backgroundColor: leg.color }}
                     >
                       <ModeIcon mode={leg.mode} />
-                      <span>{MODE_LABELS_AR[leg.mode]}</span>
+                      <span>{getModeLabel(leg.mode)}</span>
                       <span>{leg.routeNumber}</span>
                     </span>
                   </div>
@@ -145,7 +144,7 @@ export function JourneyStepsPanel({
                 </div>
 
                 <p className="mt-2 text-sm font-bold leading-relaxed text-slate-900">
-                  اركب {MODE_LABELS_AR[leg.mode]} {leg.routeNumber} باتجاه{' '}
+                  اركب {getModeLabel(leg.mode)} {leg.routeNumber} باتجاه{' '}
                   <span className="text-sky-800">{alightStop?.name}</span> — انزل بعد{' '}
                   <span className="font-black">{stopCount}</span> محطات عند{' '}
                   <span className="underline decoration-sky-400">{alightStop?.name}</span>
@@ -198,7 +197,7 @@ export function JourneyStepsPanel({
                     <p className="text-xs font-bold leading-relaxed text-amber-950">
                       انزل في <span className="font-black">{alightStop.name}</span> ← انتقل إلى موقف{' '}
                       <span className="font-black">
-                        {MODE_LABELS_AR[nextLeg.mode]} {nextLeg.routeNumber}
+                        {getModeLabel(nextLeg.mode)} {nextLeg.routeNumber}
                       </span>{' '}
                       (دقيقتين مشي)
                     </p>

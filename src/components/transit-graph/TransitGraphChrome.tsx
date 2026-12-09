@@ -30,7 +30,7 @@ export function TransitGraphZoomControls({
   }`;
 
   return (
-    <div className="absolute bottom-3 left-3 z-10 flex flex-col gap-1.5">
+    <div data-testid="transit-zoom-controls" className="absolute bottom-3 left-3 z-10 flex flex-col gap-1.5">
       <button type="button" onClick={onZoomIn} aria-label="تكبير الشبكة" className={buttonClass}>
         <ZoomIn className="h-5 w-5" aria-hidden="true" />
       </button>
@@ -62,6 +62,7 @@ export function TransitGraphLegend({ isHighContrast }: { isHighContrast: boolean
   const modes: TransitMode[] = ['tram', 'bus', 'minibus', 'microbus'];
   return (
     <div
+      data-testid="transit-legend"
       className={`absolute right-3 bottom-3 z-10 flex max-w-[calc(100%-5rem)] flex-wrap items-center gap-x-3 gap-y-1 rounded-full border px-3.5 py-1.5 text-[11px] font-bold shadow-sm ${
         isHighContrast
           ? 'border-yellow-300 bg-black text-yellow-300'
