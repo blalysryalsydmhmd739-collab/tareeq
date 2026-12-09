@@ -27,8 +27,28 @@ export interface NodesLayerProps {
   journeyOriginId?: string;
   journeyDestId?: string;
   transferNodeIds?: Set<string>;
+  viewportBounds?: { minX: number; minY: number; maxX: number; maxY: number };
   onSelectNode: (nodeId: string) => void;
   onHoverNode: (nodeId: string | null) => void;
+}
+
+/**
+ * Check if a node's label is within the visible viewport bounds (with margin).
+ * Used for viewport culling to keep SVG DOM count < 700 elements.
+ */
+function isNodeInViewport(
+  node: GraphNode,
+  bounds: { minX: number; minY: number; maxX: number; maxY: number } | undefined,
+  margin = 100
+): boolean {
+  if (!bounds) return true; // No culling if bounds not provided
+  
+  return (
+    node.x >= bounds.minX - margin &&
+    node.x <= bounds.maxX + margin &&
+    node.y >= bounds.minY - margin &&
+    node.y <= bounds.maxY + margin
+  );
 }
 
 export const GraphNodesLayer = memo(function GraphNodesLayer({
@@ -48,6 +68,7 @@ export const GraphNodesLayer = memo(function GraphNodesLayer({
   journeyOriginId,
   journeyDestId,
   transferNodeIds,
+  viewportBounds,
   onSelectNode,
   onHoverNode,
 }: NodesLayerProps) {
@@ -84,8 +105,10 @@ export const GraphNodesLayer = memo(function GraphNodesLayer({
         const innerText = isHighContrast ? '#FACC15' : '#FFFFFF';
         const localLabelX = node.labelX - node.x;
         const localLabelY = node.labelY - node.y;
-        const showLabel =
+        const inViewport = isNodeInViewport(node, viewportBounds, 150);
+        const shouldRenderLabel =
           isVisible &&
+          inViewport &&
           (isSelected ||
             inPath ||
             inEmphasis ||
@@ -258,7 +281,7 @@ export const GraphNodesLayer = memo(function GraphNodesLayer({
                 </g>
               )}
 
-              {showLabel && (
+              {shouldRenderLabel && (
                 <g transform={`translate(${localLabelX}, ${localLabelY})`} pointerEvents="none">
                   <text
                     textAnchor="middle"

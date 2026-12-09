@@ -143,6 +143,40 @@ export function TransitGraphCanvas({
     [nodes, edges, viewTransform.scale, overrideNodeIds, pathEdgeSet, emphasisEdgeSet]
   );
 
+  // Calculate visible viewport bounds for label culling
+  const viewportBounds = useMemo(() => {
+    const { x, y, scale } = viewTransform;
+    // Convert screen dimensions to SVG coordinates
+    const screenWidth = typeof window !== 'undefined' ? window.innerWidth : 1280;
+    const screenHeight = typeof window !== 'undefined' ? window.innerHeight : 800;
+    
+    // Calculate the visible area in SVG coordinates
+    const svgWidth = CANVAS_WIDTH;
+    const svgHeight = CANVAS_HEIGHT;
+    const aspectRatio = svgWidth / svgHeight;
+    const screenAspect = screenWidth / screenHeight;
+    
+    // Determine actual SVG viewport dimensions
+    let viewBoxWidth: number, viewBoxHeight: number;
+    if (screenAspect > aspectRatio) {
+      // Screen wider than SVG - height constrained
+      viewBoxHeight = svgHeight;
+      viewBoxWidth = svgHeight * screenAspect;
+    } else {
+      // Screen taller than SVG - width constrained
+      viewBoxWidth = svgWidth;
+      viewBoxHeight = svgWidth / screenAspect;
+    }
+    
+    // Apply inverse transform to get world coordinates
+    const minX = -x / scale;
+    const minY = -y / scale;
+    const maxX = minX + viewBoxWidth / scale;
+    const maxY = minY + viewBoxHeight / scale;
+    
+    return { minX, minY, maxX, maxY };
+  }, [viewTransform]);
+
   const cancelViewAnimation = useCallback(() => {
     if (viewAnimationRef.current !== null) {
       cancelAnimationFrame(viewAnimationRef.current);
@@ -398,6 +432,7 @@ export function TransitGraphCanvas({
             journeyOriginId={journeyOriginId}
             journeyDestId={journeyDestId}
             transferNodeIds={transferNodeIds}
+            viewportBounds={viewportBounds}
             onSelectNode={onSelectNode}
             onHoverNode={onHoverNode}
           />
