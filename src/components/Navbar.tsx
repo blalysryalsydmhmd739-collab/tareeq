@@ -3,7 +3,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { Accessibility, Map as MapIcon, Network, User, X } from 'lucide-react';
+import { Accessibility, Map as MapIcon, Network, QrCode, User, X } from 'lucide-react';
 import { AuthButton } from '@/components/AuthButton';
 import { LiquidSegmentedControl } from '@/components/ui/LiquidSegmentedControl';
 import { TareeqLogo } from '@/components/ui/TareeqLogo';
@@ -381,6 +381,22 @@ export function Navbar({ floating = false }: { floating?: boolean }) {
                       }}
                       isHighContrast={isHighContrast}
                     />
+                  </div>
+
+                  {/* Family QR Linking Shortcut */}
+                  <div className="mt-2 border-t border-slate-200/70 pt-2">
+                    <Link
+                      href="/profile#family-qr"
+                      onClick={closePopover}
+                      className={`flex min-h-[44px] w-full items-center gap-2.5 rounded-xl px-3 py-2 text-sm font-bold transition-colors ${
+                        isHighContrast
+                          ? 'bg-yellow-300 text-black hover:bg-yellow-200'
+                          : 'bg-white/90 text-slate-900 shadow-sm hover:bg-white'
+                      }`}
+                    >
+                      <QrCode className="h-5 w-5 shrink-0" aria-hidden="true" />
+                      <span className="text-right">ربط العائلة والمرافق (QR)</span>
+                    </Link>
                   </div>
 
                   {/* Bottom Done / Close Button */}

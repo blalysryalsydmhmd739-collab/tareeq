@@ -64,7 +64,7 @@ export default function ProfilePage() {
   const isHighContrast = themeMode === 'high_contrast';
 
   const [activeTab, setActiveTab] = useState<
-    'reports' | 'badges' | 'favorites' | 'family'
+    'reports' | 'badges' | 'favorites'
   >('reports');
   const [favorites, setFavorites] = useState<FavoritePlaceItem[]>([]);
   const [role, setRole] = useState<UserRole>('user');
@@ -565,10 +565,36 @@ export default function ProfilePage() {
           )}
         </form>
 
-        {/* Tabs for Reports, Badges, Favorites & Family */}
+        {/* Family QR Linking - Always Visible Section */}
+        <section
+          id="family-qr"
+          aria-label="ربط العائلة والمرافق"
+          className={`flex flex-col gap-4 scroll-mt-4 rounded-3xl border p-6 ${
+            isHighContrast
+              ? 'border-2 border-yellow-300 bg-black text-white'
+              : 'liquid-glass text-slate-900'
+          }`}
+        >
+          <div className="flex items-center gap-3">
+            <Shield className="h-6 w-6 shrink-0" aria-hidden="true" />
+            <h2 className="text-xl font-extrabold">ربط العائلة والمرافق (Family QR)</h2>
+          </div>
+          <p className="text-sm leading-relaxed opacity-90">
+            يمكنك ربط حساب الطفل أو المرافق معك بواسطة رمز QR أو رمز مكون من 6 أرقام. سيتمكن الوالد/المرافق من متابعة الموقع والأنشطة.
+          </p>
+          <FamilyQrLinker
+            currentUserName={fullName}
+            isChildUser={
+              themeMode === 'kids' ||
+              (age !== '' && Number.parseInt(age, 10) < 13)
+            }
+          />
+        </section>
+
+        {/* Tabs for Reports, Badges, Favorites */}
         <section aria-label="تقاريري وشاراتي والمفضلة">
           <div className="mb-4">
-            <LiquidSegmentedControl<'reports' | 'favorites' | 'badges' | 'family'>
+            <LiquidSegmentedControl<'reports' | 'favorites' | 'badges'>
               ariaLabel="أقسام الملف الشخصي"
               fullWidth
               compactMobile
@@ -589,11 +615,6 @@ export default function ProfilePage() {
                   value: 'badges',
                   label: `شاراتي (${badges.length})`,
                   icon: <Award className="h-4 w-4" aria-hidden="true" />,
-                },
-                {
-                  value: 'family',
-                  label: 'متابعة الأبناء',
-                  icon: <Shield className="h-4 w-4" aria-hidden="true" />,
                 },
               ]}
             />
@@ -679,18 +700,6 @@ export default function ProfilePage() {
                   </div>
                 );
               })}
-            </div>
-          )}
-
-          {activeTab === 'family' && (
-            <div role="tabpanel">
-              <FamilyQrLinker
-                currentUserName={fullName}
-                isChildUser={
-                  themeMode === 'kids' ||
-                  (age !== '' && Number.parseInt(age, 10) < 13)
-                }
-              />
             </div>
           )}
         </section>
