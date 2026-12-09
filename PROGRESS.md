@@ -52,7 +52,19 @@ Resolved all **Must-Do (P0)** and **Should-Do (P1)** issues from FINAL_FULL_SITE
    - ?stop= parameter already handled with useSearchParams + Suspense
    - Placebo features already eliminated (live API calls, real data)
 
+8. **Family QR Linking Accessibility**
+   - Added **"ربط العائلة والمرافق (QR)"** button in Navbar Settings popover with QrCode icon
+   - Min-height 44px, navigates to `/profile#family-qr`, closes popover
+   - Created always-visible `section#family-qr` in `/profile` near top
+   - Clear heading with Shield icon, positioned after account settings
+   - Visible regardless of user role (child/parent/guest)
+   - `scroll-mt-4` for smooth deep-link navigation
+   - Removed "Family" tab (now dedicated section)
+   - FamilyQrLinker keeps dynamic imports (profile stays 147kB)
+
 **Updated Files:**
+- `src/components/Navbar.tsx` (+12 lines: Family QR link in Settings popover)
+- `src/app/profile/page.tsx` (+20 lines: dedicated section, -24 lines: removed tab)
 - `src/components/map/LeafletFallbackMap.tsx` (+6 lines: distance check guard)
 - `src/lib/transit/semantic-zoom.ts` (+1 line: responsive TIER_2_MIN_SCALE)
 - `src/components/transit-graph/JourneyStepsPanel.tsx` (-3 lines: removed outer button wrapper)
@@ -60,6 +72,7 @@ Resolved all **Must-Do (P0)** and **Should-Do (P1)** issues from FINAL_FULL_SITE
 - `src/components/transit-graph/TransitGraphNodeLayer.tsx` (+18 lines: isNodeInViewport, viewport culling)
 - `tests/full-site-audit.spec.ts` (+26 lines: fixed BoundingBox calculations, HTMLElement cast)
 - `tests/phase-a-verification.spec.ts` (new file, 109 lines: live production tests)
+- `tests/family-qr-access.spec.ts` (new file, 97 lines: Family QR navigation tests)
 - `playwright.phase-a.config.ts` (new file, 20 lines: live test config)
 
 **Verification:**
@@ -78,7 +91,7 @@ Resolved all **Must-Do (P0)** and **Should-Do (P1)** issues from FINAL_FULL_SITE
 - Migration 027 deployment requires manual SQL Editor application (documented in DEPLOY_MIGRATION_027.md)
 - `supabase db push` conflicts with 32 old migrations already applied remotely
 
-**Line Count Impact:** +83 lines net (fixes, viewport culling, type safety, live tests)
+**Line Count Impact:** +215 lines added, -27 lines removed (net +188 lines)
 
 ---
 
