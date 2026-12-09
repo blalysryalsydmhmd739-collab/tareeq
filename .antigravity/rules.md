@@ -4,6 +4,7 @@
 - **Read `PROGRESS.md` first** at the start of any coding session to understand the current phase, completed work, pending tasks, and known issues.
 - **Update `PROGRESS.md` before finishing** every coding session with completed tasks, next immediate steps, manual actions required, and the latest verified build/test status.
 - **Consult Project Skills (Load Only Relevant Skills)**: Consult the installed project skills in `.agents/skills/` only when triggered by the current task to minimize token usage:
+  - `tareeq-workflow` — **ALWAYS ACTIVATE FIRST** — Enforces Tareeq's exact engineering, UX, and communication standards; Trigger: every conversation and implementation session, reviewing audits, diagnosing regressions, planning transit/accessibility features, crafting coding-agent prompts, or resuming interrupted sessions
   - `ui-ux-pro-max` — Primary UI/UX design intelligence skill; Trigger: designing, reviewing, or refactoring any component, modal, navbar, or responsive layout
   - `graphify` — Always query `graphify-out/graph.json` before scanning files; update incrementally after major structural changes
   - `token-efficiency` — Always apply (`PROGRESS.md` first, targeted line-range reads, surgical diffs, scoped tests)
