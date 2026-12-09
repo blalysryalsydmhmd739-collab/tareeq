@@ -145,6 +145,8 @@ export function buildLineSequences(
             hasAudioAnnouncements: false,
             isQuietFriendly: false,
             synthetic: true,
+            tier: undefined,
+            parentHubId: null,
           };
           syntheticByKey.set(key, stop);
           stops.push(stop);

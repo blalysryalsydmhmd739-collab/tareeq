@@ -1,5 +1,5 @@
 import { haversineMeters } from '@/lib/geo-utils';
-import type { NetworkStop, TransitZone } from '@/lib/transit/types';
+import type { NetworkStop, TransitTier, TransitZone } from '@/lib/transit/types';
 
 const MERGE_DISTANCE_M = 260;
 
@@ -15,6 +15,8 @@ export interface WorkingStop {
   hasAudioAnnouncements: boolean;
   isQuietFriendly: boolean;
   synthetic: boolean;
+  tier?: TransitTier;
+  parentHubId?: string | null;
 }
 
 export function normalizeStopName(name: string): string {
@@ -70,6 +72,8 @@ function toWorkingStop(stop: NetworkStop): WorkingStop {
     hasAudioAnnouncements: stop.has_audio_announcements,
     isQuietFriendly: stop.is_quiet_friendly,
     synthetic: false,
+    tier: stop.tier,
+    parentHubId: stop.parent_hub_id ?? null,
   };
 }
 
@@ -101,6 +105,13 @@ export function mergeDuplicateStops(stops: NetworkStop[]): WorkingStop[] {
     existing.hasVisualDisplays ||= candidate.hasVisualDisplays;
     existing.hasAudioAnnouncements ||= candidate.hasAudioAnnouncements;
     existing.isQuietFriendly ||= candidate.isQuietFriendly;
+    existing.parentHubId ||= candidate.parentHubId;
+    if (candidate.tier !== undefined) {
+      existing.tier =
+        existing.tier === undefined
+          ? candidate.tier
+          : Math.min(existing.tier, candidate.tier) as TransitTier;
+    }
     candidate.aliases.forEach((alias) => existing.aliases.add(alias));
   }
   return merged;

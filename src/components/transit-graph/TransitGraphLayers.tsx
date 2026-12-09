@@ -120,6 +120,7 @@ export const GraphZonesLayer = memo(function GraphZonesLayer({
 
 interface EdgesLayerProps extends VisualStateProps {
   edges: GraphEdge[];
+  visibleEdgeIds: Set<string>;
   focusNodeId: string | null;
   connectedEdgeIds: Set<string>;
   pathEdgeIds: Set<string>;
@@ -130,6 +131,7 @@ interface EdgesLayerProps extends VisualStateProps {
 
 export const GraphEdgesLayer = memo(function GraphEdgesLayer({
   edges,
+  visibleEdgeIds,
   focusNodeId,
   connectedEdgeIds,
   pathEdgeIds,
@@ -141,10 +143,12 @@ export const GraphEdgesLayer = memo(function GraphEdgesLayer({
 }: EdgesLayerProps) {
   const hasPath = pathEdgeIds.size > 0;
   const hasEmphasis = emphasisEdgeIds.size > 0;
+  const transition = isReducedMotion ? 'none' : 'opacity 220ms ease';
 
   return (
     <g role="group" aria-label="خطوط ومسارات المواصلات">
       {edges.map((edge) => {
+        const isVisible = visibleEdgeIds.has(edge.id);
         const inPath = pathEdgeIds.has(edge.id);
         const inEmphasis = emphasisEdgeIds.has(edge.id);
         const connected = focusNodeId ? connectedEdgeIds.has(edge.id) : true;
@@ -165,7 +169,20 @@ export const GraphEdgesLayer = memo(function GraphEdgesLayer({
           : MODE_COLORS[edge.mode];
 
         return (
-          <g key={edge.id}>
+          <g
+            key={edge.id}
+            data-edge-id={edge.id}
+            data-edge-lod={edge.lodTier ?? 3}
+            data-edge-source={edge.sourceId}
+            data-edge-target={edge.targetId}
+            data-visible={isVisible ? 'true' : 'false'}
+            aria-hidden={!isVisible}
+            style={{
+              opacity: isVisible ? 1 : 0,
+              pointerEvents: isVisible ? 'auto' : 'none',
+              transition,
+            }}
+          >
             {(isHighContrast || inPath) && (
               <path
                 d={edge.pathD}

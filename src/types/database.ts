@@ -113,6 +113,8 @@ export type TransitStopRow = {
   has_audio_announcements: boolean;
   is_quiet_friendly: boolean;
   line_ids?: string[];
+  tier?: 1 | 2 | 3;
+  parent_hub_id?: string | null;
   created_at: string;
 };
 
@@ -264,6 +266,8 @@ export type Database = {
           has_visual_displays: boolean;
           has_audio_announcements: boolean;
           is_quiet_friendly: boolean;
+          tier?: 1 | 2 | 3;
+          parent_hub_id?: string | null;
           distance_m: number;
         }[];
       };

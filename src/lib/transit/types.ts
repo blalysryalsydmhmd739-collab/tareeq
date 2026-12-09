@@ -8,6 +8,8 @@ export type TransitMode =
 
 export type TransitZone = 'west' | 'central' | 'east';
 
+export type TransitTier = 1 | 2 | 3;
+
 export interface NetworkStop {
   id: string;
   name_ar: string;
@@ -19,6 +21,10 @@ export interface NetworkStop {
   has_visual_displays: boolean;
   has_audio_announcements: boolean;
   is_quiet_friendly: boolean;
+  /** Optional semantic-zoom tier from the database; falls back to name mapping. */
+  tier?: TransitTier;
+  /** Optional Tier 1/2 hub that owns this Tier 3 feeder stop. */
+  parent_hub_id?: string | null;
 }
 
 export interface NetworkLine {
@@ -68,6 +74,12 @@ export interface GraphNode {
   labelY: number;
   labelWidth: number;
   labelHeight: number;
+  /** Semantic-zoom level: 1 = mega-hub, 2 = district, 3 = feeder. */
+  tier: TransitTier;
+  /** Tier 1/2 parent hub for a Tier 3 feeder stop. */
+  parentHubId: string | null;
+  /** Number of hidden Tier 3 feeder stops attached to this hub. */
+  hiddenChildCount: number;
 }
 
 export interface GraphEdge {
@@ -82,6 +94,12 @@ export interface GraphEdge {
   fareEgp: number;
   frequencyMinutes: number;
   isWheelchairAccessible: boolean;
+  /**
+   * Level-of-detail tier for semantic zoom. A Level 1 edge is a backbone edge
+   * between Tier 1 hubs, Level 2 connects Tier 1/2 stops, and Level 3 is the
+   * full detailed edge set.
+   */
+  lodTier?: TransitTier;
 }
 
 export interface ShortestPathResult {

@@ -21,6 +21,11 @@ function toMode(value: unknown): TransitMode {
   ) as TransitMode;
 }
 
+function toTier(value: unknown): 1 | 2 | 3 | undefined {
+  const tier = Number(value);
+  return tier === 1 || tier === 2 || tier === 3 ? (tier as 1 | 2 | 3) : undefined;
+}
+
 async function loadLiveNetwork(): Promise<{ stops: NetworkStop[]; lines: NetworkLine[] } | null> {
   try {
     const supabase = getSupabaseServerClient();
@@ -54,6 +59,9 @@ async function loadLiveNetwork(): Promise<{ stops: NetworkStop[]; lines: Network
       has_visual_displays: Boolean(stop.has_visual_displays),
       has_audio_announcements: Boolean(stop.has_audio_announcements),
       is_quiet_friendly: Boolean(stop.is_quiet_friendly),
+      tier: toTier(stop.tier),
+      parent_hub_id:
+        typeof stop.parent_hub_id === 'string' ? stop.parent_hub_id : null,
     }));
 
     const lines: NetworkLine[] = linesResult.data.map((line) => ({
@@ -84,7 +92,9 @@ export async function GET() {
   }
 
   // Load the static dataset only when the live database is unreachable (Section 7.7).
-  const { FALLBACK_STOPS, FALLBACK_LINES } = await import('../route/route');
+  const { FALLBACK_STOPS, FALLBACK_LINES } = await import(
+    '@/lib/transit/fallback-network'
+  );
   const stops: NetworkStop[] = FALLBACK_STOPS.map((stop) => ({
     id: stop.id,
     name_ar: stop.name_ar,
@@ -96,6 +106,8 @@ export async function GET() {
     has_visual_displays: stop.has_visual_displays,
     has_audio_announcements: stop.has_audio_announcements,
     is_quiet_friendly: stop.is_quiet_friendly,
+    tier: stop.tier,
+    parent_hub_id: stop.parent_hub_id,
   }));
 
   const lines: NetworkLine[] = FALLBACK_LINES.map((line, index) => ({

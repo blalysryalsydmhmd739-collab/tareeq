@@ -11,7 +11,13 @@ import {
 } from '@/lib/transit/types';
 import { cachedFetchJson } from '@/lib/services/client-cache';
 
-const EMPTY_GRAPH: { nodes: GraphNode[]; edges: GraphEdge[] } = { nodes: [], edges: [] };
+interface TransitGraphState {
+  nodes: GraphNode[];
+  edges: GraphEdge[];
+  semanticEdges: GraphEdge[];
+}
+
+const EMPTY_GRAPH: TransitGraphState = { nodes: [], edges: [], semanticEdges: [] };
 
 /**
  * Loads the live/fallback transit network and projects it into graph space.

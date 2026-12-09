@@ -54,10 +54,14 @@ export function TransitNetworkGraph({ initialStopName }: TransitNetworkGraphProp
   const [viewTransform, setViewTransform] = useState<ViewTransform>({ x: 0, y: 0, scale: 1 });
   const initialStopApplied = useRef(false);
 
-  const { nodes, edges: allEdges } = graph;
+  const { nodes, edges: allEdges, semanticEdges } = graph;
   const edges = useMemo(
     () => allEdges.filter((edge) => edgeMatchesFilterMode(edge, filterMode)),
     [allEdges, filterMode]
+  );
+  const renderEdges = useMemo(
+    () => semanticEdges.filter((edge) => edgeMatchesFilterMode(edge, filterMode)),
+    [semanticEdges, filterMode]
   );
 
   const journeyOptions = useMemo(
@@ -376,7 +380,7 @@ export function TransitNetworkGraph({ initialStopName }: TransitNetworkGraphProp
           <div className={`${mobileView === 'map' ? 'block' : 'hidden'} relative min-h-0 overflow-hidden lg:block`}>
             <TransitGraphCanvas
               nodes={nodes}
-              edges={edges}
+              edges={renderEdges}
               activeNodeId={activeNodeId}
               hoveredNodeId={hoveredNodeId}
               pathNodeIds={selectedJourney?.nodeIds ?? path?.nodeIds ?? []}

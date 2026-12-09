@@ -8,6 +8,7 @@ import {
   type GraphNode,
   type TransitMode,
 } from '@/lib/transit/types';
+import { computeSemanticZoomVisibility } from '@/lib/transit/semantic-zoom';
 import {
   GraphDefs,
   GraphEdgesLayer,
@@ -106,6 +107,36 @@ export function TransitGraphCanvas({
   const pathEdgeSet = useMemo(() => new Set(pathEdgeIds), [pathEdgeIds]);
   const emphasisNodeSet = useMemo(() => new Set(emphasisNodeIds), [emphasisNodeIds]);
   const emphasisEdgeSet = useMemo(() => new Set(emphasisEdgeIds), [emphasisEdgeIds]);
+
+  const overrideNodeIds = useMemo(() => {
+    const ids = new Set<string>(emphasisNodeIds);
+    for (const nodeId of pathNodeIds) ids.add(nodeId);
+    if (activeNodeId) ids.add(activeNodeId);
+    if (hoveredNodeId) ids.add(hoveredNodeId);
+    if (journeyOriginId) ids.add(journeyOriginId);
+    if (journeyDestId) ids.add(journeyDestId);
+    return ids;
+  }, [
+    emphasisNodeIds,
+    pathNodeIds,
+    activeNodeId,
+    hoveredNodeId,
+    journeyOriginId,
+    journeyDestId,
+  ]);
+
+  const semanticVisibility = useMemo(
+    () =>
+      computeSemanticZoomVisibility({
+        nodes,
+        edges,
+        scale: viewTransform.scale,
+        overrideNodeIds,
+        pathEdgeIds: pathEdgeSet,
+        emphasisEdgeIds: emphasisEdgeSet,
+      }),
+    [nodes, edges, viewTransform.scale, overrideNodeIds, pathEdgeSet, emphasisEdgeSet]
+  );
 
   const zoomBy = useCallback(
     (factor: number) => {
@@ -282,6 +313,7 @@ export function TransitGraphCanvas({
           <GraphZonesLayer isHighContrast={isHighContrast} />
           <GraphEdgesLayer
             edges={edges}
+            visibleEdgeIds={semanticVisibility.visibleEdgeIds}
             focusNodeId={focusNodeId}
             connectedEdgeIds={connectedEdgeIds}
             pathEdgeIds={pathEdgeSet}
@@ -293,6 +325,9 @@ export function TransitGraphCanvas({
           />
           <GraphNodesLayer
             nodes={nodes}
+            scale={viewTransform.scale}
+            visibleTier={semanticVisibility.visibleTier}
+            visibleNodeIds={semanticVisibility.visibleNodeIds}
             activeNodeId={activeNodeId}
             focusNodeId={focusNodeId}
             connectedNodeIds={connectedNodeIds}
@@ -301,7 +336,7 @@ export function TransitGraphCanvas({
             activeMode={activeMode}
             accessibleOnly={accessibleOnly}
             isHighContrast={isHighContrast}
-            showAllLabels={viewTransform.scale >= 1.1}
+            isReducedMotion={isReducedMotion}
             journeyOriginId={journeyOriginId}
             journeyDestId={journeyDestId}
             transferNodeIds={transferNodeIds}

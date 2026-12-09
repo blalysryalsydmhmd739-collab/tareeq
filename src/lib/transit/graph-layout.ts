@@ -1,9 +1,16 @@
+import { haversineMeters } from '@/lib/geo-utils';
 import {
   getTransitZone,
   mergeDuplicateStops,
+  type WorkingStop,
 } from '@/lib/transit/graph-normalize';
 import { buildLineSequences } from '@/lib/transit/graph-waypoints';
 import { estimateLabel } from '@/lib/transit/graph-labels';
+import {
+  nodeMatchesTierKey,
+  resolveParentHubKey,
+  resolveStopTier,
+} from '@/lib/transit/semantic-zoom';
 import {
   CANVAS_HEIGHT,
   CANVAS_WIDTH,
@@ -13,6 +20,7 @@ import {
   type NetworkLine,
   type NetworkStop,
   type TransitMode,
+  type TransitTier,
 } from '@/lib/transit/types';
 
 export { findShortestTransitPath } from '@/lib/transit/graph-path';
@@ -168,12 +176,145 @@ function buildCurvedEdgePath(
   return `M ${sx.toFixed(1)} ${sy.toFixed(1)} Q ${cx.toFixed(1)} ${cy.toFixed(1)} ${ex.toFixed(1)} ${ey.toFixed(1)}`;
 }
 
+export interface TransitGraph {
+  nodes: GraphNode[];
+  edges: GraphEdge[];
+  semanticEdges: GraphEdge[];
+}
+
+/**
+ * Assigns each Tier 3 feeder stop to an explicit parent hub, then to a known
+ * name-based hub, and finally to the nearest Tier 1/2 hub by distance.
+ */
+function assignFeederParents(nodes: GraphNode[], stops: WorkingStop[]): void {
+  const nodeById = new Map(nodes.map((node) => [node.id, node]));
+  const stopById = new Map(stops.map((stop) => [stop.id, stop]));
+  const hubNodes = nodes.filter((node) => node.tier <= 2);
+
+  for (const node of nodes) {
+    node.parentHubId = null;
+    if (node.tier !== 3) continue;
+
+    const explicitParentId = stopById.get(node.id)?.parentHubId;
+    if (explicitParentId) {
+      const explicitParent = nodeById.get(explicitParentId);
+      if (explicitParent && explicitParent.id !== node.id && explicitParent.tier <= 2) {
+        node.parentHubId = explicitParent.id;
+        continue;
+      }
+    }
+
+    const parentKey = resolveParentHubKey(node.name);
+    if (parentKey) {
+      const namedParent = hubNodes.find((candidate) =>
+        nodeMatchesTierKey(candidate.name, parentKey)
+      );
+      if (namedParent) {
+        node.parentHubId = namedParent.id;
+        continue;
+      }
+    }
+
+    let nearestHub: GraphNode | null = null;
+    let nearestDistance = Infinity;
+    for (const candidate of hubNodes) {
+      if (candidate.id === node.id) continue;
+      const distance = haversineMeters(node.lat, node.lng, candidate.lat, candidate.lng);
+      if (distance < nearestDistance) {
+        nearestHub = candidate;
+        nearestDistance = distance;
+      }
+    }
+    if (nearestHub) node.parentHubId = nearestHub.id;
+  }
+
+  for (const node of nodes) node.hiddenChildCount = 0;
+  for (const node of nodes) {
+    if (!node.parentHubId) continue;
+    const parent = nodeById.get(node.parentHubId);
+    if (parent) parent.hiddenChildCount += 1;
+  }
+}
+
+/**
+ * Builds one edge set per level of detail. Level 1 connects consecutive Tier 1
+ * hubs along each line (skipping hidden districts), Level 2 connects Tier 1/2
+ * stops, and Level 3 is the full detailed edge set.
+ */
+function buildSemanticEdges(
+  nodes: GraphNode[],
+  lineSequences: ReturnType<typeof buildLineSequences>,
+  detailEdges: GraphEdge[]
+): GraphEdge[] {
+  const nodeById = new Map(nodes.map((node) => [node.id, node]));
+  const detailByKey = new Map<string, GraphEdge>();
+  for (const edge of detailEdges) {
+    const pairKey = [edge.sourceId, edge.targetId].sort().join('--');
+    detailByKey.set(`${edge.lineId}::${pairKey}::${edge.mode}`, edge);
+  }
+
+  const semanticEdges: GraphEdge[] = [];
+  const seen = new Set<string>();
+
+  for (const level of [1, 2, 3] as TransitTier[]) {
+    for (const { line, nodeIds } of lineSequences) {
+      const visibleNodes: GraphNode[] = [];
+      for (const nodeId of nodeIds) {
+        const node = nodeById.get(nodeId);
+        if (node && node.tier <= level) visibleNodes.push(node);
+      }
+
+      const consecutiveNodes: GraphNode[] = [];
+      for (const node of visibleNodes) {
+        if (consecutiveNodes[consecutiveNodes.length - 1]?.id !== node.id) {
+          consecutiveNodes.push(node);
+        }
+      }
+
+      for (let i = 0; i < consecutiveNodes.length - 1; i++) {
+        const source = consecutiveNodes[i];
+        const target = consecutiveNodes[i + 1];
+        if (source.id === target.id) continue;
+
+        const pairKey = [source.id, target.id].sort().join('--');
+        const seenKey = `${level}::${line.id}::${pairKey}`;
+        if (seen.has(seenKey)) continue;
+        seen.add(seenKey);
+
+        const detailKey = `${line.id}::${pairKey}::${line.mode}`;
+        const detailEdge = detailByKey.get(detailKey);
+        if (level === 3 && detailEdge) {
+          semanticEdges.push({ ...detailEdge, lodTier: 3 });
+          continue;
+        }
+
+        semanticEdges.push({
+          id: `edge-lod-${level}-${line.id}-${source.id}-${target.id}`,
+          lineId: line.id,
+          routeNumber: line.routeNumber,
+          lineName: line.lineName,
+          mode: line.mode,
+          sourceId: source.id,
+          targetId: target.id,
+          pathD: buildCurvedEdgePath(source, target, 0, 1),
+          fareEgp: line.estimatedFareEgp,
+          frequencyMinutes: line.frequencyMinutes,
+          isWheelchairAccessible: line.isWheelchairAccessible,
+          lodTier: level,
+        });
+      }
+    }
+  }
+
+  return semanticEdges;
+}
+
 export function buildTransitGraph(
   stops: NetworkStop[],
   lines: NetworkLine[],
   width = CANVAS_WIDTH,
   height = CANVAS_HEIGHT
-): { nodes: GraphNode[]; edges: GraphEdge[] } {
+): TransitGraph {
   const mergedStops = mergeDuplicateStops(stops);
   const lineSequences = buildLineSequences(lines, mergedStops, { lat: 31.2001, lng: 29.9187 });
 
@@ -215,6 +356,7 @@ export function buildTransitGraph(
     const isMajor = MAJOR_INTERCHANGES.has(key) || hubDegree >= 3;
     const radius = isMajor ? Math.min(22, 17 + hubDegree) : 12;
     const labelSize = estimateLabel(stop.name);
+    const tier = resolveStopTier(stop.name, stop.tier);
 
     return {
       id: stop.id,
@@ -235,6 +377,9 @@ export function buildTransitGraph(
       labelY: pos.y + radius + 20,
       labelWidth: labelSize.width,
       labelHeight: labelSize.height,
+      tier,
+      parentHubId: null,
+      hiddenChildCount: 0,
     };
   });
 
@@ -245,6 +390,9 @@ export function buildTransitGraph(
     node.labelX = node.x;
     node.labelY = node.y + node.radius + 20;
   }
+
+  // Hub-and-spoke hierarchy: every Tier 3 feeder gets one Tier 1/2 parent.
+  assignFeederParents(nodes, mergedStops);
 
   const nodeById = new Map(nodes.map((node) => [node.id, node]));
 
@@ -299,5 +447,7 @@ export function buildTransitGraph(
     };
   });
 
-  return { nodes, edges };
+  const semanticEdges = buildSemanticEdges(nodes, lineSequences, edges);
+
+  return { nodes, edges, semanticEdges };
 }
