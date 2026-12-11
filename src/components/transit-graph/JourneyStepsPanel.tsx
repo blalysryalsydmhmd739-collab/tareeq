@@ -291,7 +291,7 @@ export function JourneyStepsPanel({
             <p className="mt-2 text-xs font-bold text-amber-300 print:text-black print:text-base">أرِ هذه الشاشة للسائق</p>
             <p className="mt-4 text-3xl font-black leading-snug text-white print:mt-8 print:text-6xl print:text-black">{driverCardText}</p>
             <div className="mt-6 flex gap-2 print:hidden">
-              {typeof navigator !== 'undefined' && navigator.share && (
+              {typeof navigator !== 'undefined' && typeof navigator.share !== 'undefined' && (
                 <button
                   type="button"
                   onClick={handleShare}

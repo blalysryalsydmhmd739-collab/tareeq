@@ -3,7 +3,7 @@
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { Check, ShieldAlert, ShieldCheck, Sparkles, X } from 'lucide-react';
-import { PRIMARY_ADMIN_EMAIL } from '@/lib/auth-guard';
+import { PRIMARY_ADMIN_EMAIL } from '@/lib/auth-constants';
 import { getSupabaseBrowserClient } from '@/lib/supabase';
 import type {
   AccessibilityReportRow,
@@ -20,6 +20,7 @@ export default function AdminDashboardPage() {
   >([]);
   const [usersList, setUsersList] = useState<UserRow[]>([]);
   const [feedback, setFeedback] = useState<string | null>(null);
+  const [fetchError, setFetchError] = useState<string | null>(null);
   const [aiModeration, setAiModeration] = useState<
     Record<string, { verdict?: string; reasonAr?: string; recommendation: string; confidenceScore: number; analysisAr: string }>
   >({});
@@ -32,6 +33,7 @@ export default function AdminDashboardPage() {
     ) {
       setRole(null);
       setIsLoading(false);
+      setFetchError('تعذر الاتصال بقاعدة البيانات');
       return;
     }
 
@@ -45,39 +47,52 @@ export default function AdminDashboardPage() {
 
       setAccessToken(session.access_token);
 
-      const { data: profile } = await supabase
-        .from('users')
-        .select('role')
-        .eq('id', session.user.id)
-        .maybeSingle();
-
-      const userEmail = (session.user.email ?? '').toLowerCase();
-      const resolvedRole: UserRole =
-        userEmail === PRIMARY_ADMIN_EMAIL
-          ? 'admin'
-          : profile?.role === 'moderator'
-            ? 'moderator'
-            : 'user';
-      setRole(resolvedRole);
-
-      if (resolvedRole === 'moderator' || resolvedRole === 'admin') {
-        const { data: reports } = await supabase
-          .from('accessibility_reports')
-          .select('*')
-          .eq('moderation_status', 'pending')
-          .order('created_at', { ascending: false });
-        if (reports) setPendingReports(reports);
-      }
-
-      if (resolvedRole === 'admin') {
-        const { data: users } = await supabase
+      try {
+        const { data: profile } = await supabase
           .from('users')
-          .select('*')
-          .order('created_at', { ascending: false });
-        if (users) setUsersList(users);
-      }
+          .select('role')
+          .eq('id', session.user.id)
+          .maybeSingle();
 
-      setIsLoading(false);
+        const userEmail = (session.user.email ?? '').toLowerCase();
+        const resolvedRole: UserRole =
+          userEmail === PRIMARY_ADMIN_EMAIL
+            ? 'admin'
+            : profile?.role === 'moderator'
+              ? 'moderator'
+              : 'user';
+        setRole(resolvedRole);
+
+        if (resolvedRole === 'moderator' || resolvedRole === 'admin') {
+          const { data: reports } = await supabase
+            .from('accessibility_reports')
+            .select('*')
+            .eq('moderation_status', 'pending')
+            .order('created_at', { ascending: false });
+          if (reports && Array.isArray(reports)) {
+            setPendingReports(reports);
+          } else {
+            setPendingReports([]);
+          }
+        }
+
+        if (resolvedRole === 'admin') {
+          const { data: users } = await supabase
+            .from('users')
+            .select('*')
+            .order('created_at', { ascending: false });
+          if (users && Array.isArray(users)) {
+            setUsersList(users);
+          } else {
+            setUsersList([]);
+          }
+        }
+      } catch (error) {
+        console.error('Admin page data fetch error:', error);
+        setFetchError('حدث خطأ أثناء جلب البيانات');
+      } finally {
+        setIsLoading(false);
+      }
     });
   }, []);
 
@@ -87,22 +102,33 @@ export default function AdminDashboardPage() {
   ) => {
     if (!accessToken) return;
     setFeedback(null);
-    const res = await fetch(`/api/v1/admin/reports/${reportId}`, {
-      method: 'PATCH',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${accessToken}`,
-      },
-      body: JSON.stringify({ moderation_status: status }),
-    });
+    setFetchError(null);
+    
+    try {
+      const res = await fetch(`/api/v1/admin/reports/${reportId}`, {
+        method: 'PATCH',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${accessToken}`,
+        },
+        body: JSON.stringify({ moderation_status: status }),
+      });
 
-    if (res.ok) {
-      setPendingReports((prev) => prev.filter((r) => r.id !== reportId));
-      setFeedback(
-        status === 'approved'
-          ? 'تم اعتماد التقرير وتحديث حالة المكان.'
-          : 'تم رفض التقرير.'
-      );
+      if (res.ok) {
+        setPendingReports((prev) => prev.filter((r) => r.id !== reportId));
+        setFeedback(
+          status === 'approved'
+            ? 'تم اعتماد التقرير وتحديث حالة المكان.'
+            : 'تم رفض التقرير.'
+        );
+      } else if (res.status === 401 || res.status === 403) {
+        setFetchError('انتهت صلاحية الجلسة أو ليس لديك صلاحية كافية');
+      } else {
+        setFetchError('حدث خطأ أثناء معالجة الطلب');
+      }
+    } catch (error) {
+      console.error('Moderation error:', error);
+      setFetchError('تعذر الاتصال بالخادم');
     }
   };
 
@@ -144,20 +170,31 @@ export default function AdminDashboardPage() {
   ) => {
     if (!accessToken) return;
     setFeedback(null);
-    const res = await fetch(`/api/v1/admin/users/${userId}/role`, {
-      method: 'PATCH',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${accessToken}`,
-      },
-      body: JSON.stringify({ role: nextRole }),
-    });
+    setFetchError(null);
+    
+    try {
+      const res = await fetch(`/api/v1/admin/users/${userId}/role`, {
+        method: 'PATCH',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${accessToken}`,
+        },
+        body: JSON.stringify({ role: nextRole }),
+      });
 
-    if (res.ok) {
-      setUsersList((prev) =>
-        prev.map((u) => (u.id === userId ? { ...u, role: nextRole } : u))
-      );
-      setFeedback('تم تحديث صلاحية المستخدم بنجاح.');
+      if (res.ok) {
+        setUsersList((prev) =>
+          prev.map((u) => (u.id === userId ? { ...u, role: nextRole } : u))
+        );
+        setFeedback('تم تحديث صلاحية المستخدم بنجاح.');
+      } else if (res.status === 401 || res.status === 403) {
+        setFetchError('انتهت صلاحية الجلسة أو ليس لديك صلاحية كافية');
+      } else {
+        setFetchError('حدث خطأ أثناء تحديث الصلاحية');
+      }
+    } catch (error) {
+      console.error('Role change error:', error);
+      setFetchError('تعذر الاتصال بالخادم');
     }
   };
 
@@ -211,6 +248,18 @@ export default function AdminDashboardPage() {
       </header>
 
       <main id="main-content" className="flex flex-1 flex-col gap-8">
+        {fetchError && (
+          <div
+            role="alert"
+            className="rounded-2xl border-2 border-red-600 bg-red-50 p-4 font-bold text-red-900"
+          >
+            <p className="flex items-center gap-2">
+              <ShieldAlert className="h-5 w-5" aria-hidden="true" />
+              {fetchError}
+            </p>
+          </div>
+        )}
+
         {feedback && (
           <p
             role="status"
@@ -222,9 +271,9 @@ export default function AdminDashboardPage() {
 
         <section aria-labelledby="moderation-queue-heading">
           <h2 id="moderation-queue-heading" className="mb-4 text-xl font-extrabold">
-            تقارير بانتظار المراجعة ({pendingReports.length})
+            تقارير بانتظار المراجعة ({Array.isArray(pendingReports) ? pendingReports.length : 0})
           </h2>
-          {pendingReports.length === 0 ? (
+          {!Array.isArray(pendingReports) || pendingReports.length === 0 ? (
             <p className="rounded-2xl border-2 border-dashed border-slate-400 p-6 text-center font-bold">
               لا توجد تقارير معلقة حالياً.
             </p>
@@ -315,35 +364,41 @@ export default function AdminDashboardPage() {
             <h2 id="users-role-heading" className="mb-4 text-xl font-extrabold">
               إدارة صلاحيات المستخدمين
             </h2>
-            <div className="flex flex-col gap-3">
-              {usersList.map((u) => (
-                <div
-                  key={u.id}
-                  className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border-2 border-slate-300 p-4"
-                >
-                  <div>
-                    <p className="font-bold">{u.full_name ?? u.email}</p>
-                    <p className="text-sm opacity-80">{u.email}</p>
+            {!Array.isArray(usersList) || usersList.length === 0 ? (
+              <p className="rounded-2xl border-2 border-dashed border-slate-400 p-6 text-center font-bold">
+                لا توجد مستخدمين مسجلين
+              </p>
+            ) : (
+              <div className="flex flex-col gap-3">
+                {usersList.map((u) => (
+                  <div
+                    key={u.id}
+                    className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border-2 border-slate-300 p-4"
+                  >
+                    <div>
+                      <p className="font-bold">{u.full_name ?? u.email}</p>
+                      <p className="text-sm opacity-80">{u.email}</p>
+                    </div>
+                    {u.role !== 'admin' && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          void handleRoleChange(
+                            u.id,
+                            u.role === 'moderator' ? 'user' : 'moderator'
+                          )
+                        }
+                        className="liquid-sheen liquid-glass-pill inline-flex min-h-[48px] min-w-[48px] items-center justify-center rounded-full px-4 font-extrabold text-slate-900 hover:bg-white"
+                      >
+                        {u.role === 'moderator'
+                          ? 'إعادة إلى مستخدم'
+                          : 'ترقية إلى مراجع موثوق'}
+                      </button>
+                    )}
                   </div>
-                  {u.role !== 'admin' && (
-                    <button
-                      type="button"
-                      onClick={() =>
-                        void handleRoleChange(
-                          u.id,
-                          u.role === 'moderator' ? 'user' : 'moderator'
-                        )
-                      }
-                      className="liquid-sheen liquid-glass-pill inline-flex min-h-[48px] min-w-[48px] items-center justify-center rounded-full px-4 font-extrabold text-slate-900 hover:bg-white"
-                    >
-                      {u.role === 'moderator'
-                        ? 'إعادة إلى مستخدم'
-                        : 'ترقية إلى مراجع موثوق'}
-                    </button>
-                  )}
-                </div>
-              ))}
-            </div>
+                ))}
+              </div>
+            )}
           </section>
         )}
       </main>

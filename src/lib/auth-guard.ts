@@ -1,8 +1,10 @@
 import { verifySupabaseJwt } from '@/lib/jwt';
 import { getSupabaseServerClient } from '@/lib/supabase';
 import type { UserRole, UserRow } from '@/types/database';
+import { PRIMARY_ADMIN_EMAIL } from '@/lib/auth-constants';
 
-export const PRIMARY_ADMIN_EMAIL = 'blalysryalsydmhmd739@gmail.com';
+// Re-export for backward compatibility
+export { PRIMARY_ADMIN_EMAIL };
 
 export interface AuthenticatedUserWithRole {
   id: string;
