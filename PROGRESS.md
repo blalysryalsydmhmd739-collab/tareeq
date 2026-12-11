@@ -9,9 +9,9 @@
 
 ## Completed This Session
 
-### 2025-01-21 — Admin Page Critical Fix
+### 2025-01-21 — Admin Page Critical Fix + Server-Only Enforcement
 
-**Issue Diagnosed:**
+**Phase 1: Root Cause Fix**
 - Production `/admin` crashed with `jwt.ts must only be imported and executed on the server side.`
 - Root cause: `src/app/admin/page.tsx` imported `PRIMARY_ADMIN_EMAIL` from `@/lib/auth-guard`, which pulled in server-only `@/lib/jwt` module
 
@@ -27,19 +27,34 @@
    - Wrapped API calls in try/catch with user-friendly Arabic error messages
    - Display error alert with `<ShieldAlert>` icon
 
+**Phase 2: Permanent Build-Time Enforcement**
+1. **Installed `server-only` package** (`npm install server-only`)
+2. **Added `import 'server-only';`** to:
+   - `src/lib/jwt.ts`
+   - `src/lib/auth-guard.ts`
+3. **Removed runtime `typeof window` check** in `jwt.ts` (server-only handles it better)
+4. **Created `tests/setup.ts`** to mock `server-only` in vitest environment
+5. **Updated `vitest.config.ts`** to include `setupFiles: ['./tests/setup.ts']`
+
 **Verification:**
-- ✅ `npx tsc --noEmit` passes (fixed `navigator.share` check in `JourneyStepsPanel.tsx`)
-- ✅ `npm test` passes (164 tests)
-- ✅ `npm run build` succeeds (admin page bundle: 8.61 kB first load: 226 kB)
-- ✅ Playwright test `tests/admin-page-errors.spec.ts` created for zero-error verification
+- ✅ `npx tsc --noEmit` passes
+- ✅ All 164 unit tests pass (`npm test`)
+- ✅ `npm run build` succeeds (admin bundle: 8.61 kB)
+- ✅ Zero `jwt.ts` or `server-only` references in `.next/static/chunks/` (verified with grep)
+- ✅ Next.js/Turbopack now **fails at build time** with exact import trace if client code tries to import server-only modules
+- 🔄 Production deployment in progress (Vercel auto-deploy on push to main)
 
 **Files Changed:**
 - `src/lib/auth-constants.ts` (new)
-- `src/lib/auth-guard.ts` (refactored import)
+- `src/lib/auth-guard.ts` (refactored import + server-only enforcement)
+- `src/lib/jwt.ts` (server-only enforcement, removed runtime check)
 - `src/app/admin/page.tsx` (import fix + error handling)
 - `src/components/transit-graph/JourneyStepsPanel.tsx` (navigator.share type fix)
 - `tests/admin-page-errors.spec.ts` (new)
+- `tests/setup.ts` (new, vitest server-only mock)
+- `vitest.config.ts` (setupFiles)
 - `playwright.config.prod.ts` (new, for production URL tests)
+- `package.json` + `package-lock.json` (server-only dependency)
 
 ---
 
