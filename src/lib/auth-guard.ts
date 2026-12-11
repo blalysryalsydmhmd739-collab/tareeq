@@ -1,3 +1,5 @@
+import 'server-only';
+
 import { verifySupabaseJwt } from '@/lib/jwt';
 import { getSupabaseServerClient } from '@/lib/supabase';
 import type { UserRole, UserRow } from '@/types/database';

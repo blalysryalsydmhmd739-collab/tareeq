@@ -1,3 +1,5 @@
+import 'server-only';
+
 import {
   createRemoteJWKSet,
   decodeProtectedHeader,
@@ -6,10 +8,6 @@ import {
   SignJWT,
   type JWTPayload,
 } from 'jose';
-
-if (typeof window !== 'undefined') {
-  throw new Error('jwt.ts must only be imported and executed on the server side.');
-}
 
 export interface SupabaseJwtClaims {
   sub: string;
