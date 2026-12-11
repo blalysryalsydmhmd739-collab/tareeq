@@ -62,7 +62,7 @@ CREATE POLICY "Admins and moderators can read all reports"
   TO authenticated
   USING (
     EXISTS (
-      SELECT 1 FROM public.user_profiles
+      SELECT 1 FROM public.users
       WHERE id = auth.uid()
         AND role IN ('admin', 'moderator')
     )
@@ -75,7 +75,7 @@ CREATE POLICY "Admins can update reports"
   TO authenticated
   USING (
     EXISTS (
-      SELECT 1 FROM public.user_profiles
+      SELECT 1 FROM public.users
       WHERE id = auth.uid()
         AND role IN ('admin', 'moderator')
     )
@@ -153,8 +153,12 @@ WHERE NOT EXISTS (
 -- 5. PERFORMANCE: LIMIT RPC RESULTS
 -- ============================================================================
 
+-- Drop existing function (need to specify full signature)
+DROP FUNCTION IF EXISTS public.find_nearby_transit_stops(DOUBLE PRECISION, DOUBLE PRECISION, INTEGER, BOOLEAN, INTEGER);
+DROP FUNCTION IF EXISTS public.find_nearby_transit_stops(DOUBLE PRECISION, DOUBLE PRECISION, INTEGER, BOOLEAN);
+
 -- Update find_nearby_transit_stops RPC to include LIMIT clause
-CREATE OR REPLACE FUNCTION public.find_nearby_transit_stops(
+CREATE FUNCTION public.find_nearby_transit_stops(
   p_lat DOUBLE PRECISION,
   p_lng DOUBLE PRECISION,
   p_radius_m INTEGER,
