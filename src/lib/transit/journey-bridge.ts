@@ -81,10 +81,10 @@ export function createBridgeEdges(
           frequencyMinutes: 0,
           isWheelchairAccessible: true,
           isBridge: true,
-          bridgeMode: 'walk' as any,
+          bridgeMode: 'walk',
           bridgeDistanceMeters: distMeters,
           estimatedMinutes: walkMinutes,
-        } as any);
+        });
       } else if (!accessibleOnly && distMeters <= maxTaxiMeters) {
         const taxiMinutes = Math.ceil(distMeters / 300); // ~300m/min taxi speed in traffic
         const taxiFare = Math.max(15, Math.ceil(distMeters / 1000) * 8); // EGP 15 base + 8/km
@@ -101,10 +101,10 @@ export function createBridgeEdges(
           frequencyMinutes: 0,
           isWheelchairAccessible: false,
           isBridge: true,
-          bridgeMode: 'taxi-feeder' as any,
+          bridgeMode: 'taxi-feeder',
           bridgeDistanceMeters: distMeters,
           estimatedMinutes: taxiMinutes,
-        } as any);
+        });
       }
     }
   }

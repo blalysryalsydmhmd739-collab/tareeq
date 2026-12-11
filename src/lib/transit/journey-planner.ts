@@ -79,7 +79,7 @@ function runWeightedSearch(
 
   const adjacency = new Map<string, Array<{ nextId: string; edge: GraphEdge }>>();
   for (const edge of allEdges) {
-    if (!edgeMatchesFilterMode(edge, options.filterMode) && !(edge as any).isBridge) continue;
+    if (!edgeMatchesFilterMode(edge, options.filterMode) && !edge.isBridge) continue;
     if (options.accessibleOnly) {
       if (!edge.isWheelchairAccessible) continue;
       if (!nodeMap.get(edge.sourceId)?.isWheelchairAccessible) continue;
@@ -157,8 +157,8 @@ function buildJourneyOption(
     const toNode = nodeMap.get(state.nodeIds[i + 1]);
     if (!fromNode || !toNode) continue;
 
-    const isBridge = !!(edge as any).isBridge;
-    const bridgeMode = (edge as any).bridgeMode as BridgeMode | undefined;
+    const isBridge = Boolean(edge.isBridge);
+    const bridgeMode = edge.bridgeMode;
     
     if (isBridge) hasBridge = true;
 
@@ -184,7 +184,7 @@ function buildJourneyOption(
         stops: [fromNode, toNode],
         edgeIds: [edge.id],
         isWheelchairAccessible: edge.isWheelchairAccessible,
-        estimatedMinutes: (edge as any).estimatedMinutes ?? (edge.mode === 'tram' ? 5 : 4),
+        estimatedMinutes: edge.estimatedMinutes ?? (edge.mode === 'tram' ? 5 : 4),
         isBridge,
       });
     }

@@ -489,3 +489,29 @@ Resolved all **Must-Do (P0)** and **Should-Do (P1)** issues from FINAL_FULL_SITE
 - `src/app/admin/page.tsx` — 352
 
 > `MapExplorer.tsx` is down from 811 lines; `places-service.ts` is 305 (was 453). The map panel, sidebar, and mobile toggle were extracted into `src/components/map/`.
+
+---
+
+## 2025-01-22 — Transit Map Overlap + East Corridor Ordering
+
+**Planner / status chrome**
+- `TransitNetworkGraph` hides `TransitGraphStatus` whenever the path planner or stop inspector is open, so the status pill can never sit behind the dialog.
+- Planner popover uses an opaque surface, `z-40`, and a single 44×44 close button.
+- New `tests/transit-map-overlap.spec.ts` asserts zero status/popover/zoom/legend overlap at 1280×800 and 375×812 (deterministic mocked two-stop network).
+
+**East corridor waypoint order**
+- Fallback bus 15 and migration 026 now order the corniche corridor west-to-east: جليم → سان ستيفانو → لوران → السرايا → سيدي بشر.
+- Unit tests assert the exact sequence, strict west-to-east x-ordering in `graph-layout`, and that الورديان → لوران never passes سيدي بشر or السرايا.
+- Build lint fix: bridge edge metadata (`isBridge`, `bridgeMode`, `bridgeDistanceMeters`, `estimatedMinutes`) added to `GraphEdge`; removed the `any` casts in `journey-bridge.ts` / `journey-planner.ts`.
+
+**Graphify organizer**
+- Added reusable `scripts/organize-graphify.mjs` plus `scripts/graphify-organizer.inject.js` and `scripts/verify-graphify-layout.mjs`.
+- Verified: 97 communities / 1,073 nodes packed without cluster overlap, 50 separated labels, 97 collapsed hubs, 171 aggregate edges.
+- Toggle: Separated Hubs (default) ↔ Collapsed Hubs; clicking a hub expands and focuses its community.
+
+**Verification**
+- `npx tsc --noEmit` — 0 errors
+- `npm test` — 36 files / 166 tests passed
+- `npm run build` — compiled successfully (36 routes)
+- `npx playwright test tests/transit-map-overlap.spec.ts` — 2 passed (desktop + mobile)
+- `node scripts/verify-graphify-layout.mjs` — passed (97 communities, 1,073 nodes)

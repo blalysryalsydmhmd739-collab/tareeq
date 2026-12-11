@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { buildTransitGraph } from '@/lib/transit/graph-layout';
+import { buildTransitGraph, findShortestTransitPath } from '@/lib/transit/graph-layout';
 import { FALLBACK_STOPS, FALLBACK_LINES } from '@/lib/transit/fallback-network';
 import type { NetworkStop, NetworkLine } from '@/lib/transit/types';
 
@@ -150,7 +150,7 @@ describe('Transit Graph Layout — Geographic Placement', () => {
 });
 
 describe('Transit Graph Layout — Direct Routing (Anti-Detour)', () => {
-  const { lines } = createTestGraph();
+  const { lines, graph } = createTestGraph();
 
   it('Bus 15 (Corniche) provides direct route from المنشية to الإبراهيمية via محطة الرمل → الشاطبي', () => {
     const bus15 = lines.find((line) => line.routeNumber === 'أتوبيس خط 15');
@@ -213,5 +213,70 @@ describe('Transit Graph Layout — Direct Routing (Anti-Detour)', () => {
       expect(projectAbuQir.waypoints).toContain('الشاطبي');
       expect(projectAbuQir.waypoints).toContain('الإبراهيمية');
     }
+  });
+
+  it('keeps the east corniche corridor ordered west-to-east', () => {
+    const corridor = ['جليم', 'سان ستيفانو', 'لوران', 'السرايا', 'سيدي بشر'];
+
+    const corridorNodes = corridor.map((name) => graph.nodes.find((node) => node.name === name));
+    corridorNodes.forEach((node, index) => {
+      expect(node, `${corridor[index]} not found`).toBeDefined();
+    });
+    const resolved = corridorNodes.filter((node): node is NonNullable<typeof node> => Boolean(node));
+    expect(resolved).toHaveLength(corridor.length);
+
+    for (let index = 0; index < resolved.length - 1; index++) {
+      expect(resolved[index].x).toBeLessThan(resolved[index + 1].x);
+      expect(resolved[index].y).toBeLessThan(520);
+    }
+    expect(resolved[resolved.length - 1].y).toBeLessThan(520);
+
+    const fullCorridorLines = lines.filter((line) =>
+      corridor.every((name) => line.waypoints.includes(name))
+    );
+    expect(fullCorridorLines.length).toBeGreaterThan(0);
+
+    for (const line of fullCorridorLines) {
+      const positions = corridor.map((name) => line.waypoints.indexOf(name));
+      for (let index = 0; index < positions.length - 1; index++) {
+        expect(
+          positions[index],
+          `${line.routeNumber} has ${corridor[index]} after ${corridor[index + 1]}`
+        ).toBeLessThan(positions[index + 1]);
+      }
+    }
+
+    const bus15 = lines.find((line) => line.routeNumber === 'أتوبيس خط 15');
+    expect(bus15, 'Bus 15 not found').toBeDefined();
+    if (bus15) {
+      const bus15Positions = corridor.map((name) => bus15.waypoints.indexOf(name));
+      bus15Positions.forEach((position) => expect(position).toBeGreaterThanOrEqual(0));
+      for (let index = 0; index < bus15Positions.length - 1; index++) {
+        expect(bus15Positions[index]).toBeLessThan(bus15Positions[index + 1]);
+      }
+    }
+  });
+
+  it('does not overshoot through السرايا or سيدي بشر on الورديان → لوران journeys', () => {
+    const origin = graph.nodes.find((node) => node.name === 'الورديان');
+    const destination = graph.nodes.find((node) => node.name === 'لوران');
+    expect(origin, 'الورديان not found').toBeDefined();
+    expect(destination, 'لوران not found').toBeDefined();
+    if (!origin || !destination) return;
+
+    const path = findShortestTransitPath(
+      graph.nodes,
+      graph.edges,
+      origin.id,
+      destination.id,
+      false
+    );
+    expect(path, 'No route from الورديان to لوران').not.toBeNull();
+    if (!path) return;
+
+    const nodeNameById = new Map(graph.nodes.map((node) => [node.id, node.name]));
+    const names = path.nodeIds.map((nodeId) => nodeNameById.get(nodeId) ?? nodeId);
+    expect(names, 'route overshot east of لوران').not.toContain('سيدي بشر');
+    expect(names, 'route overshot east of لوران').not.toContain('السرايا');
   });
 });

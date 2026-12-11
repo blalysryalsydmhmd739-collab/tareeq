@@ -100,6 +100,14 @@ export interface GraphEdge {
    * full detailed edge set.
    */
   lodTier?: TransitTier;
+  /** True for virtual walk/taxi bridges between nearby stops. */
+  isBridge?: boolean;
+  /** Kind of virtual bridge, when isBridge is true. */
+  bridgeMode?: 'walk' | 'taxi-feeder';
+  /** Straight-line bridge distance in meters. */
+  bridgeDistanceMeters?: number;
+  /** Estimated travel time for virtual bridge edges, in minutes. */
+  estimatedMinutes?: number;
 }
 
 export interface ShortestPathResult {
