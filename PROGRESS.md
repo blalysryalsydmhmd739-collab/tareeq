@@ -141,8 +141,15 @@ Resolved all **Must-Do (P0)** and **Should-Do (P1)** issues from FINAL_FULL_SITE
 - UI overlaps: **0** ✅
 
 **Blocked:**
-- Migration 027 deployment requires manual SQL Editor application (documented in DEPLOY_MIGRATION_027.md)
-- `supabase db push` conflicts with 32 old migrations already applied remotely
+- ✅ **RESOLVED**: Migration 027 deployed successfully via `supabase db query --remote --yes`
+
+**Migration 027 Deployment Complete:**
+- ✅ GIST spatial index created: `idx_transit_stops_location_gist`
+- ✅ New routes added: 701, 711, مطار برج العرب, المحمودية
+- ✅ RLS policies active on `transit_stop_reports`
+- ✅ Egypt-wide geographic bounds constraint
+- ✅ Abu Qir mode corrected: tram → bus
+- ✅ Performance: `find_nearby_transit_stops` with LIMIT parameter
 
 **Line Count Impact:** +215 lines added, -27 lines removed (net +188 lines)
 
