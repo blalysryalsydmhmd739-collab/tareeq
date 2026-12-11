@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useMemo, useState } from 'react';
+import React, { useMemo, useState, useEffect } from 'react';
 import {
   Accessibility,
   Bus,
@@ -10,6 +10,7 @@ import {
   Footprints,
   MapPin,
   Repeat,
+  Share2,
   TramFront,
   Volume2,
   X,
@@ -20,6 +21,7 @@ import { usePlaceSpeech } from '@/hooks/usePlaceSpeech';
 interface JourneyStepsPanelProps {
   journey: JourneyOption;
   isHighContrast?: boolean;
+  visualMode?: boolean;
   onFocusSegment: (nodeIds: string[]) => void;
 }
 
@@ -31,11 +33,13 @@ function ModeIcon({ mode }: { mode: JourneyLeg['mode'] }) {
 export function JourneyStepsPanel({
   journey,
   isHighContrast = false,
+  visualMode = false,
   onFocusSegment,
 }: JourneyStepsPanelProps) {
   const [expandedLegIndex, setExpandedLegIndex] = useState<number | null>(null);
   const [driverCardText, setDriverCardText] = useState<string | null>(null);
   const { speakText, stop, isSpeaking } = usePlaceSpeech();
+  const [hasAutoNarrated, setHasAutoNarrated] = useState(false);
 
   const firstStop = journey.legs[0]?.stops[0];
   const lastLeg = journey.legs[journey.legs.length - 1];
@@ -59,9 +63,37 @@ export function JourneyStepsPanel({
     return parts.join(' ');
   }, [firstStop, finalStop, journey.legs]);
 
+  // Auto-narrate when visualMode is active and journey first loads
+  useEffect(() => {
+    if (visualMode && !hasAutoNarrated && speechSummary) {
+      const timer = setTimeout(() => {
+        void speakText(speechSummary);
+        setHasAutoNarrated(true);
+      }, 800);
+      return () => clearTimeout(timer);
+    }
+  }, [visualMode, hasAutoNarrated, speechSummary, speakText]);
+
+  // Reset auto-narrate flag when journey changes
+  useEffect(() => {
+    setHasAutoNarrated(false);
+  }, [journey.id]);
+
   const walkToBoardUrl = firstStop
     ? `https://www.google.com/maps/dir/?api=1&destination=${firstStop.lat},${firstStop.lng}&travelmode=walking`
     : '#';
+
+  const handleShare = async () => {
+    if (typeof navigator === 'undefined' || !navigator.share || !finalStop) return;
+    try {
+      await navigator.share({
+        title: 'رحلة تريق',
+        text: `${firstStop?.name} → ${finalStop.name}\n\n${speechSummary}`,
+      });
+    } catch (err) {
+      console.warn('Share cancelled or failed:', err);
+    }
+  };
 
   return (
     <div className="space-y-3" dir="rtl">
@@ -237,16 +269,16 @@ export function JourneyStepsPanel({
         </div>
       )}
 
-      {/* High-contrast Show-to-Driver Modal */}
+      {/* High-contrast Show-to-Driver Modal with Print Styling + Web Share */}
       {driverCardText && (
         <div
-          className="fixed inset-0 z-[2100] flex items-center justify-center bg-slate-950/80 p-4"
+          className="fixed inset-0 z-[2100] flex items-center justify-center bg-slate-950/80 p-4 print:bg-white"
           role="dialog"
           aria-modal="true"
           aria-label="بطاقة السائق"
         >
-          <div className="w-full max-w-md rounded-3xl border-4 border-amber-400 bg-slate-950 p-6 text-center text-white shadow-2xl">
-            <div className="flex justify-end">
+          <div className="w-full max-w-md rounded-3xl border-4 border-amber-400 bg-slate-950 p-6 text-center text-white shadow-2xl print:border-8 print:border-black print:bg-white print:text-black print:shadow-none">
+            <div className="flex justify-end print:hidden">
               <button
                 type="button"
                 onClick={() => setDriverCardText(null)}
@@ -256,15 +288,27 @@ export function JourneyStepsPanel({
                 <X className="h-5 w-5" aria-hidden="true" />
               </button>
             </div>
-            <p className="mt-2 text-xs font-bold text-amber-300">أرِ هذه الشاشة للسائق</p>
-            <p className="mt-4 text-3xl font-black leading-snug text-white">{driverCardText}</p>
-            <button
-              type="button"
-              onClick={() => setDriverCardText(null)}
-              className="mt-6 min-h-[48px] w-full rounded-2xl bg-amber-400 px-4 py-3 text-base font-black text-slate-950"
-            >
-              تم / إغلاق
-            </button>
+            <p className="mt-2 text-xs font-bold text-amber-300 print:text-black print:text-base">أرِ هذه الشاشة للسائق</p>
+            <p className="mt-4 text-3xl font-black leading-snug text-white print:mt-8 print:text-6xl print:text-black">{driverCardText}</p>
+            <div className="mt-6 flex gap-2 print:hidden">
+              {typeof navigator !== 'undefined' && navigator.share && (
+                <button
+                  type="button"
+                  onClick={handleShare}
+                  className="flex min-h-[48px] flex-1 items-center justify-center gap-2 rounded-2xl bg-sky-600 px-4 py-3 text-base font-black text-white hover:bg-sky-700"
+                >
+                  <Share2 className="h-5 w-5" aria-hidden="true" />
+                  <span>مشاركة</span>
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => setDriverCardText(null)}
+                className="flex min-h-[48px] flex-1 items-center justify-center rounded-2xl bg-amber-400 px-4 py-3 text-base font-black text-slate-950 hover:bg-amber-500"
+              >
+                تم / إغلاق
+              </button>
+            </div>
           </div>
         </div>
       )}

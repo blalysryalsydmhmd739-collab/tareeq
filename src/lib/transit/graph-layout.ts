@@ -62,14 +62,17 @@ const HUB_ANCHORS: Record<string, { x: number; y: number }> = {
 
   // وسط الإسكندرية (Central: x 730..1270)
   'بحري': { x: 750, y: 200 },
-  'المنشيه': { x: 800, y: 380 },
-  'محطه الرمل': { x: 940, y: 240 },
+  'المنشيه': { x: 800, y: 450 }, // Moved down to avoid pushing محطة الرمل out of coastal band
+  'محطه الرمل': { x: 940, y: 290 }, // Adjusted to stay firmly in coastal band
   'محطه مصر': { x: 860, y: 610 },
   'محرم بك': { x: 820, y: 830 },
   'الموقف الجديد': { x: 930, y: 1030 },
+  'الازاريطه': { x: 1000, y: 310 }, // Between محطة الرمل (940, 290) and الشاطبي (1070, 340)
   'الشاطبي': { x: 1070, y: 340 },
-  'الابراهيميه': { x: 1140, y: 510 },
+  'كامب شيزار': { x: 1150, y: 290 }, // Between الشاطبي (1070, 340) and سبورتنج (1220, 250) on coastal band
+  'الابراهيميه': { x: 1180, y: 460 }, // East of الشاطبي, slightly inland (middle band)
   'سبورتنج': { x: 1220, y: 250 },
+  'سبورتنج الصغرى': { x: 1230, y: 280 }, // Very close to سبورتنج (~30px)
   'سيدي جابر': { x: 1250, y: 660 },
   'سموحه': { x: 1120, y: 880 },
 
@@ -118,6 +121,7 @@ const GEOGRAPHIC_BANDS: Record<string, 'coastal' | 'middle' | 'inland'> = {
   'المنشيه': 'coastal',
   'محطه الرمل': 'coastal',
   'الشاطبي': 'coastal',
+  'كامب شيزار': 'coastal', // Between الشاطبي and سبورتنج on corniche tram
   'ستانلي': 'coastal',
   'جليم': 'coastal',
   'سان ستيفانو': 'coastal',
@@ -127,6 +131,7 @@ const GEOGRAPHIC_BANDS: Record<string, 'coastal' | 'middle' | 'inland'> = {
   'ميامي': 'coastal',
   'المنتزه': 'coastal',
   'ابوقير': 'coastal',
+  'الازاريطه': 'coastal', // Between محطة الرمل and الشاطبي
 
   // Middle (district hubs, secondary interchanges)
   'سبورتنج': 'middle',
@@ -139,6 +144,7 @@ const GEOGRAPHIC_BANDS: Record<string, 'coastal' | 'middle' | 'inland'> = {
   'رشدي': 'middle',
   'زيزينيا': 'middle',
   'بولكلي': 'middle',
+  'الابراهيميه': 'middle', // Moved from inland — sits between الشاطبي and سبورتنج on tram line
 
   // Inland (deep neighborhoods, transit terminals)
   'الورديان': 'inland',
@@ -151,13 +157,12 @@ const GEOGRAPHIC_BANDS: Record<string, 'coastal' | 'middle' | 'inland'> = {
   'النزهه': 'inland',
   'العوايد': 'inland',
   'الساعه': 'inland',
-  'الابراهيميه': 'inland',
   'الدخيله': 'inland',
   'المكس': 'inland',
 };
 
 const BAND_Y_RANGES: Record<'coastal' | 'middle' | 'inland', [number, number]> = {
-  coastal: [MARGIN_TOP, 480],
+  coastal: [MARGIN_TOP, 520], // Extended to allow some collision resolution flexibility
   middle: [420, 800],
   inland: [720, CANVAS_HEIGHT - MARGIN_BOTTOM],
 };

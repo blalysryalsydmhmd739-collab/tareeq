@@ -368,6 +368,7 @@ export function JourneyPlannerSidebar({
           <JourneyStepsPanel
             journey={selectedJourney}
             isHighContrast={isHighContrast}
+            visualMode={accessibleOnly}
             onFocusSegment={onFocusSegment}
           />
         </div>
