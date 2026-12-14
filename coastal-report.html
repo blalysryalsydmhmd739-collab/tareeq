@@ -1,0 +1,743 @@
+<!DOCTYPE html>
+<html dir="rtl" lang="ar">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Alexandria Coastal Transit Stops Report</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      padding: 20px;
+      min-height: 100vh;
+    }
+    .container {
+      max-width: 1200px;
+      margin: 0 auto;
+      background: white;
+      border-radius: 12px;
+      box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+      overflow: hidden;
+    }
+    header {
+      background: linear-gradient(135deg, #2c3e50 0%, #34495e 100%);
+      color: white;
+      padding: 40px;
+      text-align: center;
+    }
+    h1 { font-size: 2.5rem; margin-bottom: 10px; }
+    .subtitle { opacity: 0.9; font-size: 1.1rem; }
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 20px;
+      padding: 30px 40px;
+      background: #f8f9fa;
+    }
+    .stat-card {
+      background: white;
+      padding: 20px;
+      border-radius: 8px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+      text-align: center;
+    }
+    .stat-value {
+      font-size: 2.5rem;
+      font-weight: bold;
+      color: #667eea;
+      margin-bottom: 5px;
+    }
+    .stat-label {
+      color: #666;
+      font-size: 0.9rem;
+    }
+    .stops-grid {
+      padding: 40px;
+    }
+    .stop-card {
+      background: white;
+      border: 2px solid #e1e8ed;
+      border-radius: 8px;
+      padding: 20px;
+      margin-bottom: 15px;
+      transition: all 0.3s ease;
+    }
+    .stop-card:hover {
+      border-color: #667eea;
+      box-shadow: 0 4px 12px rgba(102, 126, 234, 0.2);
+      transform: translateY(-2px);
+    }
+    .stop-card.on-land { border-left: 4px solid #10b981; }
+    .stop-card.offshore { border-left: 4px solid #ef4444; background: #fef2f2; }
+    .stop-card.fixed { border-left: 4px solid #f59e0b; background: #fffbeb; }
+    .stop-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+    .stop-name {
+      font-size: 1.3rem;
+      font-weight: bold;
+      color: #2c3e50;
+    }
+    .badge {
+      padding: 4px 12px;
+      border-radius: 12px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      text-transform: uppercase;
+    }
+    .badge.on-land { background: #d1fae5; color: #065f46; }
+    .badge.offshore { background: #fee2e2; color: #991b1b; }
+    .badge.fixed { background: #fef3c7; color: #92400e; }
+    .stop-coords {
+      font-family: 'Courier New', monospace;
+      font-size: 0.9rem;
+      color: #666;
+      margin-bottom: 8px;
+    }
+    .stop-info {
+      font-size: 0.85rem;
+      color: #666;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 8px;
+    }
+    .info-item {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .icon { font-size: 1.2rem; }
+    footer {
+      background: #2c3e50;
+      color: white;
+      padding: 20px;
+      text-align: center;
+      font-size: 0.9rem;
+    }
+    .legend {
+      display: flex;
+      justify-content: center;
+      gap: 30px;
+      padding: 20px;
+      background: #f8f9fa;
+      border-top: 1px solid #e1e8ed;
+      border-bottom: 1px solid #e1e8ed;
+    }
+    .legend-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .legend-color {
+      width: 20px;
+      height: 20px;
+      border-radius: 4px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>🌊 Alexandria Coastal Transit Stops</h1>
+      <p class="subtitle">Verification Report — Migration 028</p>
+      <p class="subtitle" style="font-size: 0.9rem; margin-top: 10px;">Generated: ١٤‏/١٢‏/٢٠٢٦، ٨:٢٣:١٣ م</p>
+    </header>
+
+    <div class="stats">
+      <div class="stat-card">
+        <div class="stat-value">17</div>
+        <div class="stat-label">إجمالي المحطات الساحلية</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-value" style="color: #10b981;">14</div>
+        <div class="stat-label">محطات على اليابسة</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-card">
+        <div class="stat-value" style="color: #f59e0b;">3</div>
+        <div class="stat-label">محطات تم إصلاحها</div>
+      </div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-value" style="color: #ef4444;">0</div>
+        <div class="stat-label">محطات في البحر</div>
+      </div>
+    </div>
+    
+    <div class="legend">
+      <div class="legend-item">
+        <div class="legend-color" style="background: #10b981;"></div>
+        <span>على اليابسة (On Land)</span>
+      </div>
+      <div class="legend-item">
+        <div class="legend-color" style="background: #f59e0b;"></div>
+        <span>تم الإصلاح (Fixed)</span>
+      </div>
+      <div class="legend-item">
+        <div class="legend-color" style="background: #ef4444;"></div>
+        <span>في البحر (Offshore)</span>
+      </div>
+    </div>
+    
+    <div class="stops-grid">
+
+      <div class="stop-card fixed">
+        <div class="stop-header">
+          <div class="stop-name">🔧 رأس التين</div>
+          <span class="badge fixed">تم الإصلاح</span>
+        </div>
+        <div class="stop-coords">
+          📍 Coordinates: 31.187686, 29.867000
+        </div>
+        <div class="stop-info">
+          <div class="info-item">
+            <span class="icon">🧭</span>
+            <span>Coastline: 31.191686</span>
+          </div>
+          <div class="info-item">
+            <span class="icon">📏</span>
+            <span>Distance: 0.44 km south</span>
+          </div>
+          <div class="info-item">
+            <span class="icon">🎯</span>
+            <span>Tier 3</span>
+          </div>
+          <div class="info-item"><span class="icon">✅</span><span>Fixed in Migration 028</span></div>
+        </div>
+        <div style="margin-top: 10px;">
+          <a href="https://www.google.com/maps?q=31.187686,29.867" 
+             target="_blank" 
+             style="color: #667eea; text-decoration: none; font-size: 0.85rem;">
+            🗺️ View on Google Maps
+          </a>
+        </div>
+      </div>
+  
+      <div class="stop-card fixed">
+        <div class="stop-header">
+          <div class="stop-name">🔧 الأنفوشي</div>
+          <span class="badge fixed">تم الإصلاح</span>
+        </div>
+        <div class="stop-coords">
+          📍 Coordinates: 31.193029, 29.878000
+        </div>
+        <div class="stop-info">
+          <div class="info-item">
+            <span class="icon">🧭</span>
+            <span>Coastline: 31.197029</span>
+          </div>
+          <div class="info-item">
+            <span class="icon">📏</span>
+            <span>Distance: 0.44 km south</span>
+          </div>
+          <div class="info-item">
+            <span class="icon">🎯</span>
+            <span>Tier 3</span>
+          </div>
+          <div class="info-item"><span class="icon">✅</span><span>Fixed in Migration 028</span></div>
+        </div>
+        <div style="margin-top: 10px;">
+          <a href="https://www.google.com/maps?q=31.193029,29.878" 
+             target="_blank" 
+             style="color: #667eea; text-decoration: none; font-size: 0.85rem;">
+            🗺️ View on Google Maps
+          </a>
+        </div>
+      </div>
+  
+      <div class="stop-card on-land">
+        <div class="stop-header">
+          <div class="stop-name">✅ بحري</div>
+          <span class="badge on-land">على اليابسة</span>
+        </div>
+        <div class="stop-coords">
+          📍 Coordinates: 31.195000, 29.882000
+        </div>
+        <div class="stop-info">
+          <div class="info-item">
+            <span class="icon">🧭</span>
+            <span>Coastline: 31.198971</span>
+          </div>
+          <div class="info-item">
+            <span class="icon">📏</span>
+            <span>Distance: 0.44 km south</span>
+          </div>
+          <div class="info-item">
+            <span class="icon">🎯</span>
+            <span>Tier 1</span>
+          </div>
+          
+        </div>
+        <div style="margin-top: 10px;">
+          <a href="https://www.google.com/maps?q=31.195,29.882" 
+             target="_blank" 
+             style="color: #667eea; text-decoration: none; font-size: 0.85rem;">
+            🗺️ View on Google Maps
+          </a>
+        </div>
+      </div>
+  
+      <div class="stop-card on-land">
+        <div class="stop-header">
+          <div class="stop-name">✅ محطة الرمل</div>
+          <span class="badge on-land">على اليابسة</span>
+        </div>
+        <div class="stop-coords">
+          📍 Coordinates: 31.200800, 29.900100
+        </div>
+        <div class="stop-info">
+          <div class="info-item">
+            <span class="icon">🧭</span>
+            <span>Coastline: 31.207763</span>
+          </div>
+          <div class="info-item">
+            <span class="icon">📏</span>
+            <span>Distance: 0.77 km south</span>
+          </div>
+          <div class="info-item">
+            <span class="icon">🎯</span>
+            <span>Tier 1</span>
+          </div>
+          
+        </div>
+        <div style="margin-top: 10px;">
+          <a href="https://www.google.com/maps?q=31.2008,29.9001" 
+             target="_blank" 
+             style="color: #667eea; text-decoration: none; font-size: 0.85rem;">
+            🗺️ View on Google Maps
+          </a>
+        </div>
+      </div>
+  
+      <div class="stop-card on-land">
+        <div class="stop-header">
+          <div class="stop-name">✅ الأزاريطة</div>
+          <span class="badge on-land">على اليابسة</span>
+        </div>
+        <div class="stop-coords">
+          📍 Coordinates: 31.204000, 29.906300
+        </div>
+        <div class="stop-info">
+          <div class="info-item">
+            <span class="icon">🧭</span>
+            <span>Coastline: 31.210774</span>
+          </div>
+          <div class="info-item">
+            <span class="icon">📏</span>
+            <span>Distance: 0.75 km south</span>
+          </div>
+          <div class="info-item">
+            <span class="icon">🎯</span>
+            <span>Tier 3</span>
+          </div>
+          
+        </div>
+        <div style="margin-top: 10px;">
+          <a href="https://www.google.com/maps?q=31.204,29.9063" 
+             target="_blank" 
+             style="color: #667eea; text-decoration: none; font-size: 0.85rem;">
+            🗺️ View on Google Maps
+          </a>
+        </div>
+      </div>
+  
+      <div class="stop-card on-land">
+        <div class="stop-header">
+          <div class="stop-name">✅ الشاطبي</div>
+          <span class="badge on-land">على اليابسة</span>
+        </div>
+        <div class="stop-coords">
+          📍 Coordinates: 31.210200, 29.914500
+        </div>
+        <div class="stop-info">
+          <div class="info-item">
+            <span class="icon">🧭</span>
+            <span>Coastline: 31.214757</span>
+          </div>
+          <div class="info-item">
+            <span class="icon">📏</span>
+            <span>Distance: 0.51 km south</span>
+          </div>
+          <div class="info-item">
+            <span class="icon">🎯</span>
+            <span>Tier 1</span>
+          </div>
+          
+        </div>
+        <div style="margin-top: 10px;">
+          <a href="https://www.google.com/maps?q=31.2102,29.9145" 
+             target="_blank" 
+             style="color: #667eea; text-decoration: none; font-size: 0.85rem;">
+            🗺️ View on Google Maps
+          </a>
+        </div>
+      </div>
+  
+      <div class="stop-card on-land">
+        <div class="stop-header">
+          <div class="stop-name">✅ كامب شيزار</div>
+          <span class="badge on-land">على اليابسة</span>
+        </div>
+        <div class="stop-coords">
+          📍 Coordinates: 31.208400, 29.936500
+        </div>
+        <div class="stop-info">
+          <div class="info-item">
+            <span class="icon">🧭</span>
+            <span>Coastline: 31.227900</span>
+          </div>
+          <div class="info-item">
+            <span class="icon">📏</span>
+            <span>Distance: 2.16 km south</span>
+          </div>
+          <div class="info-item">
+            <span class="icon">🎯</span>
+            <span>Tier 3</span>
+          </div>
+          
+        </div>
+        <div style="margin-top: 10px;">
+          <a href="https://www.google.com/maps?q=31.2084,29.9365" 
+             target="_blank" 
+             style="color: #667eea; text-decoration: none; font-size: 0.85rem;">
+            🗺️ View on Google Maps
+          </a>
+        </div>
+      </div>
+  
+      <div class="stop-card on-land">
+        <div class="stop-header">
+          <div class="stop-name">✅ سيدي جابر</div>
+          <span class="badge on-land">على اليابسة</span>
+        </div>
+        <div class="stop-coords">
+          📍 Coordinates: 31.219200, 29.942200
+        </div>
+        <div class="stop-info">
+          <div class="info-item">
+            <span class="icon">🧭</span>
+            <span>Coastline: 31.231320</span>
+          </div>
+          <div class="info-item">
+            <span class="icon">📏</span>
+            <span>Distance: 1.35 km south</span>
+          </div>
+          <div class="info-item">
+            <span class="icon">🎯</span>
+            <span>Tier 1</span>
+          </div>
+          
+        </div>
+        <div style="margin-top: 10px;">
+          <a href="https://www.google.com/maps?q=31.2192,29.9422" 
+             target="_blank" 
+             style="color: #667eea; text-decoration: none; font-size: 0.85rem;">
+            🗺️ View on Google Maps
+          </a>
+        </div>
+      </div>
+  
+      <div class="stop-card on-land">
+        <div class="stop-header">
+          <div class="stop-name">✅ ستانلي</div>
+          <span class="badge on-land">على اليابسة</span>
+        </div>
+        <div class="stop-coords">
+          📍 Coordinates: 31.234000, 29.949500
+        </div>
+        <div class="stop-info">
+          <div class="info-item">
+            <span class="icon">🧭</span>
+            <span>Coastline: 31.235700</span>
+          </div>
+          <div class="info-item">
+            <span class="icon">📏</span>
+            <span>Distance: 0.19 km south</span>
+          </div>
+          <div class="info-item">
+            <span class="icon">🎯</span>
+            <span>Tier 1</span>
+          </div>
+          
+        </div>
+        <div style="margin-top: 10px;">
+          <a href="https://www.google.com/maps?q=31.234,29.9495" 
+             target="_blank" 
+             style="color: #667eea; text-decoration: none; font-size: 0.85rem;">
+            🗺️ View on Google Maps
+          </a>
+        </div>
+      </div>
+  
+      <div class="stop-card on-land">
+        <div class="stop-header">
+          <div class="stop-name">✅ جليم</div>
+          <span class="badge on-land">على اليابسة</span>
+        </div>
+        <div class="stop-coords">
+          📍 Coordinates: 31.241000, 29.965500
+        </div>
+        <div class="stop-info">
+          <div class="info-item">
+            <span class="icon">🧭</span>
+            <span>Coastline: 31.245333</span>
+          </div>
+          <div class="info-item">
+            <span class="icon">📏</span>
+            <span>Distance: 0.48 km south</span>
+          </div>
+          <div class="info-item">
+            <span class="icon">🎯</span>
+            <span>Tier 1</span>
+          </div>
+          
+        </div>
+        <div style="margin-top: 10px;">
+          <a href="https://www.google.com/maps?q=31.241,29.9655" 
+             target="_blank" 
+             style="color: #667eea; text-decoration: none; font-size: 0.85rem;">
+            🗺️ View on Google Maps
+          </a>
+        </div>
+      </div>
+  
+      <div class="stop-card on-land">
+        <div class="stop-header">
+          <div class="stop-name">✅ لوران</div>
+          <span class="badge on-land">على اليابسة</span>
+        </div>
+        <div class="stop-coords">
+          📍 Coordinates: 31.249800, 29.974500
+        </div>
+        <div class="stop-info">
+          <div class="info-item">
+            <span class="icon">🧭</span>
+            <span>Coastline: 31.251333</span>
+          </div>
+          <div class="info-item">
+            <span class="icon">📏</span>
+            <span>Distance: 0.17 km south</span>
+          </div>
+          <div class="info-item">
+            <span class="icon">🎯</span>
+            <span>Tier 2</span>
+          </div>
+          
+        </div>
+        <div style="margin-top: 10px;">
+          <a href="https://www.google.com/maps?q=31.2498,29.9745" 
+             target="_blank" 
+             style="color: #667eea; text-decoration: none; font-size: 0.85rem;">
+            🗺️ View on Google Maps
+          </a>
+        </div>
+      </div>
+  
+      <div class="stop-card on-land">
+        <div class="stop-header">
+          <div class="stop-name">✅ سيدي بشر</div>
+          <span class="badge on-land">على اليابسة</span>
+        </div>
+        <div class="stop-coords">
+          📍 Coordinates: 31.252000, 29.982000
+        </div>
+        <div class="stop-info">
+          <div class="info-item">
+            <span class="icon">🧭</span>
+            <span>Coastline: 31.256333</span>
+          </div>
+          <div class="info-item">
+            <span class="icon">📏</span>
+            <span>Distance: 0.48 km south</span>
+          </div>
+          <div class="info-item">
+            <span class="icon">🎯</span>
+            <span>Tier 1</span>
+          </div>
+          
+        </div>
+        <div style="margin-top: 10px;">
+          <a href="https://www.google.com/maps?q=31.252,29.982" 
+             target="_blank" 
+             style="color: #667eea; text-decoration: none; font-size: 0.85rem;">
+            🗺️ View on Google Maps
+          </a>
+        </div>
+      </div>
+  
+      <div class="stop-card on-land">
+        <div class="stop-header">
+          <div class="stop-name">✅ ميرامار</div>
+          <span class="badge on-land">على اليابسة</span>
+        </div>
+        <div class="stop-coords">
+          📍 Coordinates: 31.260000, 29.995000
+        </div>
+        <div class="stop-info">
+          <div class="info-item">
+            <span class="icon">🧭</span>
+            <span>Coastline: 31.265000</span>
+          </div>
+          <div class="info-item">
+            <span class="icon">📏</span>
+            <span>Distance: 0.55 km south</span>
+          </div>
+          <div class="info-item">
+            <span class="icon">🎯</span>
+            <span>Tier 3</span>
+          </div>
+          
+        </div>
+        <div style="margin-top: 10px;">
+          <a href="https://www.google.com/maps?q=31.26,29.995" 
+             target="_blank" 
+             style="color: #667eea; text-decoration: none; font-size: 0.85rem;">
+            🗺️ View on Google Maps
+          </a>
+        </div>
+      </div>
+  
+      <div class="stop-card on-land">
+        <div class="stop-header">
+          <div class="stop-name">✅ المنتزه</div>
+          <span class="badge on-land">على اليابسة</span>
+        </div>
+        <div class="stop-coords">
+          📍 Coordinates: 31.280000, 30.018000
+        </div>
+        <div class="stop-info">
+          <div class="info-item">
+            <span class="icon">🧭</span>
+            <span>Coastline: 31.280333</span>
+          </div>
+          <div class="info-item">
+            <span class="icon">📏</span>
+            <span>Distance: 0.04 km south</span>
+          </div>
+          <div class="info-item">
+            <span class="icon">🎯</span>
+            <span>Tier 1</span>
+          </div>
+          
+        </div>
+        <div style="margin-top: 10px;">
+          <a href="https://www.google.com/maps?q=31.28,30.018" 
+             target="_blank" 
+             style="color: #667eea; text-decoration: none; font-size: 0.85rem;">
+            🗺️ View on Google Maps
+          </a>
+        </div>
+      </div>
+  
+      <div class="stop-card on-land">
+        <div class="stop-header">
+          <div class="stop-name">✅ المعمورة الشاطئ</div>
+          <span class="badge on-land">على اليابسة</span>
+        </div>
+        <div class="stop-coords">
+          📍 Coordinates: 31.288300, 30.031000
+        </div>
+        <div class="stop-info">
+          <div class="info-item">
+            <span class="icon">🧭</span>
+            <span>Coastline: 31.289000</span>
+          </div>
+          <div class="info-item">
+            <span class="icon">📏</span>
+            <span>Distance: 0.08 km south</span>
+          </div>
+          <div class="info-item">
+            <span class="icon">🎯</span>
+            <span>Tier 3</span>
+          </div>
+          
+        </div>
+        <div style="margin-top: 10px;">
+          <a href="https://www.google.com/maps?q=31.2883,30.031" 
+             target="_blank" 
+             style="color: #667eea; text-decoration: none; font-size: 0.85rem;">
+            🗺️ View on Google Maps
+          </a>
+        </div>
+      </div>
+  
+      <div class="stop-card on-land">
+        <div class="stop-header">
+          <div class="stop-name">✅ الطابية</div>
+          <span class="badge on-land">على اليابسة</span>
+        </div>
+        <div class="stop-coords">
+          📍 Coordinates: 31.295000, 30.050000
+        </div>
+        <div class="stop-info">
+          <div class="info-item">
+            <span class="icon">🧭</span>
+            <span>Coastline: 31.301667</span>
+          </div>
+          <div class="info-item">
+            <span class="icon">📏</span>
+            <span>Distance: 0.74 km south</span>
+          </div>
+          <div class="info-item">
+            <span class="icon">🎯</span>
+            <span>Tier 3</span>
+          </div>
+          
+        </div>
+        <div style="margin-top: 10px;">
+          <a href="https://www.google.com/maps?q=31.295,30.05" 
+             target="_blank" 
+             style="color: #667eea; text-decoration: none; font-size: 0.85rem;">
+            🗺️ View on Google Maps
+          </a>
+        </div>
+      </div>
+  
+      <div class="stop-card fixed">
+        <div class="stop-header">
+          <div class="stop-name">🔧 أبو قير</div>
+          <span class="badge fixed">تم الإصلاح</span>
+        </div>
+        <div class="stop-coords">
+          📍 Coordinates: 31.307133, 30.064200
+        </div>
+        <div class="stop-info">
+          <div class="info-item">
+            <span class="icon">🧭</span>
+            <span>Coastline: 31.311133</span>
+          </div>
+          <div class="info-item">
+            <span class="icon">📏</span>
+            <span>Distance: 0.44 km south</span>
+          </div>
+          <div class="info-item">
+            <span class="icon">🎯</span>
+            <span>Tier 2</span>
+          </div>
+          <div class="info-item"><span class="icon">✅</span><span>Fixed in Migration 028</span></div>
+        </div>
+        <div style="margin-top: 10px;">
+          <a href="https://www.google.com/maps?q=31.307133,30.0642" 
+             target="_blank" 
+             style="color: #667eea; text-decoration: none; font-size: 0.85rem;">
+            🗺️ View on Google Maps
+          </a>
+        </div>
+      </div>
+  
+    </div>
+    
+    <footer>
+      <p><strong>Tareeq — طريق</strong></p>
+      <p>Migration 028: Offshore Coordinates Fix</p>
+      <p style="margin-top: 10px; opacity: 0.8;">
+        Fixed 3 offshore transit stops: رأس التين, الأنفوشي, أبو قير
+      </p>
+    </footer>
+  </div>
+</body>
+</html>
