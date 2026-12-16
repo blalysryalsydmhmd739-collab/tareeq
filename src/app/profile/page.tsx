@@ -1,11 +1,17 @@
 'use client';
 
 import React, { useEffect, useRef, useState } from 'react';
+import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { Award, FileText, Heart, Lock, Save, Shield, UserCheck, X } from 'lucide-react';
-import { FamilyQrLinker } from '@/components/profile/FamilyQrLinker';
 import { LiquidSegmentedControl } from '@/components/ui/LiquidSegmentedControl';
 import { useAccessibility, type ThemeMode } from '@/context/AccessibilityContext';
+
+// Lazy-load QR linking component (brings qrcode + jsqr) only when user reaches profile page
+const FamilyQrLinker = dynamic(
+  () => import('@/components/profile/FamilyQrLinker').then((m) => ({ default: m.FamilyQrLinker })),
+  { ssr: false }
+);
 import {
   getFavorites,
   toggleFavoritePlace,

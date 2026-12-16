@@ -12,7 +12,10 @@ export type PlaceRow = {
   has_ramp: boolean;
   has_restroom: boolean;
   kids_friendly: boolean;
+  has_parking?: boolean;
   last_synced_at: string;
+  last_verified_at?: string | null;
+  formatted_address?: string | null;
   created_at: string;
 };
 
@@ -44,6 +47,41 @@ export type AccessibilityReportRow = {
   photo_url: string | null;
   moderation_status: ModerationStatus;
   reviewed_by: string | null;
+  reviewed_at?: string | null;
+  rejection_reason?: string | null;
+  created_at: string;
+};
+
+export type PlaceSuggestionRow = {
+  id: string;
+  user_id: string | null;
+  name_ar: string;
+  address_ar: string | null;
+  category: string | null;
+  district: string | null;
+  photo_url: string | null;
+  lat: number | null;
+  lng: number | null;
+  accessibility_tier: AccessibilityTier;
+  has_ramp: boolean;
+  has_restroom: boolean;
+  has_parking: boolean;
+  notes: string | null;
+  status: ModerationStatus;
+  reviewed_by: string | null;
+  reviewed_at: string | null;
+  rejection_reason: string | null;
+  created_at: string;
+};
+
+export type ModerationLogRow = {
+  id: string;
+  moderator_id: string;
+  action: 'approve_report' | 'reject_report' | 'approve_suggestion' | 'reject_suggestion' | 'hide_review' | 'verify_place';
+  target_type: 'accessibility_report' | 'place_suggestion' | 'place_review' | 'place';
+  target_id: string;
+  reason: string | null;
+  metadata: Record<string, unknown> | null;
   created_at: string;
 };
 
@@ -155,6 +193,28 @@ export type Database = {
         Update: Partial<Omit<AccessibilityReportRow, 'id'>>;
         Relationships: [];
       };
+      place_suggestions: {
+        Row: PlaceSuggestionRow;
+        Insert: Omit<PlaceSuggestionRow, 'id' | 'created_at' | 'status' | 'reviewed_by' | 'reviewed_at' | 'rejection_reason'> & {
+          id?: string;
+          created_at?: string;
+          status?: ModerationStatus;
+          reviewed_by?: string | null;
+          reviewed_at?: string | null;
+          rejection_reason?: string | null;
+        };
+        Update: Partial<Omit<PlaceSuggestionRow, 'id'>>;
+        Relationships: [];
+      };
+      moderation_logs: {
+        Row: ModerationLogRow;
+        Insert: Omit<ModerationLogRow, 'id' | 'created_at'> & {
+          id?: string;
+          created_at?: string;
+        };
+        Update: Partial<Omit<ModerationLogRow, 'id'>>;
+        Relationships: [];
+      };
       users: {
         Row: UserRow;
         Insert: Omit<UserRow, 'created_at' | 'updated_at'> & {
@@ -207,6 +267,29 @@ export type Database = {
     };
     Views: Record<string, never>;
     Functions: {
+      get_reviewer_pending_counts: {
+        Args: {
+          reviewer_user_id: string;
+        };
+        Returns: {
+          pending_reports: number;
+          pending_suggestions: number;
+          reviewed_today: number;
+          reviewed_total: number;
+          verified_places_count: number;
+        };
+      };
+      log_moderation_action: {
+        Args: {
+          p_moderator_id: string;
+          p_action: string;
+          p_target_type: string;
+          p_target_id: string;
+          p_reason?: string | null;
+          p_metadata?: Record<string, unknown> | null;
+        };
+        Returns: string;
+      };
       find_nearby_places: {
         Args: {
           p_lat: number;
