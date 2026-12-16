@@ -124,3 +124,15 @@ export async function requireRole(
 
   return { ok: true, user };
 }
+
+export async function requireReviewerOrAdmin(
+  bearerToken?: string | null
+): Promise<RoleGuardResult> {
+  return requireRole(['moderator', 'admin'], bearerToken);
+}
+
+export async function requireAdmin(
+  bearerToken?: string | null
+): Promise<RoleGuardResult> {
+  return requireRole(['admin'], bearerToken);
+}
