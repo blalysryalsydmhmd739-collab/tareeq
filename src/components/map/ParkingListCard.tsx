@@ -39,6 +39,7 @@ const ParkingListCardComponent = ({
         <button
           type="button"
           onClick={() => onSelect(lot)}
+          aria-label={`عرض تفاصيل ${lot.name_ar}`}
           className="flex min-h-[44px] items-center gap-1.5 text-start text-base font-extrabold hover:underline"
         >
           <ParkingSquare
